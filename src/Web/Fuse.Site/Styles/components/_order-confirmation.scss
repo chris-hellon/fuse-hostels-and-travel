@@ -1,0 +1,248 @@
+// The order confirmation (Pages/Checkout/PaymentConfirmation.razor, Components/Booking/OrderDetails.razor): a hero, the
+// booking's facts, a card per tour and a side panel. Square corners and the site's pink offset shadows.
+
+$order-ink: #090511;
+$order-pink: #eacfff;
+$order-line: rgba(9, 5, 17, .1);
+$order-mute: rgba(9, 5, 17, .6);
+
+.order-hero {
+  max-width: 660px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.order-hero__tick {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mdb-primary);
+  color: #fff;
+  font-size: 2rem;
+  box-shadow: 6px 6px 0 $order-pink;
+}
+
+%order-label {
+  display: block;
+  color: $order-mute;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .72rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.order-facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 2.5rem;
+  background: #fff;
+  border: 1px solid $order-line;
+
+  > div { padding: 1.1rem 1.4rem; border-left: 1px solid $order-line; }
+  > div:first-child { border-left: 0; }
+  small { @extend %order-label; }
+  b { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.6rem; line-height: 1.2; }
+
+  @media (max-width: 767px) {
+    grid-template-columns: repeat(2, 1fr);
+
+    > div:nth-child(3) { border-left: 0; }
+    > div:nth-child(n + 3) { border-top: 1px solid $order-line; }
+    b { font-size: 1.3rem; }
+  }
+}
+
+.order-facts__paid { color: #1f9d55; i { font-size: 1rem; } }
+
+.order-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 2rem;
+  align-items: start;
+  margin-top: 2.5rem;
+
+  @media (max-width: 991px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.order-tour {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  margin-bottom: 1.5rem;
+  background: #fff;
+  border: 1px solid $order-line;
+
+  @media (max-width: 575px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.order-tour__photo {
+  position: relative;
+  align-self: start; // a long confirmation text doesn't stretch it
+  height: 260px;
+  background: $order-ink center / cover no-repeat;
+
+  @media (max-width: 575px) { height: 190px; }
+}
+
+.order-tour__date {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: .4rem .75rem;
+  background: $order-ink;
+  color: #fff;
+  text-align: center;
+  transform: rotate(-3deg);
+  box-shadow: 4px 4px 0 var(--mdb-primary);
+
+  small { display: block; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; }
+  b { display: block; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.9rem; line-height: 1; }
+}
+
+.order-tour__body { padding: 1.4rem 1.6rem; min-width: 0; }
+
+.order-tour__price {
+  float: right;
+  margin-left: 1rem;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-align: right;
+
+  small { display: block; margin-top: .2rem; color: $order-mute; font-family: inherit; font-size: .8rem; font-weight: 400; }
+}
+
+.order-tour__name {
+  margin: 0;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 1.55rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.order-tour__tag {
+  display: inline-block;
+  margin-top: .4rem;
+  padding: .15rem .5rem;
+  background: $order-pink;
+  color: #5a1a8a;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.order-tour__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem 1.4rem;
+  margin: 1.1rem 0;
+  clear: both;
+
+  > div { display: flex; align-items: flex-start; gap: .6rem; font-size: .95rem; }
+  > div > i { width: 18px; margin-top: 4px; color: var(--mdb-primary); }
+  small { @extend %order-label; }
+  a { color: inherit; }
+
+  @media (max-width: 767px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.order-tour__guests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .15rem;
+
+  span { padding: .1rem .55rem; border: 1px solid $order-line; font-size: .85rem; }
+  .is-lead { border-color: $order-ink; font-weight: 600; }
+}
+
+.order-tour__more {
+  padding: .9rem 0;
+  border-top: 1px solid $order-line;
+  font-size: .92rem;
+
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker { display: none; }
+    i { transition: transform .2s; }
+  }
+
+  &[open] summary i { transform: rotate(180deg); }
+}
+
+.order-tour__html {
+  margin-top: .6rem;
+  overflow-wrap: anywhere;
+
+  p { margin-bottom: .5rem; }
+  h1, h2, h3, h4, h5, h6 { margin: .75rem 0 .4rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1rem; text-transform: uppercase; }
+  ul, ol { margin-bottom: .5rem; padding-left: 1.2rem; }
+  .ql-ui { display: none; } // the rich text editor's list markers
+  li[data-list='bullet'] { list-style: disc; }
+}
+
+.order-tour__actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+
+.order-tour__button {
+  padding: .35rem .8rem;
+  border: 2px solid $order-ink;
+  background: #fff;
+  color: $order-ink;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .82rem;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  transition: box-shadow .15s;
+
+  &:hover { color: $order-ink; box-shadow: 4px 4px 0 $order-pink; }
+}
+
+.order-side {
+  position: sticky;
+  top: 100px;
+
+  > div { margin-bottom: 1.5rem; padding: 1.4rem; background: #fff; border: 1px solid $order-line; font-size: .92rem; }
+  h5 { margin-bottom: 1rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.25rem; text-transform: uppercase; }
+
+  @media (max-width: 991px) { position: static; }
+}
+
+.order-side__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .35rem 0;
+
+  &--total { margin-top: .5rem; padding-top: .7rem; border-top: 2px solid $order-ink; font-size: 1.05rem; font-weight: 700; }
+  &--owed { color: #c0392b; font-weight: 700; }
+  &--muted { color: $order-mute; font-size: .82rem; }
+}
+
+.order-side__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: order-step;
+
+  li { display: flex; gap: .8rem; padding: .55rem 0; counter-increment: order-step; }
+
+  li::before {
+    content: counter(order-step);
+    flex: 0 0 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $order-ink;
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 700;
+  }
+}

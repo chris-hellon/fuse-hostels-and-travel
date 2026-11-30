@@ -1,5 +1,9 @@
-@* A hostel's "ACCOMMODATION": room cards under a heading (legacy FullImageCardComponent). A card opens the room
-   in a lightbox, with the neighbouring rooms a click away and Book Now for tonight. *@
+@* A hostel's "ACCOMMODATION": room cards under a heading (legacy FullImageCardComponent). The cards are Cloudbeds' room
+   types when the hostel's account answers (a card per short name, e.g. every dorm on one), priced for the dates chosen
+   in the page's Book Now banner (tonight until then); else the admin's rooms as legacy showed them. A card opens the room in a dialog with
+   its header and footer fixed: the name, the price and ‹ › to the other rooms above; the room types (pick one) and
+   photos between; the room picked and Book this room below, which opens the booking page on that room and those dates. *@
+@inject IApi Api
 
 <div class="container-fluid p-0 m-0 position-relative overflow-hidden">
     <SectionIntro Title="ACCOMMODATION">
@@ -15,61 +19,170 @@
                 var index = i;
                 var room = Rooms[index];
                 <div class="col-xs-12 col-md-12 col-lg-6 mb-8 mb-lg-10 lightbox-card has-parallax-scroll" @key="room.Name">
-                    <div class="card rounded-0 offcut-image-border mb-4" role="button" @onclick="() => _open = index">
+                    <div class="card rounded-0 offcut-image-border mb-4" role="button" @onclick="() => Open(index)">
                         <img loading="lazy" src="@CdnImages.Sized(room.ImagePath, 700)" alt="@($"{room.Name} image")" width="700" height="400" class="card-img-top rounded-0 object-fit-cover" />
-                        <span class="tilted position-absolute">@room.Name</span>
+                        @* The card's only span: the site's .lightbox-card span rule places it (the price tag is a div for that reason). *@
+                        <span class="tilted position-absolute rooms__name" title="@room.Name">@room.Name</span>
+                        @if (room.Types.Count > 0 && Priced)
+                        {
+                            @if (From(room) is { } from)
+                            {
+                                <div class="rooms__price"><small>FROM</small>@from.From<small>@Per</small></div>
+                            }
+                            else
+                            {
+                                <div class="rooms__price is-full">FULL<small>@(IsTonight ? "TONIGHT" : "THESE DATES")</small></div>
+                            }
+                        }
                     </div>
-                    <a class="text-primary" role="button" @onclick="() => _open = index">@room.Name.ToUpperInvariant() INFO</a>
+                    <div class="rooms__foot">
+                        <a class="text-primary" role="button" @onclick="() => Open(index)">@room.Name.ToUpperInvariant() INFO</a>
+                        @if (Kind(room) is { Length: > 0 } kind)
+                        {
+                            <div class="rooms__kind">@kind</div>
+                        }
+                    </div>
                 </div>
             }
         </div>
     </div>
 </div>
 
-@* Each room's description is in the page (hidden until its lightbox opens), as legacy's per-room lightboxes were,
+@* Each room's description is in the page (hidden until its dialog opens), as legacy's per-room lightboxes were,
    so search engines read them. *@
 <div hidden>
     @foreach (var room in Rooms)
     {
         <h4>@room.Name</h4>
-        @((MarkupString)(room.Description ?? ""))
+        @if (room.Types.Count == 0)
+        {
+            @((MarkupString)(room.Description ?? ""))
+        }
+        @foreach (var type in room.Types)
+        {
+            @if (room.Types.Count > 1)
+            {
+                <h5>@type.Name</h5>
+            }
+            <p>@type.Intro</p>
+            <ul>
+                @foreach (var point in type.Points)
+                {
+                    <li>@point</li>
+                }
+            </ul>
+        }
     }
 </div>
 
 <FuseModal Open="_open is not null" OpenChanged="open => _open = open ? _open : null" Label="@Room?.Name"
-           ModalClass="lightbox-modal" DialogClass="modal-xl modal-dialog-scrollable pt-5 pt-lg-0" ContentClass="rounded-0 bg-transparent" BodyClass="@null" CloseOutside="true">
+           ModalClass="rooms-modal" DialogClass="modal-xl" ContentClass="rounded-0" BodyClass="rooms-modal__frame">
     @if (Room is { } room && _open is { } index)
     {
-        <div class="container-fluid">
-            <div class="row g-0">
-                <div class="col-6 text-start">
-                    @if (index > 0)
-                    {
-                        <a class="text-white mb-3" role="button" @onclick="() => _open = index - 1"><i class="fas fa-arrow-left-long me-2"></i> PREVIOUS ROOM</a>
-                    }
-                </div>
-                <div class="col-6 text-end">
-                    @if (index + 1 < Rooms.Count)
-                    {
-                        <a class="text-white mb-3" role="button" @onclick="() => _open = index + 1">NEXT ROOM <i class="fas fa-arrow-right-long ms-2"></i></a>
-                    }
-                </div>
+        var type = room.Types.Count > 0 ? Selected(room) : null;
+        <div class="rooms-modal__head">
+            <h4 class="tilted">@room.Name</h4>
+            @if (Summary(room) is { Length: > 0 } summary)
+            {
+                <span class="rooms-modal__sub">@((MarkupString)summary)</span>
+            }
+            <div class="rooms-modal__nav">
+                @if (Rooms.Count > 1)
+                {
+                    <span class="rooms-modal__step">ROOM @(index + 1) OF @Rooms.Count</span>
+                    <button type="button" class="btn btn-outline-primary" aria-label="Previous room" disabled="@(index == 0)" @onclick="() => Open(index - 1)">‹</button>
+                    <button type="button" class="btn btn-outline-primary" aria-label="Next room" disabled="@(index + 1 >= Rooms.Count)" @onclick="() => Open(index + 1)">›</button>
+                }
+                <button type="button" class="rooms-modal__close" aria-label="Close" @onclick="() => _open = null"><i class="fa fa-xmark" aria-hidden="true"></i></button>
             </div>
-            <div class="row g-0">
-                <div class="col-lg-4 py-5 px-4 bg-white">
-                    <div class="d-flex flex-column h-100">
-                        <h4 class="tilted mb-5">@room.Name</h4>
-                        @((MarkupString)(room.Description ?? ""))
-                        <div class="mt-3">
-                            @* target: a server route (it redirects to Cloudbeds), so the browser loads it rather than Blazor's router. *@
-                            <a class="btn btn-primary align-bottom pe-5 ps-5" href="@BookTonight" target="_top">BOOK NOW</a>
-                        </div>
+        </div>
+
+        <div class="rooms-modal__body">
+            <div class="rooms-modal__media">
+                <img class="rooms-modal__photo" src="@(type is null ? CdnImages.Sized(room.ImagePath, 1600) : Photo(type))" alt="@($"{type?.Name ?? room.Name} image")" />
+                @if (type is { Images.Count: > 1 })
+                {
+                    <div class="rooms-modal__thumbs">
+                        @for (var p = 0; p < type.Images.Count; p++)
+                        {
+                            var photo = p;
+                            <button type="button" class="@(photo == _photo ? "is-on" : null)" aria-label="@($"Photo {photo + 1}")" @onclick="() => _photo = photo">
+                                <img src="@type.Images[photo]" alt="" loading="lazy" />
+                            </button>
+                        }
                     </div>
-                </div>
-                <div class="col-lg-8">
-                    <img class="object-fit-cover img-fluid h-100" src="@CdnImages.Sized(room.ImagePath, 1600)" alt="@($"{room.Name} image")" />
-                </div>
+                }
             </div>
+            <div class="rooms-modal__list">
+                @if (type is null)
+                {
+                    <div class="rooms-modal__text">@((MarkupString)(room.Description ?? ""))</div>
+                }
+                else if (room.Types.Count == 1)
+                {
+                    <div class="rooms-modal__text"><RoomTypeDetails Type="type" /></div>
+                }
+                else
+                {
+                    <ul class="rooms__types" role="radiogroup" aria-label="@($"{room.Name}: choose one")">
+                        @foreach (var t in Ordered(room))
+                        {
+                            var on = t.Id == type.Id;
+                            var price = Price(t);
+                            <li class="@(on ? "is-on" : null)" @key="t.Id">
+                                <button type="button" class="rooms__type" role="radio" aria-checked="@(on ? "true" : "false")" @onclick="() => Choose(t)">
+                                    <span class="rooms__radio" aria-hidden="true"></span>
+                                    <span class="rooms__type-name">@t.Name</span>
+                                    @if (price is { } p && !t.Private && p.Left <= FewLeft)
+                                    {
+                                        <span class="rooms__type-left">@p.Left LEFT</span>
+                                    }
+                                    @if (price is not null)
+                                    {
+                                        <b>@price.From</b>
+                                    }
+                                    else if (Priced)
+                                    {
+                                        <b class="is-full">FULL</b>
+                                    }
+                                </button>
+                                @if (on)
+                                {
+                                    <div class="rooms__type-body"><RoomTypeDetails Type="t" /></div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="rooms-modal__foot">
+            <div class="rooms-modal__pick">
+                <small>YOUR ROOM · @Stay</small>
+                <span>@(type?.Name ?? room.Name)</span>
+            </div>
+            @if (type is not null && Priced)
+            {
+                <div class="rooms-modal__total">
+                    @if (Price(type) is { } price)
+                    {
+                        @(type.Private ? "A NIGHT" : "A BED A NIGHT")<b>@price.From</b>
+                        @if (Nights > 1 && price.Total is { } total)
+                        {
+                            <small>@total FOR @Nights NIGHTS</small>
+                        }
+                    }
+                    else
+                    {
+                        <b class="is-full">FULL</b>
+                    }
+                </div>
+            }
+            @* target: a server route (it redirects to Cloudbeds), so the browser loads it rather than Blazor's router. *@
+            <a class="btn btn-primary pe-5 ps-5" href="@BookLink(type)" target="_top">
+                @(type is not null && Priced && Price(type) is null ? "SEE OTHER ROOMS" : type is null ? "BOOK NOW" : "BOOK THIS ROOM")
+            </a>
         </div>
     }
 </FuseModal>
@@ -79,12 +192,121 @@
     [Parameter, EditorRequired] public string Intro { get; set; } = "";
     /// <summary>The hostel's slug, for Book Now.</summary>
     [Parameter, EditorRequired] public string HostelSlug { get; set; } = "";
+    /// <summary>The hostel, for the prices (Cloudbeds' rooms only).</summary>
+    [Parameter] public DefaultIdType? HostelId { get; set; }
+    /// <summary>The stay the prices are for (the Book Now banner's dates); tonight without.</summary>
+    [Parameter] public DateOnly? CheckIn { get; set; }
+    [Parameter] public DateOnly? CheckOut { get; set; }
+
+    /// <summary>"N LEFT" at this many dorm beds or fewer.</summary>
+    private const int FewLeft = 5;
 
     private int? _open;
+    /// <summary>The room type picked on a card of several, and the photo shown.</summary>
+    private string? _type;
+    private int _photo;
+    private static DateOnly Today => DateOnly.FromDateTime(EventDates.Now);
+
+    /// <summary>The stay the prices are for: the dates chosen (not before today), else tonight.</summary>
+    private DateOnly StayIn => CheckIn is { } start && start >= Today && CheckOut > start ? start : Today;
+    private DateOnly StayOut => CheckIn is { } start && start >= Today && CheckOut is { } end && end > start ? end : StayIn.AddDays(1);
+    /// <summary>The stay at this hostel, once Cloudbeds has answered (null before, or when it couldn't).</summary>
+    private SiteStay? _stay;
+    private (DefaultIdType, DateOnly, DateOnly)? _pricedFor;
+    private int _request;
 
     private SiteRoom? Room => _open is { } index && index < Rooms.Count ? Rooms[index] : null;
 
-    /// <summary>Legacy's room Book Now: tonight, one night.</summary>
-    private string BookTonight =>
-        $"/hostel-booking/{HostelSlug}?checkin={DateTime.Today:yyyy-MM-dd}&checkout={DateTime.Today.AddDays(1):yyyy-MM-dd}";
+    private bool FromCloudbeds => Rooms.Any(r => r.Types.Count > 0);
+
+    private int Nights => StayOut.DayNumber - StayIn.DayNumber;
+
+    private bool IsTonight => StayIn == Today && Nights == 1;
+
+    /// <summary>The price tag's foot: TONIGHT for tonight, else A NIGHT.</summary>
+    private string Per => IsTonight ? "TONIGHT" : "A NIGHT";
+
+    /// <summary>"TONIGHT, 1 NIGHT", "SUN 6 – TUE 8 DEC · 2 NIGHTS".</summary>
+    private string Stay =>
+        IsTonight ? "TONIGHT, 1 NIGHT"
+        : $"{StayIn.ToString(StayIn.Month == StayOut.Month ? "ddd d" : "ddd d MMM")} – {StayOut:ddd d MMM} · {Nights} NIGHT{(Nights == 1 ? "" : "S")}".ToUpperInvariant();
+
+    protected override Task OnParametersSetAsync() => LoadPricesAsync();
+
+    /// <summary>In the browser only (the page needn't wait on the rates while the server draws it), for Cloudbeds' rooms.</summary>
+    private async Task LoadPricesAsync()
+    {
+        if (!RendererInfo.IsInteractive || HostelId is not { } hostelId || !FromCloudbeds || _pricedFor == (hostelId, StayIn, StayOut))
+            return;
+        var request = ++_request;
+        (_pricedFor, _stay) = ((hostelId, StayIn, StayOut), null);
+        SiteStay? stay;
+        try
+        {
+            var stays = await Api.Send(new ListSiteStays(StayIn, StayOut));
+            stay = stays.FirstOrDefault(s => s.Hostel.Id == hostelId);
+        }
+        catch (Exception)
+        {
+            stay = null; // no prices; the rooms and Book still show
+        }
+        if (request == _request)
+            _stay = stay;
+    }
+
+    /// <summary>Cloudbeds answered for the stay (a room type it didn't list is full).</summary>
+    private bool Priced => _stay is { } stay && (stay.Rooms.Count > 0 || stay.Full);
+
+    private SiteStayRoom? Price(SiteRoomType type) => _stay?.Rooms.FirstOrDefault(r => r.RoomTypeId == type.Id);
+
+    /// <summary>The card's cheapest room type for the stay.</summary>
+    private SiteStayRoom? From(SiteRoom room) => room.Types.Select(Price).OfType<SiteStayRoom>().MinBy(p => p.Amount);
+
+    /// <summary>"7 DORM TYPES", "DORM BED · 4 LEFT", "PRIVATE ROOM · SLEEPS 2"; nothing for the admin's rooms.</summary>
+    private string Kind(SiteRoom room)
+    {
+        if (room.Types.Count > 1)
+            return $"{room.Types.Count} {(room.Types.All(t => t.Private) ? "ROOM" : "DORM")} TYPES";
+        if (room.Types.Count == 0)
+            return "";
+        var type = room.Types[0];
+        if (type.Private)
+            return $"PRIVATE ROOM · SLEEPS {type.Sleeps}";
+        return Price(type) is { Left: <= FewLeft } p ? $"DORM BED · {p.Left} LEFT" : "DORM BED";
+    }
+
+    /// <summary>The dialog's line beside the name: "7 DORM TYPES · FROM <b>$5.95</b> A BED TONIGHT", or FULL.</summary>
+    private string Summary(SiteRoom room)
+    {
+        var kind = Kind(room).Split(" · ")[0];
+        if (room.Types.Count == 0 || !Priced)
+            return kind;
+        if (From(room) is not { } from)
+            return $"{kind} · FULL {(IsTonight ? "TONIGHT" : "FOR THESE DATES")}";
+        var per = room.Types.All(t => t.Private) ? "" : " A BED";
+        return $"{kind} · FROM <b>{System.Net.WebUtility.HtmlEncode(from.From)}</b>{per} {Per}";
+    }
+
+    /// <summary>A card of several: cheapest first once the prices are in (full ones last), else Cloudbeds' order.</summary>
+    private IEnumerable<SiteRoomType> Ordered(SiteRoom room) =>
+        Priced ? room.Types.OrderBy(t => Price(t)?.Amount ?? decimal.MaxValue) : room.Types;
+
+    /// <summary>The room type picked: the one chosen, else the cheapest free one, else the one on the card's photo.</summary>
+    private SiteRoomType Selected(SiteRoom room) =>
+        room.Types.FirstOrDefault(t => t.Id == _type)
+        ?? (Priced ? Ordered(room).FirstOrDefault(t => Price(t) is not null) : null)
+        ?? room.Types.FirstOrDefault(t => t.Images.Count > 0 && t.Images[0] == room.ImagePath)
+        ?? room.Types[0];
+
+    private string? Photo(SiteRoomType type) =>
+        type.Images.Count == 0 ? Room?.ImagePath : type.Images[Math.Min(_photo, type.Images.Count - 1)];
+
+    /// <summary>The booking page for the stay, opening on the room type (its short name) when there's one.</summary>
+    private string BookLink(SiteRoomType? type) =>
+        $"/hostel-booking/{HostelSlug}?checkin={StayIn:yyyy-MM-dd}&checkout={StayOut:yyyy-MM-dd}"
+        + (type?.Code is { Length: > 0 } code ? $"&room={Uri.EscapeDataString(code)}" : "");
+
+    private void Open(int index) => (_open, _type, _photo) = (index, null, 0);
+
+    private void Choose(SiteRoomType type) => (_type, _photo) = (type.Id, 0);
 }

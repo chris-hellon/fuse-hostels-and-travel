@@ -12,7 +12,7 @@
                 {
                     <MudItem xs="12" Class="pb-0">
                         <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                            <MudIcon Icon="@Icons.Material.Filled.Hotel" Size="Size.Small" Class="mr-1 mb-n1" />@DeparturePicker.During(guestStay.CheckIn, guestStay.CheckOut)@(guestStay.Hostel is { } stayHostel ? $" at {stayHostel}" : ""). Departures during it are offered first.
+                            <MudIcon Icon="@Icons.Material.Filled.Hotel" Size="Size.Small" Class="mr-1 mb-n1" />@DeparturePicker.During(guestStay.CheckIn, guestStay.CheckOut)@(guestStay.Hostel is { } stayHostel ? $" at {stayHostel}" : ""). The departures open on it.
                         </MudText>
                     </MudItem>
                 }
@@ -136,7 +136,9 @@
                                  PriceLocked="@(_packageApplied || (_packApplied && IsPackTour(tour.Id)))"
                                  PriceNote="@PickerNote(tour.Id)"
                                  StayFrom="Draft.PrimaryGuestStay?.CheckIn" StayTo="Draft.PrimaryGuestStay?.CheckOut"
-                                 @bind-DepartureId="_departureByTour[tour.Id]" />
+                                 GuestCount="@(_guests.Count + 1)" IsAdmin="Draft.Abilities.IsAdmin"
+                                 Collapsed="@(SelectedTours.Count > 1 && _openTour != tour.Id)" OnExpand="() => _openTour = tour.Id" NearDay="_lastDay"
+                                 DepartureId="_departureByTour[tour.Id]" DepartureIdChanged="id => Picked(tour.Id, id)" />
             }
             @foreach (var late in LateDepartures)
             {
@@ -335,7 +337,7 @@
         StateHasChanged();
         await Snackbar.TryAsync(async () =>
         {
-            var loads = missing.ToDictionary(id => id, id => Api.Send(new ListTourDepartures(id)).AsTask());
+            var loads = missing.ToDictionary(id => id, id => Api.Send(new ListTourDepartures(id, IncludeFull: true)).AsTask());
             await Task.WhenAll(loads.Values);
             foreach (var (id, load) in loads)
                 _departures[id] = load.Result;
@@ -343,6 +345,7 @@
         _loading.Clear();
         foreach (var id in _selected)
             _departureByTour.TryAdd(id, null);
+        _openTour = SelectedTours.FirstOrDefault(t => _departureByTour.GetValueOrDefault(t.Id) is null)?.Id;
         _packageTierId ??= MatchedPackage?.DefaultTier?.Id;
         _packTierId ??= QualifyingPack?.Tiers.FirstOrDefault()?.Id;
         return true;
@@ -353,6 +356,23 @@
         _packageApplied = true;
         _packApplied = false;
         _packageTierId ??= MatchedPackage?.DefaultTier?.Id;
+    }
+
+    /// <summary>The tour whose departures are open (the others show what was chosen).</summary>
+    private DefaultIdType? _openTour;
+
+    /// <summary>The day last chosen: the next tour opens on it.</summary>
+    private DateOnly? _lastDay;
+
+    /// <summary>A departure chosen: on to the next tour still without one.</summary>
+    private void Picked(DefaultIdType tourId, DefaultIdType? departureId)
+    {
+        _departureByTour[tourId] = departureId;
+        if (Departures(tourId).FirstOrDefault(d => d.Id == departureId) is { } chosen)
+            _lastDay = DateOnly.FromDateTime(chosen.StartDate);
+        var tours = SelectedTours.ToList();
+        var after = tours.SkipWhile(t => t.Id != tourId).Skip(1).Concat(tours);
+        _openTour = after.FirstOrDefault(t => _departureByTour.GetValueOrDefault(t.Id) is null)?.Id ?? tourId;
     }
 
     private bool LeaveDepartures()

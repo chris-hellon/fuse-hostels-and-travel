@@ -20,8 +20,8 @@
     </section>
     <HomeMarquee />
     <HomeTours Tours="@(Tours ?? [])" />
-    @* Featured events still to come; no section at all without any. *@
-    <WhatsOn Events="@(Events ?? [])" />
+    @* This week's events, the nights first; no section at all without any. *@
+    <WhatsOn Events="@(Events ?? [])" ThisWeek="true" />
 }
 else
 {
@@ -40,7 +40,7 @@ else
     {
         var hostels = Api.Send(new ListSiteHostels()).AsTask();
         var tours = Api.Send(new ListSiteTours()).AsTask();
-        var events = Api.Send(new ListSiteEvents(FeaturedOnly: true)).AsTask();
+        var events = Api.Send(new ListSiteEvents()).AsTask();
         (Hostels, Tours, Events) = (await hostels, await tours, await events);
     }
 

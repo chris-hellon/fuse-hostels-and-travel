@@ -19,6 +19,18 @@ public enum EnquiryStatus
     Closed,
 }
 
+public static class EnquiryStatuses
+{
+    /// <summary>The status as the admin shows it (also the export's Status column).</summary>
+    public static string Label(this EnquiryStatus status) => status switch
+    {
+        EnquiryStatus.WaitingOnUs => "Waiting on us",
+        EnquiryStatus.Replied => "Replied",
+        EnquiryStatus.Closed => "Closed",
+        _ => "New",
+    };
+}
+
 public sealed record GeneralEnquirySummary
 {
     public DefaultIdType Id { get; init; }

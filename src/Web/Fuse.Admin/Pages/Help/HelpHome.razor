@@ -1,0 +1,118 @@
+@page "/admin/help"
+@page "/admin/help/whats-new"
+@using Fuse.Admin.Help
+@inject NavigationManager Navigation
+@implements IDisposable
+
+@* Help: a card per admin area the person's role can open (grouped as the menu is), search across the guides, and What's
+   New: each release's changes, linking to their guides. *@
+
+<PageTitle>Help</PageTitle>
+
+@if (_user is { } user)
+{
+    <HelpTop Tab="@(WhatsNew ? "new" : "guides")" Query="@Q" NewCount="NewCount(user)" />
+
+    @if (!string.IsNullOrWhiteSpace(Q))
+    {
+        var found = HelpLibrary.Search(user, Q);
+        <p class="help-count">@(found.Count == 0 ? "No guides match" : $"{found.Count} guide{(found.Count == 1 ? "" : "s")} for") “@Q”</p>
+        <div class="help-results">
+            @foreach (var guide in found)
+            {
+                <a class="help-result" href="@guide.Url">
+                    <span class="help-result__area">@HelpLibrary.Area(guide.Area)?.Title</span>
+                    <b>@guide.Title</b>
+                    <span>@guide.Summary</span>
+                </a>
+            }
+        </div>
+    }
+    else if (WhatsNew)
+    {
+        @foreach (var release in HelpLibrary.Releases)
+        {
+            var changes = release.Changes.Where(c => HelpLibrary.CanSee(user, c)).ToList();
+            if (changes.Count == 0)
+                continue;
+            <section class="help-release">
+                <div class="help-release__date">@release.Title<small>@release.Subtitle</small></div>
+                <div class="help-release__items">
+                    @foreach (var change in changes)
+                    {
+                        <div class="help-change">
+                            <span class="@($"help-tag help-tag--{change.Kind.ToLowerInvariant()}")">@change.Kind</span>
+                            <div>
+                                <h5>@change.Title</h5>
+                                <p>@change.Text</p>
+                                @if (GuideOf(change) is { } guide)
+                                {
+                                    <div class="help-change__area">@HelpLibrary.Area(guide.Area)?.Title</div>
+                                }
+                            </div>
+                            @if (GuideOf(change) is { } link)
+                            {
+                                <a class="help-change__go" href="@link.Url">Read the guide →</a>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    }
+    else
+    {
+        @foreach (var group in HelpLibrary.Areas.Where(a => HelpLibrary.CanSee(user, a) && HelpLibrary.InArea(user, a.Key).Count > 0).GroupBy(a => a.Group))
+        {
+            <div class="help-group">@group.Key</div>
+            <div class="help-grid">
+                @foreach (var area in group)
+                {
+                    var guides = HelpLibrary.InArea(user, area.Key);
+                    <a class="help-card" href="@guides[0].Url">
+                        <span class="help-card__icon"><MudIcon Icon="@area.Icon" Size="Size.Small" /></span>
+                        <span>
+                            <h3>
+                                @area.Title
+                                @if (guides.Any(g => g.Release is not null && g.Release == HelpLibrary.CurrentRelease))
+                                {
+                                    <span class="help-new">NEW</span>
+                                }
+                            </h3>
+                            <p>@area.Summary</p>
+                            <span class="help-card__count">@guides.Count guide@(guides.Count == 1 ? "" : "s")</span>
+                        </span>
+                    </a>
+                }
+            </div>
+        }
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
+
+    private System.Security.Claims.ClaimsPrincipal? _user;
+
+    private bool WhatsNew => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].EndsWith("whats-new", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Guides and What's New are one page, so moving between them changes nothing the page is given: redraw on the
+        // address instead.
+        Navigation.LocationChanged += Redraw;
+        _user = AuthState is null ? null : (await AuthState).User;
+    }
+
+    private void Redraw(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= Redraw;
+
+    private static int NewCount(System.Security.Claims.ClaimsPrincipal user) =>
+        HelpLibrary.Releases.FirstOrDefault()?.Changes.Count(c => HelpLibrary.CanSee(user, c)) ?? 0;
+
+    private static HelpGuide? GuideOf(HelpChange change) =>
+        change.Guide?.Split('/', 2) is [var area, var slug] ? HelpLibrary.Guide(area, slug) : null;
+}

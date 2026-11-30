@@ -409,7 +409,8 @@ internal static class ApiBookings
     public const string Source = "Booking App";
 }
 
-internal sealed class FlagApiBookingAsPaidHandler(IAppDbContext db, PaidBookingNotifications notifications) : ICommandHandler<FlagApiBookingAsPaid>
+internal sealed class FlagApiBookingAsPaidHandler(IAppDbContext db, PaidBookingNotifications notifications, BookingActivityFeed activity)
+    : ICommandHandler<FlagApiBookingAsPaid>
 {
     public async ValueTask<Unit> Handle(FlagApiBookingAsPaid command, CancellationToken cancellationToken)
     {
@@ -426,7 +427,10 @@ internal sealed class FlagApiBookingAsPaidHandler(IAppDbContext db, PaidBookingN
             .SetProperty(b => b.StripeSessionId, command.StripeSessionId)
             .SetProperty(b => b.ConcurrencyVersion, b => b.ConcurrencyVersion + 1), cancellationToken);
         if (!wasPaid)
+        {
             await notifications.EnqueueAsync(booking, cancellationToken);
+            activity.Publish(booking.Id, booking.InvoiceId, $"Booking {booking.InvoiceId} paid in the booking app: {booking.TotalAmount:$#,##0.00}");
+        }
         return Unit.Value;
     }
 }

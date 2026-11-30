@@ -13,6 +13,15 @@ public sealed class EnquiryAdminTests(TestApp app)
 
     private Fuse.Web.Client.Api.HttpApi Site => new(app.Anonymous());
 
+    /// <summary>The Status column of an export's only row, as the admin shows it.</summary>
+    private static string ExportedStatus(FileDownload file)
+    {
+        using var workbook = new ClosedXML.Excel.XLWorkbook(new MemoryStream(file.Content));
+        var sheet = workbook.Worksheets.First();
+        var column = sheet.Row(1).CellsUsed().Single(c => c.GetString() == "Status").Address.ColumnNumber;
+        return sheet.RowsUsed().Skip(1).ShouldHaveSingleItem().Cell(column).GetString();
+    }
+
     [Fact]
     public async Task A_contact_enquiry_is_found_read_marked_replied_exported_and_deleted()
     {
@@ -32,6 +41,9 @@ public sealed class EnquiryAdminTests(TestApp app)
         var file = await api.Send(new ExportEnquiries(EnquiryKind.General, email, null), Ct);
         file.FileName.ShouldEndWith(".xlsx");
         file.Content.Length.ShouldBeGreaterThan(0);
+        ExportedStatus(file).ShouldBe("Replied");
+        await api.Send(new SetEnquiryStatus(EnquiryKind.General, found.Id, EnquiryStatus.WaitingOnUs), Ct);
+        ExportedStatus(await api.Send(new ExportEnquiries(EnquiryKind.General, email, null), Ct)).ShouldBe("Waiting on us");
 
         await api.Send(new DeleteEnquiry(EnquiryKind.General, found.Id), Ct);
         (await api.Send(new SearchGeneralEnquiries { Keyword = email }, Ct)).Items.ShouldBeEmpty();
@@ -56,6 +68,8 @@ public sealed class EnquiryAdminTests(TestApp app)
         (await api.Send(new GetTourEnquiry(found.Id), Ct)).AdditionalInformation.ShouldBe("Private");
         await api.Send(new SetEnquiryReplied(EnquiryKind.Tour, found.Id, true), Ct);
         (await api.Send(new GetTourEnquiry(found.Id), Ct)).Summary.Replied.ShouldBeTrue();
+        await api.Send(new SetEnquiryStatus(EnquiryKind.Tour, found.Id, EnquiryStatus.Closed), Ct);
+        ExportedStatus(await api.Send(new ExportEnquiries(EnquiryKind.Tour, email, null), Ct)).ShouldBe("Closed");
     }
 
     [Fact]
@@ -72,6 +86,7 @@ public sealed class EnquiryAdminTests(TestApp app)
         found.JobTitle.ShouldStartWith("Barista");
         (await api.Send(new GetJobApplication(found.Id), Ct)).HowCanWeCollaborate.ShouldBe("Coffee");
         await Should.ThrowAsync<RequestValidationException>(() => api.Send(new SetEnquiryReplied(EnquiryKind.JobApplication, found.Id, true), Ct).AsTask());
+        ExportedStatus(await api.Send(new ExportEnquiries(EnquiryKind.JobApplication, email, null), Ct)).ShouldBe("New");
     }
 
     [Fact]

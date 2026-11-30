@@ -1,6 +1,7 @@
 @* A row's other actions behind a "⋯" icon (the menu's items as ChildContent). *@
 
-<MudTooltip Text="@Label">
+@* The tooltip sits to the left: below, it would cover the menu's first item while the pointer is still on the button. *@
+<MudTooltip Text="@Label" Placement="Placement.Left">
     <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Class="row-icon-menu" AriaLabel="@Label"
              AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
         @ChildContent

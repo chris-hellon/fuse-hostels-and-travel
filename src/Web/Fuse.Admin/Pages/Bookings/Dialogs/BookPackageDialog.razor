@@ -1,3 +1,4 @@
+@using Fuse.Shared.Text
 @* Legacy Add a Package / Edit Package: choose a package and tier, a departure for each of its tours,
    then pick up and guests. The tours are priced by the package and grouped under it. *@
 
@@ -22,9 +23,10 @@
                             }
                         </div>
                         <MudText Typo="Typo.subtitle1" Class="mt-2"><strong>@package.Name</strong></MudText>
-                        @if (!string.IsNullOrWhiteSpace(package.ShortDescription))
+                        @* The short description is rich text; the card has two lines for it, so plain text. *@
+                        @if (package.ShortDescription.ToPlainText() is { Length: > 0 } summary)
                         {
-                            <MudText Typo="Typo.body2" Class="mud-text-secondary package-card__description">@package.ShortDescription</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary package-card__description">@summary</MudText>
                         }
                         @if (package.Tiers.Count > 0)
                         {
@@ -66,7 +68,9 @@
                     <DeparturePicker @key="item.Id" TourName="@item.TourName" Departures="Departures(item.TourId)" Loading="_loading.Contains(item.TourId)"
                                      PriceLocked="true" OnlyPriceId="item.TourPriceId"
                                      PriceNote="@($"Package price — {item.Prices.GetValueOrDefault(_tierId ?? Guid.Empty):$#,##0.00}{(item.Quantity > 1 ? $" × {item.Quantity}" : "")}")"
-                                     @bind-DepartureId="_departureByItem[item.Id]" />
+                                     IsAdmin="Draft.Abilities.IsAdmin"
+                                     Collapsed="@(package.Items.Count > 1 && _openItem != item.Id)" OnExpand="() => _openItem = item.Id" NearDay="_lastDay"
+                                     DepartureId="_departureByItem[item.Id]" DepartureIdChanged="id => Picked(package, item.Id, id)" />
                 }
             }
             @foreach (var late in LateDepartures)
@@ -201,7 +205,7 @@
         StateHasChanged();
         await Snackbar.TryAsync(async () =>
         {
-            var loads = missing.ToDictionary(id => id, id => Api.Send(new ListTourDepartures(id)).AsTask());
+            var loads = missing.ToDictionary(id => id, id => Api.Send(new ListTourDepartures(id, IncludeFull: true)).AsTask());
             await Task.WhenAll(loads.Values);
             foreach (var (id, load) in loads)
                 _departures[id] = load.Result;
@@ -219,7 +223,25 @@
             }
             _departureByItem.TryAdd(item.Id, null);
         }
+        _openItem = Package?.Items.FirstOrDefault(i => _departureByItem.GetValueOrDefault(i.Id) is null)?.Id;
         return true;
+    }
+
+    /// <summary>The package tour whose departures are open (the others show what was chosen).</summary>
+    private DefaultIdType? _openItem;
+
+    /// <summary>The day last chosen: the next tour opens on it.</summary>
+    private DateOnly? _lastDay;
+
+    /// <summary>A departure chosen: on to the next tour still without one.</summary>
+    private void Picked(PackageOption package, DefaultIdType itemId, DefaultIdType? departureId)
+    {
+        _departureByItem[itemId] = departureId;
+        if (package.Items.FirstOrDefault(i => i.Id == itemId) is { } item && Departures(item.TourId).FirstOrDefault(d => d.Id == departureId) is { } chosen)
+            _lastDay = DateOnly.FromDateTime(chosen.StartDate);
+        var items = package.Items.ToList();
+        var after = items.SkipWhile(i => i.Id != itemId).Skip(1).Concat(items);
+        _openItem = after.FirstOrDefault(i => _departureByItem.GetValueOrDefault(i.Id) is null)?.Id ?? itemId;
     }
 
     private static DepartureOption Booked(BookingLine line) => new()

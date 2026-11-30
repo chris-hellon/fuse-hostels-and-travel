@@ -1,0 +1,8 @@
+- account-sign-in.png | /admin/login | signed out, the Sign In card with empty Email and Password fields | crop: dialog
+- account-menu.png | /admin | signed in, the person icon at the right of the top bar clicked so the menu shows Account, Dashboard and Logout | crop: menu
+- account-forgot-password.png | /admin/forgot-password | the Forgot Password card with an example email typed, Send Reset Link not clicked | crop: dialog
+- account-reset-password.png | /admin/reset-password | opened from a reset link (with user and token in the address) so the New password and Confirm new password fields show, both empty | crop: dialog
+- account-profile.png | /admin/account | the Profile tab open, showing the Profile photo box, the name, email and phone fields and the Save button | crop: page
+- account-security.png | /admin/account | the Security tab open, the three password fields empty and the Change password button | crop: page
+- account-send-verification.png | /my-account/password | on the public website, signed in as an account whose email isn't confirmed: the EMAIL & PASSWORD tab showing "Your email address isn't confirmed yet." and the Send verification email link, not clicked | crop: page
+- account-qr-codes.png | /admin/account | signed in as staff (not a supplier), the QR Codes tab open with the Search tours box and the first row of tour QR code cards | crop: page

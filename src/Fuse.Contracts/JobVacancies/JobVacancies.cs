@@ -26,7 +26,10 @@ public sealed record GetJobVacancy(DefaultIdType Id) : IQuery<JobVacancyInput>;
 
 /// <summary>Creates (no <see cref="Id"/>) or updates a vacancy.</summary>
 [Put("job-vacancies"), Permission(FuseAction.Update, FuseResource.JobVacancies)]
-public sealed record SaveJobVacancy(DefaultIdType? Id, JobVacancyInput Details) : ICommand<DefaultIdType>;
+public sealed record SaveJobVacancy(DefaultIdType? Id, JobVacancyInput Details) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 [Delete("job-vacancies/{Id}"), Permission(FuseAction.Delete, FuseResource.JobVacancies)]
 public sealed record DeleteJobVacancy(DefaultIdType Id) : ICommand;

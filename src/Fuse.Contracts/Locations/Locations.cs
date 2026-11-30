@@ -38,7 +38,10 @@ public sealed record GetLocation(DefaultIdType Id) : IQuery<LocationDetails>;
 /// <see cref="RemoveImage"/> clears it. Everything saves together (the legacy wizard's behaviour).
 /// </summary>
 [Put("locations"), Permission(FuseAction.Update, FuseResource.Locations)]
-public sealed record SaveLocation(DefaultIdType? Id, LocationInput Details, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>;
+public sealed record SaveLocation(DefaultIdType? Id, LocationInput Details, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 /// <summary>Refused while tours or properties are in the location.</summary>
 [Delete("locations/{Id}"), Permission(FuseAction.Delete, FuseResource.Locations)]

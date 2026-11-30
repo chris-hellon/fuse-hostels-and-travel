@@ -83,10 +83,11 @@ public sealed record DepartureOption
 
 /// <summary>
 /// A tour's departures with space, soonest first: from today, or from a month ago for administrators
-/// (to fix up recent bookings), as legacy.
+/// (to fix up recent bookings), as legacy. With <see cref="IncludeFull"/>, full ones too (shown as full, so staff see
+/// why a date isn't offered; administrators may still choose one).
 /// </summary>
 [Get("bookings/tours/{TourId}/departures"), Permission(FuseAction.View, FuseResource.TourBookings)]
-public sealed record ListTourDepartures(DefaultIdType TourId) : IQuery<IReadOnlyList<DepartureOption>>;
+public sealed record ListTourDepartures(DefaultIdType TourId, bool IncludeFull = false) : IQuery<IReadOnlyList<DepartureOption>>;
 
 /// <summary>A tour's waiver terms (shown while adding guests).</summary>
 [Get("bookings/tours/{TourId}/waiver"), Permission(FuseAction.View, FuseResource.TourBookings)]
@@ -135,6 +136,11 @@ public sealed record BookingLine
     /// <summary>As saved: its price, departure, package and whether a pack or package set that price.</summary>
     public decimal? SavedAmount { get; set; }
     public DefaultIdType? SavedTourDateId { get; set; }
+    /// <summary>The places the saved tour holds on <see cref="SavedTourDateId"/> (lead guest plus its guests when loaded).</summary>
+    public int SavedGuestCount { get; set; }
+    /// <summary>When and where the saved tour was (the Summary shows what an edit changed).</summary>
+    public DateTime? SavedStartDate { get; set; }
+    public string? SavedPickupLocation { get; set; }
     public DefaultIdType? SavedPackageKey { get; set; }
     public bool SavedSpecialPrice { get; set; }
 
@@ -272,8 +278,14 @@ public enum PaidTotalChange
 /// Creates or updates a booking in one go: details, tours (added, changed, removed), packages and the pack
 /// incentive. Prices come from the server (<see cref="BookingPricing"/>); spaces are taken and given back.
 /// </summary>
+/// <param name="AllowOverCapacity">Administrators only: take a departure's places even when it hasn't enough left.</param>
 [Post("bookings/save"), Permission(FuseAction.Update, FuseResource.Bookings)]
-public sealed record SaveBooking(BookingEditor Booking, PaidTotalChange PaidChange = PaidTotalChange.None, decimal RefundAmount = 0) : ICommand<DefaultIdType>;
+public sealed record SaveBooking(BookingEditor Booking, PaidTotalChange PaidChange = PaidTotalChange.None, decimal RefundAmount = 0, bool AllowOverCapacity = false)
+    : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    // A new booking needs Create Bookings only (legacy's Create button), a change Update Bookings.
+    bool ICreateOrUpdate.Creates => Booking.Id is null;
+}
 
 public sealed class SaveBookingValidator : AbstractValidator<SaveBooking>
 {
@@ -326,6 +338,16 @@ public static class BookingPricing
     /// then to the cent. A $100 pack of three tours is $100.00 although each tour is $33.33.
     /// </summary>
     public static decimal Total(IEnumerable<BookingLine> lines) => Cents(lines.Sum(l => (l.PackShare ?? l.Amount) * l.GuestCount));
+
+    /// <summary>
+    /// For a paid booking kept at what was paid: each tour already on it keeps the price it was booked at (after
+    /// <see cref="Apply"/>, which re-prices a moved tour), so the tours still add up to the unchanged total.
+    /// </summary>
+    public static void KeepSaved(IEnumerable<BookingLine> lines)
+    {
+        foreach (var line in lines.Where(l => !l.IsNew && l.SavedAmount is not null && l.PackShare is null))
+            line.Amount = line.SavedAmount!.Value;
+    }
 
     /// <summary>Sets every line's <see cref="BookingLine.Amount"/>.</summary>
     /// <param name="pack">The pack the booking is marked for (null for none).</param>
@@ -392,3 +414,51 @@ public static class GuestNames
         return new GuestName(name, detail.Length == 0 ? null : detail);
     }
 }
+
+// Edit one tour, saved straight away -----------------------------------------------------------------
+
+/// <summary>
+/// Changes one tour of a booking and saves it straight away (the booking details' Edit), as the booking wizard would:
+/// <see cref="Line"/> is the tour as it should be now (tour, departure, pick up, waiver, guests). Its places move, it's
+/// re-priced (a package or pack price stays), and a paid booking's difference is charged, kept or refunded as chosen.
+/// Then the tour's suppliers are told of any change (if they were told of the booking), the guest of a new date, and a
+/// hostel manifest already sent for its departure goes again.
+/// </summary>
+[Put("bookings/items/{ItemId}"), Permission(FuseAction.Update, FuseResource.Bookings)]
+public sealed record EditBookingItem(
+    DefaultIdType ItemId,
+    BookingLine Line,
+    int ConcurrencyVersion,
+    PaidTotalChange PaidChange = PaidTotalChange.None,
+    decimal RefundAmount = 0,
+    bool EmailGuest = true,
+    bool EmailSuppliers = true,
+    bool AllowOverCapacity = false) : ICommand;
+
+// Move one guest to another date ----------------------------------------------------------------------
+
+/// <summary>On a paid booking, what happens to the moved guest's share of what was paid.</summary>
+public enum GuestMoveMoney
+{
+    /// <summary>Their share counts as paid on their new booking (this booking keeps what was paid; no money moves).</summary>
+    MovePayment,
+    /// <summary>Their share is refunded from this booking (to the card for Stripe); their new booking is unpaid.</summary>
+    Refund,
+}
+
+/// <summary>
+/// Moves one guest (not the lead) off a tour into a booking of their own on another departure of the same tour, as its
+/// lead guest: this tour loses their place and price, the new booking is priced at the new departure, and on a paid
+/// booking their share is moved or refunded as chosen. Sales credit stays with whoever made this booking. The guest is
+/// emailed about their new date and the tour's suppliers about the change, if asked. Returns the new booking's reference.
+/// </summary>
+[Put("bookings/items/{ItemId}/guests/{GuestId}/move"), Permission(FuseAction.Update, FuseResource.Bookings)]
+public sealed record MoveGuestToNewBooking(
+    DefaultIdType ItemId,
+    string GuestId,
+    DefaultIdType TourDateId,
+    int ConcurrencyVersion,
+    GuestMoveMoney Money = GuestMoveMoney.MovePayment,
+    bool EmailGuest = true,
+    bool EmailSuppliers = true,
+    bool AllowOverCapacity = false) : ICommand<int>;

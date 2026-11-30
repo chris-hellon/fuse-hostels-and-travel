@@ -163,6 +163,112 @@ internal sealed class CloudbedsClient(HttpClient http) : ICloudbedsClient
             r.GuestId, r.GuestName))]);
     }
 
+    public async Task<CloudbedsAvailability> ListAvailableRoomTypesAsync(string propertyId, string apiKey, DateOnly checkIn, DateOnly checkOut,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"getAvailableRoomTypes?propertyIDs={Uri.EscapeDataString(propertyId)}&startDate={checkIn:yyyy-MM-dd}&endDate={checkOut:yyyy-MM-dd}&rooms=1&adults=1&children=0");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        using var response = await http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<AvailabilityEnvelope>(cancellationToken);
+        var property = body is { Success: true, Data: { } data }
+            ? data.FirstOrDefault(d => d.PropertyId == propertyId) ?? data.FirstOrDefault()
+            : null;
+        if (property is null)
+            return new(null, null, []);
+        return new(property.Currency?.Code, property.Currency?.Symbol,
+            [.. (property.Rooms ?? []).Where(r => !string.IsNullOrWhiteSpace(r.Name) && r.Rate is > 0)
+                .Select(r => new CloudbedsRoomType(r.Name!.Trim(),
+                    // Not every account sends isPrivate: a dorm says so in its name ("6 Bed Mixed Dorm").
+                    r.IsPrivate ?? !r.Name!.Contains("dorm", StringComparison.OrdinalIgnoreCase),
+                    r.Rate!.Value, r.Available ?? 0, r.Id))]);
+    }
+
+    public async Task<IReadOnlyList<CloudbedsRoomTypeDetails>> ListRoomTypesAsync(string propertyId, string apiKey, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"getRoomTypes?propertyIDs={Uri.EscapeDataString(propertyId)}&pageSize=100");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        using var response = await http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<RoomTypesEnvelope>(cancellationToken);
+        if (body is not { Success: true, Data: { } data })
+            return [];
+        return [.. data.Where(r => !string.IsNullOrWhiteSpace(r.Id) && !string.IsNullOrWhiteSpace(r.Name))
+            .Select(r => new CloudbedsRoomTypeDetails(r.Id!, r.Name!.Trim(), string.IsNullOrWhiteSpace(r.ShortName) ? null : r.ShortName.Trim(),
+                r.Description, r.IsPrivate ?? !r.Name!.Contains("dorm", StringComparison.OrdinalIgnoreCase), r.MaxGuests ?? 1, r.Units ?? 0,
+                [.. (r.Photos ?? []).Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => u!)],
+                [.. (r.Features ?? []).Where(f => !string.IsNullOrWhiteSpace(f)).Select(f => f!.Trim())]))];
+    }
+
+    private sealed record RoomTypesEnvelope(
+        [property: JsonPropertyName("success")] bool Success,
+        [property: JsonPropertyName("data")] IReadOnlyList<RoomTypeData>? Data);
+
+    private sealed record RoomTypeData
+    {
+        [JsonPropertyName("roomTypeID"), JsonConverter(typeof(LooseString))] public string? Id { get; init; }
+        [JsonPropertyName("roomTypeName")] public string? Name { get; init; }
+        [JsonPropertyName("roomTypeNameShort"), JsonConverter(typeof(LooseString))] public string? ShortName { get; init; }
+        [JsonPropertyName("roomTypeDescription")] public string? Description { get; init; }
+        [JsonPropertyName("isPrivate"), JsonConverter(typeof(LooseBool))] public bool? IsPrivate { get; init; }
+        [JsonPropertyName("maxGuests"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public int? MaxGuests { get; init; }
+        [JsonPropertyName("roomTypeUnits"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public int? Units { get; init; }
+        [JsonPropertyName("roomTypePhotos")] public IReadOnlyList<string?>? Photos { get; init; }
+        [JsonPropertyName("roomTypeFeatures")] public IReadOnlyList<string?>? Features { get; init; }
+    }
+
+    private sealed record AvailabilityEnvelope(
+        [property: JsonPropertyName("success")] bool Success,
+        [property: JsonPropertyName("data")] IReadOnlyList<AvailabilityProperty>? Data);
+
+    private sealed record AvailabilityProperty
+    {
+        [JsonPropertyName("propertyID"), JsonConverter(typeof(LooseString))] public string? PropertyId { get; init; }
+        [JsonPropertyName("propertyCurrency")] public AvailabilityCurrency? Currency { get; init; }
+        [JsonPropertyName("propertyRooms")] public IReadOnlyList<AvailableRoom>? Rooms { get; init; }
+    }
+
+    private sealed record AvailabilityCurrency
+    {
+        [JsonPropertyName("currencyCode")] public string? Code { get; init; }
+        [JsonPropertyName("currencySymbol")] public string? Symbol { get; init; }
+    }
+
+    private sealed record AvailableRoom
+    {
+        [JsonPropertyName("roomTypeID"), JsonConverter(typeof(LooseString))] public string? Id { get; init; }
+        [JsonPropertyName("roomTypeName")] public string? Name { get; init; }
+        [JsonPropertyName("isPrivate"), JsonConverter(typeof(LooseBool))] public bool? IsPrivate { get; init; }
+        [JsonPropertyName("roomRate"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public decimal? Rate { get; init; }
+        [JsonPropertyName("roomsAvailable"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public int? Available { get; init; }
+    }
+
+    /// <summary>true / false, "1" / "0", 1 / 0, or anything else (null).</summary>
+    private sealed class LooseBool : JsonConverter<bool?>
+    {
+        public override bool? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.True: return true;
+                case JsonTokenType.False: return false;
+                case JsonTokenType.Number: return reader.GetDecimal() != 0;
+                case JsonTokenType.String:
+                    var text = reader.GetString();
+                    return text is "1" or "true" ? true : text is "0" or "false" ? false : null;
+                default:
+                    reader.Skip();
+                    return null;
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, bool? value, JsonSerializerOptions options)
+        {
+            if (value is { } b) writer.WriteBooleanValue(b); else writer.WriteNullValue();
+        }
+    }
+
     private static DateOnly? Date(string? value) =>
         DateOnly.TryParse(value?.Length > 10 ? value[..10] : value, System.Globalization.CultureInfo.InvariantCulture, out var date) ? date : null;
 

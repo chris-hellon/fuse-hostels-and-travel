@@ -57,7 +57,7 @@ public sealed record DeleteTravelGuide(DefaultIdType Id) : ICommand;
 /// Stores a picture and returns its URL: the banner and slideshow (attached on Save) and pictures in
 /// the guide's text (in the HTML straight away, as legacy).
 /// </summary>
-[Post("travel-guides/images"), Permission(FuseAction.Update, FuseResource.TravelGuides)]
+[Post("travel-guides/images"), Permission(FuseAction.Update, FuseResource.TravelGuides, OrAction = FuseAction.Create)]
 public sealed record UploadTravelGuideImage(FileUpload File) : ICommand<string>;
 
 public sealed class TravelGuideChangesValidator : AbstractValidator<TravelGuideChanges>

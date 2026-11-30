@@ -10,12 +10,13 @@ public enum AccessResult
 /// <summary>Decides whether the current user may send a request, from its contract's access attribute.</summary>
 public interface IAccessEvaluator
 {
-    ValueTask<AccessResult> EvaluateAsync(Type requestType, CancellationToken cancellationToken = default);
+    /// <summary><paramref name="request"/> (when given) decides between Create and Update for an <see cref="ICreateOrUpdate"/>.</summary>
+    ValueTask<AccessResult> EvaluateAsync(Type requestType, object? request = null, CancellationToken cancellationToken = default);
 }
 
 internal sealed class AccessEvaluator(ICurrentUser currentUser, IPermissionService permissions) : IAccessEvaluator
 {
-    public async ValueTask<AccessResult> EvaluateAsync(Type requestType, CancellationToken cancellationToken = default)
+    public async ValueTask<AccessResult> EvaluateAsync(Type requestType, object? request = null, CancellationToken cancellationToken = default)
     {
         var metadata = ContractMetadata.For(requestType);
 
@@ -41,7 +42,10 @@ internal sealed class AccessEvaluator(ICurrentUser currentUser, IPermissionServi
                 if (!IsStaff() || currentUser.UserId is not { } userId)
                     return AccessResult.Forbidden;
                 var granted = await permissions.GetPermissionsAsync(userId.ToString(), cancellationToken);
-                return granted.Contains(permission.Name) ? AccessResult.Allowed : AccessResult.Forbidden;
+                return granted.Contains(permission.NameFor(request))
+                       || (permission.OrAction is { } or && granted.Contains(FusePermission.NameFor(or, permission.Resource)))
+                    ? AccessResult.Allowed
+                    : AccessResult.Forbidden;
 
             default:
                 return AccessResult.Forbidden;

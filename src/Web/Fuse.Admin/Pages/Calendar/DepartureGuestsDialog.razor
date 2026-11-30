@@ -1,5 +1,6 @@
 @inject FileSaver Files
 @using Fuse.Admin.Pages.Bookings.Dialogs
+@using Fuse.Contracts.Bookings
 @* Who's on a departure (paid, not cancelled), with the manifest export. A reference opens its booking over this. *@
 
 <MudDialog>
@@ -22,6 +23,10 @@
                     <MudTh>Guest</MudTh>
                     <MudTh>Pick Up</MudTh>
                     <MudTh>Waiver Signed</MudTh>
+                    @if (_canMove)
+                    {
+                        <MudTh Style="width: 1%"></MudTh>
+                    }
                 </HeaderContent>
                 <RowTemplate>
                     <MudTd DataLabel="Reference" Style="white-space: nowrap">
@@ -38,6 +43,16 @@
                     <MudTd DataLabel="Guest"><GuestLink GuestId="@context.GuestId" Name="@context.GuestName" /></MudTd>
                     <MudTd DataLabel="Pick Up">@context.PickupLocation</MudTd>
                     <MudTd DataLabel="Waiver Signed"><YesNo Value="context.WaiverSigned" /></MudTd>
+                    @if (_canMove)
+                    {
+                        <MudTd Class="booking-details__actions">
+                            <div class="entity-table__row-actions">
+                                <RowMenu>
+                                    <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(() => MoveAsync(context), DispatchExceptionAsync)">Move to another date</MudMenuItem>
+                                </RowMenu>
+                            </div>
+                        </MudTd>
+                    }
                 </RowTemplate>
                 <NoRecordsContent>
                     <div class="admin-empty"><MudText Typo="Typo.body2">No paid guests on this departure.</MudText></div>
@@ -60,12 +75,29 @@
     private IReadOnlyList<DepartureGuest>? _guests;
     private bool _exporting;
     private bool _canViewBookings;
+    private bool _canMove;
 
     protected override async Task OnInitializedAsync()
     {
-        _canViewBookings = (await AuthState).User.HasPermission(FuseAction.View, FuseResource.TourBookings);
+        var user = (await AuthState).User;
+        _canViewBookings = user.HasPermission(FuseAction.View, FuseResource.TourBookings);
+        // Everyone listed here has paid, and on a paid booking only an administrator can move a guest.
+        if (user.HasPermission(FuseAction.Update, FuseResource.Bookings))
+            await Snackbar.TryAsync(async () => _canMove = (await Api.Send(new GetBookingAbilities())).IsAdmin);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         await Snackbar.TryAsync(async () => _guests = await Api.Send(new ListDepartureGuests(Departure.TourId, Departure.Start)));
         Dialog.StateHasChanged(); // the title (guest count) is drawn by the dialog container
+    }
+
+    /// <summary>Moves the guest (the lead: their whole tour) to another date; the list shows who's on it now.</summary>
+    private async Task MoveAsync(DepartureGuest guest)
+    {
+        if (await GuestMoves.MoveAsync(Api, Dialogs, Snackbar, guest.Reference, Departure.TourId, Departure.Start, null, guest.GuestId ?? "", guest.GuestName ?? "Guest"))
+            await LoadAsync();
     }
 
     private async Task ExportAsync()

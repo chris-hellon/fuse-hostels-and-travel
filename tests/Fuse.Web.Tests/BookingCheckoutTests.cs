@@ -86,9 +86,18 @@ public sealed class BookingCheckoutTests(TestApp app)
         (await anonymous.Send(new ConfirmCheckout(sessionId), Ct)).Confirmed.ShouldBeFalse(); // not paid yet
         app.Payments.MarkPaid(sessionId);
         var confirmed = await anonymous.Send(new ConfirmCheckout(sessionId), Ct);
-        await anonymous.Send(new ConfirmCheckout(sessionId), Ct); // the webhook arriving too changes nothing
+        var again = await anonymous.Send(new ConfirmCheckout(sessionId), Ct); // the webhook arriving too changes nothing
 
         (confirmed.Confirmed, confirmed.Reference).ShouldBe((true, booking.Reference));
+        // The confirmation page's order: the booking's tour with who's going, and the email only hinted at.
+        foreach (var order in new[] { confirmed.Order, again.Order })
+        {
+            order.ShouldNotBeNull();
+            (order.Total, order.AmountOutstanding).ShouldBe((50m, (decimal?)null));
+            var tour = order.Tours.ShouldHaveSingleItem();
+            (tour.GuestCount, tour.Amount, tour.GuestNames.Count).ShouldBe((2, 50m, 2));
+            order.EmailHint.ShouldBe($"{TestApp.GuestEmail[0]}•••{TestApp.GuestEmail[TestApp.GuestEmail.IndexOf('@')..]}");
+        }
         var row = await RowAsync(api, booking);
         (row.Status, row.Outstanding).ShouldBe((BookingState.Paid, 0m));
         var payment = (await api.Send(new GetBookingOverview(booking.Id), Ct)).Payments.ShouldHaveSingleItem();
@@ -121,6 +130,22 @@ public sealed class BookingCheckoutTests(TestApp app)
         await using var scope = TestBookings.TenantScope(app);
         return await scope.ServiceProvider.GetRequiredService<Fuse.Infrastructure.Persistence.AppDbContext>().BookingPayments.AsNoTracking()
             .Where(p => p.BookingId == bookingId).OrderBy(p => p.Amount).ToArrayAsync(Ct);
+    }
+
+    [Fact]
+    public async Task A_card_payment_shows_up_on_the_bookings_pages_activity_once()
+    {
+        var (api, booking) = await UnpaidAsync();
+        var before = (await api.Send(new GetBookingActivity(), Ct)).Latest;
+        var sessionId = (await api.Send(new CreatePaymentLink(booking.Id), Ct)).Url.Split('/')[^1];
+        app.Payments.MarkPaid(sessionId);
+        var anonymous = new Fuse.Web.Client.Api.HttpApi(app.Anonymous());
+        await anonymous.Send(new ConfirmCheckout(sessionId), Ct);
+        await anonymous.Send(new ConfirmCheckout(sessionId), Ct); // the webhook arriving too adds nothing
+
+        var activity = await api.Send(new GetBookingActivity(before), Ct);
+        activity.Items.Where(i => i.BookingId == booking.Id).ShouldHaveSingleItem().Text.ShouldStartWith($"Booking {booking.Reference} paid by card: $");
+        (await api.Send(new GetBookingActivity(activity.Latest), Ct)).Items.ShouldNotContain(i => i.BookingId == booking.Id);
     }
 
     [Fact]

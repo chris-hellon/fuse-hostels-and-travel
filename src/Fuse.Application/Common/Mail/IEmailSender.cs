@@ -10,6 +10,11 @@ public sealed record EmailMessage(IReadOnlyList<string> To, string Subject, stri
     /// production, whatever Mail:Mode says: written to the local mail folder instead.
     /// </summary>
     public bool Automated { get; init; }
+    /// <summary>
+    /// Written by a person (a staff reply to an enquiry or job application), so it goes without the Auto-Submitted header
+    /// every other email carries: mail apps may hide or not answer an "auto-generated" email.
+    /// </summary>
+    public bool WrittenByStaff { get; init; }
     /// <summary>Files sent with it (e.g. a manifest spreadsheet).</summary>
     public IReadOnlyList<EmailAttachment> Attachments { get; init; } = [];
     /// <summary>Its Message-ID header (without angle brackets), when it's to be found again (an enquiry's emails); else one is made.</summary>

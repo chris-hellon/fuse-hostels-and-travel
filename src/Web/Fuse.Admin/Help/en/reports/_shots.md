@@ -1,0 +1,4 @@
+- reports-payments.png | /admin/reports/payments | the Payments report with Advanced Search open (Payment Date Range visible), several payment rows including a Cash and a Stripe one, Export button visible | crop: page
+- reports-refund.png | /admin/reports/payments | the Refund icon clicked on an unrefunded Stripe payment; Refund Booking Payment dialog with a part amount typed in (do not click Refund) | crop: dialog
+- reports-staff-bookings.png | /admin/reports/staff-bookings | the Staff Bookings report with Booking Date Range and Location visible and one staff member's row expanded with Show details, showing their tour lines | crop: page
+- reports-in-house.png | /admin/reports/in-house | the In House, No Tours report on In House, with several guests listed and the New booking and Open in Cloudbeds icons visible on the rows | crop: page

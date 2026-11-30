@@ -1,36 +1,38 @@
-@* Legacy BookingSummary (a centred card), with the pack and departure times added. *@
+@* The booking wizard's last step: who it's for, the booking and how it's paid, one row per tour (date and time, guests,
+   pick up, price), what an edit changed (each changed tour marked, with what it was), and the total (on an edit, the
+   old one and the difference). *@
 
-<MudPaper Elevation="2" Class="booking-summary">
-    <div class="text-center">
-        <MudText Typo="Typo.h6" Class="mb-2">Booking Summary</MudText>
-        <MudText Typo="Typo.subtitle2">Booking is ready to be saved!</MudText>
-        <MudText Typo="Typo.subtitle2">Review the summary below, then click Save to finish.</MudText>
+<div class="booking-summary">
+    <div class="booking-summary__top">
+        <div class="booking-summary__cell">
+            <small>Primary guest</small>
+            <b>@(E.GuestName ?? "-")</b>
+            @if (E.GuestId is { } guestId && Draft.NameOf(guestId).Detail is { Length: > 0 } detail)
+            {
+                <div class="booking-summary__sub">@detail</div>
+            }
+            @if (Draft.PrimaryGuestStay is { } stay)
+            {
+                <div class="booking-summary__stay">
+                    <MudIcon Icon="@Icons.Material.Filled.Hotel" Size="Size.Small" />@(stay.Hostel is { } hostel ? $"{hostel} · " : "")@stay.CheckIn.ToString("ddd d MMM") → @stay.CheckOut.ToString("ddd d MMM")
+                </div>
+            }
+        </div>
+        <div class="booking-summary__cell">
+            <small>Booking</small>
+            <b>@(E.BookingSource ?? "-")</b>
+            <div class="booking-summary__sub">
+                @E.Description@(E.BookedByName is { Length: > 0 } by ? $" · booked by {by}" : "")
+            </div>
+        </div>
+        <div class="booking-summary__cell">
+            <small>Payment</small>
+            <b>@PaymentTitle</b>
+            <div class="booking-summary__sub">@PaymentNote</div>
+        </div>
     </div>
 
-    <MudDivider Class="my-4" />
-    <MudGrid Spacing="3">
-        <MudItem xs="12" sm="4" Class="text-center">
-            <MudText Typo="Typo.subtitle1" Class="booking-summary__label">Primary Guest:</MudText>
-            <MudText Typo="Typo.body2">@(E.GuestName ?? "-")</MudText>
-        </MudItem>
-        <MudItem xs="12" sm="4" Class="text-center">
-            <MudText Typo="Typo.subtitle1" Class="booking-summary__label">Total Amount:</MudText>
-            <MudText Typo="Typo.body2">
-                @E.Total.ToString("$#,##0.00") USD
-                @if (!Draft.IsCreate && E.Total != E.SavedTotal)
-                {
-                    <span class="mud-text-secondary">(was @E.SavedTotal.ToString("$#,##0.00"))</span>
-                }
-            </MudText>
-        </MudItem>
-        <MudItem xs="12" sm="4" Class="text-center">
-            <MudText Typo="Typo.subtitle1" Class="booking-summary__label">Payment Method:</MudText>
-            <MudText Typo="Typo.body2">@E.PaymentMethod</MudText>
-        </MudItem>
-    </MudGrid>
-    <MudDivider Class="mt-4 mb-2" />
-
-    @if (Draft.Pack is { } pack || Draft.Packages.Any())
+    @if (Draft.Pack is not null || Draft.Packages.Any())
     {
         <div class="booking-summary__extras">
             @if (Draft.Pack is { } marked)
@@ -50,33 +52,121 @@
         </div>
     }
 
-    <MudSimpleTable Dense="true" Elevation="0" Class="booking-summary__table admin-plain-table">
-        <thead>
-            <tr>
-                <th>Tour</th>
-                <th>Start</th>
-                <th>End</th>
-                <th class="text-right">Total Guests</th>
-                <th class="text-right">Total Amount</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var line in E.Lines.OrderBy(l => l.StartDate))
+    <div class="booking-summary__tours">
+        @foreach (var line in E.Lines.OrderBy(l => l.StartDate))
+        {
+            var was = Was(line);
+            <div @key="line.Key" class="@($"booking-summary__tour{(line.Cancelled ? " is-cancelled" : "")}")">
+                <div>
+                    <div class="booking-summary__name">
+                        @line.TourName
+                        @if (line.Cancelled)
+                        {
+                            <span class="booking-summary__flag">Cancelled</span>
+                        }
+                        else if (!Draft.IsCreate && line.IsNew)
+                        {
+                            <span class="booking-summary__flag is-new">New</span>
+                        }
+                        else if (was is not null)
+                        {
+                            <span class="booking-summary__flag is-changed">Changed</span>
+                        }
+                    </div>
+                    <div class="booking-summary__who">
+                        @(E.GuestName ?? "Guest")@(line.GuestIds.Count > 0 ? $" + {line.GuestIds.Count}" : "")@(string.IsNullOrWhiteSpace(line.PickupLocation) ? "" : $" · pick up {line.PickupLocation}")@(string.IsNullOrEmpty(line.PriceTitle) ? "" : $" · {line.PriceTitle}")
+                    </div>
+                    @if (was is not null)
+                    {
+                        <div class="booking-summary__was">Was @was</div>
+                    }
+                </div>
+                <div class="booking-summary__when">
+                    @line.StartDate.ToString("ddd d MMM")
+                    <span>@line.StartDate.ToString("HH:mm")@(line.EndDate is { } end ? $" – {end:HH:mm}" : "")</span>
+                </div>
+                <div class="booking-summary__amount">
+                    <b>@line.Total.ToString("$#,##0.00")</b>
+                    <span>@line.GuestCount × @((line.PackShare ?? line.Amount).ToString("$#,##0.00"))</span>
+                    @if (!line.IsNew && line.SavedAmount is { } saved && saved * line.SavedGuestCount != line.Total)
+                    {
+                        <s>@((saved * line.SavedGuestCount).ToString("$#,##0.00"))</s>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="booking-summary__total">
+        @if (Draft.IsCreate)
+        {
+            <div class="booking-summary__line">
+                <span>@Live.Count() tour@(Live.Count() == 1 ? "" : "s") · @Live.Sum(l => l.GuestCount) place@(Live.Sum(l => l.GuestCount) == 1 ? "" : "s")</span>
+                <b class="booking-summary__big">@E.Total.ToString("$#,##0.00")</b>
+            </div>
+        }
+        else
+        {
+            <div class="booking-summary__line"><span>@(Difference == 0 ? "Total" : "New total")</span><b class="booking-summary__big">@E.Total.ToString("$#,##0.00")</b></div>
+            @if (Difference != 0)
             {
-                <tr @key="line.Key">
-                    <td>@line.TourName</td>
-                    <td>@line.StartDate.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>@line.EndDate?.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td class="text-right">@line.GuestCount</td>
-                    <td class="text-right">@line.Total.ToString("$#,##0.00")</td>
-                </tr>
+                <div class="booking-summary__line booking-summary__line--muted">
+                    <span>Was @E.SavedTotal.ToString("$#,##0.00")@(E.IsPaid ? ", paid" : "")</span>
+                    <span>@(Difference > 0 ? "+" : "−") @Math.Abs(Difference).ToString("$#,##0.00")</span>
+                </div>
             }
-        </tbody>
-    </MudSimpleTable>
-</MudPaper>
+        }
+        @if (TotalNote is { } note)
+        {
+            <div class="booking-summary__note">@note</div>
+        }
+    </div>
+</div>
 
 @code {
     [Parameter, EditorRequired] public BookingDraft Draft { get; set; } = null!;
 
     private BookingEditor E => Draft.Editor;
+
+    private IEnumerable<BookingLine> Live => E.Lines.Where(l => !l.Cancelled);
+
+    private decimal Difference => E.Total - E.SavedTotal;
+
+    /// <summary>Paid so far on a saved booking (all of it when paid, part when part paid).</summary>
+    private decimal PaidSoFar => E.SavedTotal - (E.AmountOutstanding is > 0 ? E.AmountOutstanding.Value : E.IsPaid ? 0 : E.SavedTotal);
+
+    private string PaymentTitle => Draft.IsCreate ? E.PaymentMethod.ToString()
+        : E.Refunded ? "Refunded"
+        : E.IsPaid ? "Paid"
+        : PaidSoFar > 0 ? "Partially paid"
+        : "Unpaid";
+
+    private string PaymentNote => Draft.IsCreate
+        ? E.PaymentMethod == BookingPaymentMethod.Cash ? "Recorded as paid in cash when you save" : "A payment link and QR code are shown after you save"
+        : E.IsPaid ? $"{E.SavedTotal:$#,##0.00} paid by {E.PaymentMethod}"
+        : PaidSoFar > 0 ? $"{PaidSoFar:$#,##0.00} paid, {E.SavedTotal - PaidSoFar:$#,##0.00} owed"
+        : $"{E.SavedTotal:$#,##0.00} to pay";
+
+    private string? TotalNote => Draft.IsCreate
+        ? E.PaymentMethod == BookingPaymentMethod.Cash ? null : "Nothing is charged yet: the guest pays by Stripe from the link."
+        : E.IsPaid && Difference != 0 ? $"You'll choose how to handle the {Math.Abs(Difference):$#,##0.00} difference (charge, refund or keep) when you save."
+        : !E.IsPaid && PaidSoFar > 0 && Difference != 0 ? $"{Math.Max(0, E.Total - PaidSoFar):$#,##0.00} will be owed after this change."
+        : null;
+
+    /// <summary>What a saved tour was before this edit ("Thu 3 Dec 09:00 · 2 guests"), or null when it hasn't changed.</summary>
+    private string? Was(BookingLine line)
+    {
+        if (line.IsNew || line.Cancelled || line.SavedTourDateId is null)
+            return null;
+        var parts = new List<string>();
+        if (line.SavedStartDate is { } start && start != line.StartDate)
+            parts.Add(start.ToString("ddd d MMM HH:mm"));
+        else if (line.SavedTourDateId != line.TourDateId)
+            parts.Add("another price");
+        if (line.SavedGuestCount != line.GuestCount)
+            parts.Add($"{line.SavedGuestCount} guest{(line.SavedGuestCount == 1 ? "" : "s")}");
+        if ((line.SavedPickupLocation ?? "") != (line.PickupLocation ?? ""))
+            parts.Add($"pick up {(string.IsNullOrWhiteSpace(line.SavedPickupLocation) ? "none" : line.SavedPickupLocation)}");
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
 }

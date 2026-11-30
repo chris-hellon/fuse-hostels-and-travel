@@ -1,0 +1,264 @@
+@* The events page's What's On (the redesign's first page): a week at a time (‹ › to move, Today to come back), the
+   events on every night as chips, a card per day (its main event) to pick a day, the picked day's events listed with
+   View event and Add to calendar (Book for those sold as a tour) and Stay the night, the big nights coming up, and the full month
+   calendar folded away beneath. *@
+@inherits JsComponent
+@inject IApi Api
+
+<section id="events" class="evweek">
+    <div class="container py-6">
+        <div class="evweek__head">
+            <div class="evweek__title-row">
+                <button type="button" class="btn btn-outline-primary evweek__arrow" aria-label="Previous week" disabled="@(_weekStart <= Today)" @onclick="() => MoveAsync(-7)">‹</button>
+                <h2 class="evweek__title" aria-live="polite">@Range</h2>
+                <button type="button" class="btn btn-outline-primary evweek__arrow" aria-label="Next week" @onclick="() => MoveAsync(7)">›</button>
+            </div>
+            <div class="evweek__modes">
+                <button type="button" class="@ModeClass(!_monthOpen)" @onclick="CloseMonth">Week</button>
+                <button type="button" class="@ModeClass(_monthOpen)" @onclick="OpenMonthAsync">Month</button>
+                <button type="button" class="btn btn-outline-primary" @onclick="TodayAsync">Today</button>
+            </div>
+        </div>
+
+        @if (Nightly.Count > 0)
+        {
+            <div class="evweek__nightly">
+                <span class="evweek__nightly-label">Every night</span>
+                @foreach (var chip in Nightly)
+                {
+                    <a class="evweek__chip" href="@chip.Url">
+                        <span class="evweek__dot" style="background: @EventDisplay.Colour(chip.Colour)"></span>
+                        @(chip.Times.Length > 0 ? $"{chip.Times} " : "")@chip.Name
+                    </a>
+                }
+            </div>
+        }
+
+        <div class="evweek__strip" role="tablist" aria-label="Days" aria-busy="@(_loading ? "true" : "false")">
+            @foreach (var day in WeekDays)
+            {
+                var main = MainEvent(day);
+                var selected = day == _selected;
+                <button type="button" role="tab" aria-selected="@(selected ? "true" : "false")" class="@($"evweek__card{(selected ? " is-selected" : "")}")"
+                        @key="day" @onclick="() => _selected = day">
+                    <span class="evweek__tile" style="@EventDisplay.TileStyle(main.Colour)">
+                        <span class="evweek__tile-label">@(day == Today ? "TODAY" : day.ToString("ddd").ToUpperInvariant())</span>
+                        <span class="evweek__tile-day">@day.Day</span>
+                    </span>
+                    <span class="evweek__card-name" title="@main.Name">@EventDisplay.WithoutEmoji(main.Name)</span>
+                    <span class="evweek__card-time">@main.Time</span>
+                </button>
+            }
+        </div>
+
+        <h2 class="evweek__day-title">@_selected.ToString("ddd d MMM").ToUpperInvariant()</h2>
+        @if (DayRows(_selected) is { Count: > 0 } rows)
+        {
+            <ul class="evweek__list">
+                @foreach (var row in rows)
+                {
+                    <li class="evweek__row" @key="row.First.EventId">
+                        <span class="evweek__tile" style="@EventDisplay.TileStyle(row.First.Colour)" aria-hidden="true">
+                            <span class="evweek__tile-label">@TileLabel(row)</span>
+                            <span class="evweek__tile-day">@row.Day.Day</span>
+                        </span>
+                        <div class="evweek__what">
+                            <a class="evweek__name" href="@row.First.Url">@row.First.Name</a>
+                            <span class="evweek__meta">@row.Times · @EventDisplay.Where(row.First)</span>
+                        </div>
+                        <div class="evweek__actions">
+                            @if (EventDisplay.Bookable(row.First))
+                            {
+                                <EventBook Booking="row.First.Booking" Date="row.First.Date" Class="btn btn-primary">@EventDisplay.BookText(row.First)</EventBook>
+                            }
+                            <a class="btn btn-outline-primary" href="@row.First.Url">View event</a>
+                            @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
+                            <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(row.First)" target="_top">Add to calendar</a>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        else if (!_loading)
+        {
+            <p class="evweek__empty">Nothing on this day.</p>
+        }
+        <StayTheNight Night="_selected" />
+
+        @if (BigNights.Count > 0)
+        {
+            <h2 class="evweek__day-title">Big nights coming up</h2>
+            <div class="evweek__big">
+                @foreach (var o in BigNights)
+                {
+                    <article class="evweek__big-card" @key="o.EventId">
+                        <div class="evweek__big-head">
+                            <span class="evweek__tile" style="@EventDisplay.TileStyle(o.Colour)" aria-hidden="true">
+                                <span class="evweek__tile-label">@o.Start.ToString("ddd").ToUpperInvariant()</span>
+                                <span class="evweek__tile-day">@o.Start.Day</span>
+                            </span>
+                            <a class="evweek__big-name" href="@o.Url">@o.Name</a>
+                        </div>
+                        <p class="evweek__big-text">@BigText(o)</p>
+                        <div class="evweek__actions">
+                            @if (EventDisplay.Bookable(o))
+                            {
+                                <EventBook Booking="o.Booking" Date="o.Date" Class="btn btn-primary">@EventDisplay.BookText(o)</EventBook>
+                                <a class="btn btn-outline-primary" href="@o.Url">View event</a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-outline-primary" href="@o.Url">View event</a>
+                                <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(o)" target="_top">Add to calendar</a>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+        <div id="events-month" class="@($"evweek__month{(_monthOpen ? " is-open" : "")}")">
+            <button type="button" class="evweek__month-toggle" aria-expanded="@(_monthOpen ? "true" : "false")" @onclick="ToggleMonth">
+                <span>@(_monthOpen ? "Close full month calendar" : "Open full month calendar")</span>
+                <i class="fas fa-caret-down" aria-hidden="true"></i>
+            </button>
+            @if (_monthOpen)
+            {
+                <div class="evweek__month-body">
+                    <EventsCalendar />
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    /// <summary>The first week's event dates (and the big nights after it), loaded while the server draws the page.</summary>
+    [PersistentState] public IReadOnlyList<SiteEventOccurrence>? Initial { get; set; }
+
+    private static DateTime Today => EventDates.Now.Date;
+    /// <summary>How far ahead Big nights coming up looks.</summary>
+    private const int BigNightsDays = 35;
+
+    private DateTime _weekStart = Today, _selected = Today;
+    private IReadOnlyList<SiteEventOccurrence> _week = [], _ahead = [];
+    private bool _loading = true, _monthOpen;
+    private int _request;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Initial ??= await Api.Send(new ListSiteEventOccurrences(Today, Today.AddDays(BigNightsDays)));
+        _ahead = [.. Initial.Where(o => o.Start >= Today).OrderBy(o => o.Start)];
+        _week = InWeek(_ahead, _weekStart);
+        _loading = false;
+    }
+
+    private static IReadOnlyList<SiteEventOccurrence> InWeek(IEnumerable<SiteEventOccurrence> occurrences, DateTime start) =>
+        [.. occurrences.Where(o => o.Start >= start && o.Start < start.AddDays(7)).OrderBy(o => o.Start)];
+
+    private async Task ShowWeekAsync(DateTime start, DateTime select)
+    {
+        (_weekStart, _selected) = (start, select);
+        if (start.AddDays(7) <= Today.AddDays(BigNightsDays))
+        {
+            _week = InWeek(_ahead, start);
+            return;
+        }
+        var request = ++_request;
+        _loading = true;
+        var found = await Api.Send(new ListSiteEventOccurrences(start, start.AddDays(7).AddSeconds(-1)));
+        if (request != _request)
+            return;
+        (_week, _loading) = (InWeek(found, start), false);
+    }
+
+    private Task MoveAsync(int days)
+    {
+        var start = _weekStart.AddDays(days);
+        if (start < Today)
+            start = Today;
+        return ShowWeekAsync(start, start);
+    }
+
+    private Task TodayAsync()
+    {
+        _monthOpen = false;
+        return ShowWeekAsync(Today, Today);
+    }
+
+    private void CloseMonth() => _monthOpen = false;
+
+    private void ToggleMonth() => _monthOpen = !_monthOpen;
+
+    private async Task OpenMonthAsync()
+    {
+        _monthOpen = true;
+        StateHasChanged();
+        await Js.InvokeVoidAsync("scrollToSection", "events-month");
+    }
+
+    private static string ModeClass(bool active) => active ? "btn btn-primary" : "btn btn-outline-primary";
+
+    private string Range
+    {
+        get
+        {
+            var last = _weekStart.AddDays(6);
+            var first = _weekStart.ToString(last.Month == _weekStart.Month ? "ddd d" : "ddd d MMM");
+            return $"{first} - {last:ddd d MMM}".ToUpperInvariant();
+        }
+    }
+
+    private IEnumerable<DateTime> WeekDays => Enumerable.Range(0, 7).Select(i => _weekStart.AddDays(i));
+
+    private IReadOnlySet<DefaultIdType> NightlyIds => EventDisplay.Nightly(_week);
+
+    private IReadOnlyList<(string Name, string Times, string Url, string? Colour)> Nightly => EventDisplay.NightlyChips(_week, NightlyIds);
+
+    /// <summary>A day's card: its first event that isn't on every night; else the nightly ones; else nothing on.</summary>
+    private (string Name, string Time, string? Colour) MainEvent(DateTime day)
+    {
+        var on = _week.Where(o => o.Start.Date == day).ToList();
+        var nightly = NightlyIds;
+        if (on.FirstOrDefault(o => !nightly.Contains(o.EventId)) is { } main)
+            return (main.Name, EventDisplay.Times(on.Where(o => o.EventId == main.EventId)), main.Colour);
+        if (on.Count > 0)
+            return (string.Join(" & ", on.Select(o => o.Name).Distinct()), "Every day", on[0].Colour);
+        return (_loading ? "" : "Nothing on", "", null);
+    }
+
+    /// <summary>A row per event on the day (an event on twice is one row with both times), in start order.</summary>
+    private sealed record Row(DateTime Day, SiteEventOccurrence First, string Times);
+
+    private IReadOnlyList<Row> DayRows(DateTime day) =>
+        [.. _week.Where(o => o.Start.Date == day).GroupBy(o => o.EventId)
+            .Select(g => new Row(day, g.First(), EventDisplay.Times(g)))
+            .OrderBy(r => r.First.Start)];
+
+    private static string TileLabel(Row row) =>
+        row.Day != Today ? row.Day.ToString("ddd").ToUpperInvariant()
+        : row.First.AllDay || row.First.Start.Hour < 17 ? "TODAY" : "TONIGHT";
+
+    /// <summary>
+    /// The one-off nights ahead after the week shown (on at most once in the coming weeks), and those sold as a tour,
+    /// each at its next date: two, soonest first.
+    /// </summary>
+    private IReadOnlyList<SiteEventOccurrence> BigNights
+    {
+        get
+        {
+            var after = _weekStart.AddDays(7);
+            var counts = _ahead.GroupBy(o => o.EventId).ToDictionary(g => g.Key, g => g.Select(o => o.Start.Date).Distinct().Count());
+            return [.. _ahead.Where(o => o.Start >= after && (counts[o.EventId] <= 1 || EventDisplay.Bookable(o)))
+                .GroupBy(o => o.EventId).Select(g => g.First())
+                .OrderBy(o => o.Start).Take(2)];
+        }
+    }
+
+    private static string BigText(SiteEventOccurrence o)
+    {
+        var lead = EventDates.PriceText(o.Booking, o.Date) ?? EventDisplay.Time(o);
+        var text = EventDisplay.Summary(o.ShortDescription);
+        return text.Length > 0 ? $"{lead} · {text}" : lead;
+    }
+}

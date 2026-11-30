@@ -1,0 +1,34 @@
+@* New (legacy had no Edit on a tour): a tour on the guest's booking moved to another departure, or was changed to another
+   tour. Styled as the guest's other booking emails. *@
+<EmailFrame Brand="Brand" Title="@Title" Preheader="@($"{Brand.TenantName} {Title} - {Booking.Reference}")"
+            ActionIntro="If you have any questions, you can reach out to us below." ActionText="Contact Us" ActionUrl="@Brand.ContactUrl">
+    <tr>
+        <td align="left" style="@(EmailStyles.Body) padding-top: 10px;">
+            <p style="@EmailStyles.Paragraph">@Intro</p>
+            @if (Booking.AmountOutstanding is > 0)
+            {
+                <p style="@EmailStyles.Paragraph">There is @EmailStyles.Money(Booking.AmountOutstanding.Value) left to pay on your booking.</p>
+            }
+        </td>
+    </tr>
+    <BookingItemsTable Booking="@(Booking with { LineTotals = true })" ReferenceLabel="Booking #" Total="@Booking.Items.Sum(i => i.LineTotal)" />
+    <SignOff />
+</EmailFrame>
+
+@code {
+    [Parameter, EditorRequired] public MailBrand Brand { get; set; } = null!;
+    [Parameter, EditorRequired] public BookingEmail Booking { get; set; } = null!;
+    [Parameter] public DateTime MovedFrom { get; set; }
+    /// <summary>The tour it was before, when it's now another tour.</summary>
+    [Parameter] public string? PreviousTour { get; set; }
+
+    private string Tour => Booking.Items.FirstOrDefault()?.TourName is { Length: > 0 } name ? name : "tour";
+
+    private string Now => Booking.Items.FirstOrDefault()?.StartDate.ToString("dddd d MMMM yyyy, HH:mm") ?? "";
+
+    private string Title => PreviousTour is null ? "Booking Date Changed" : "Booking Changed";
+
+    private string Intro => PreviousTour is { } before
+        ? $"Hi, {Booking.GuestName}, your {before} on {MovedFrom:dddd d MMMM yyyy, HH:mm} on booking {Booking.Reference} with {Brand.TenantName} has been changed to {Tour} on {Now}. Here's your tour now."
+        : $"Hi, {Booking.GuestName}, your {Tour} on booking {Booking.Reference} with {Brand.TenantName} has moved from {MovedFrom:dddd d MMMM yyyy, HH:mm} to {Now}. Here's your tour now.";
+}

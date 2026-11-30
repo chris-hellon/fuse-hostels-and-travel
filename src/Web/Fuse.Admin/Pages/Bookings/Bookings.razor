@@ -42,7 +42,7 @@
             @if (CanUpdate)
             {
                 <MudMenuItem OnClick="() => AfterMenuCloses(() => AddPaymentAsync(context))">Add Payment</MudMenuItem>
-                <MudMenuItem OnClick="() => AfterMenuCloses(() => PaymentQrDialog.ShowAsync(Api, Dialogs, Snackbar, context.Id))">Generate Payment QR</MudMenuItem>
+                <MudMenuItem OnClick="() => AfterMenuCloses(() => ShowPaymentQrAsync(context))">Generate Payment QR</MudMenuItem>
                 <MudMenuItem OnClick="() => AfterMenuCloses(() => SendPaymentEmailAsync(context))">Send Payment Email</MudMenuItem>
             }
             @if (_abilities.CanFlagAsPaid)
@@ -50,7 +50,8 @@
                 <MudMenuItem OnClick="() => AfterMenuCloses(() => FlagAsPaidAsync(context))">Flag as Paid</MudMenuItem>
             }
         }
-        else if (context.IsPaid && !context.Cancelled && _abilities.CanRefund)
+        @* Paid, or partly paid (what was paid can be refunded, and it can be cancelled). *@
+        @if ((context.IsPaid || Paid(context) > 0) && !context.Cancelled && _abilities.CanRefund)
         {
             <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => RefundAsync(context))">Refund</MudMenuItem>
             <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => CancelAsync(context))">Cancel</MudMenuItem>
@@ -63,7 +64,7 @@
     <ChildRowContent>
         @if (_expanded.Contains(context.Id))
         {
-            <BookingDetailsRow @key="context.Id" BookingId="context.Id" Version="_loads" Columns="_table!.ColumnCount" CanRefund="_abilities.CanRefund" OnChanged="ReloadAsync" />
+            <BookingDetailsRow @key="context.Id" BookingId="context.Id" Version="_loads" Columns="_table!.ColumnCount" CanRefund="_abilities.CanRefund" CanEditTours="CanUpdate" IsAdmin="_abilities.IsAdmin" OnChanged="ReloadAsync" />
         }
     </ChildRowContent>
 </EntityTable>
@@ -166,9 +167,76 @@
     {
         if (BookingsChanged is not null)
             BookingsChanged.Changed -= ReloadAsync;
+        _watching.Cancel();
+        _watching.Dispose();
+    }
+
+    private readonly CancellationTokenSource _watching = new();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && RendererInfo.IsInteractive)
+            _ = WatchActivityAsync(_watching.Token);
+    }
+
+    /// <summary>
+    /// Every 15 seconds: bookings paid online since the last look (by card or the booking app) pop up as toasts and the
+    /// list catches up. The server answers from memory (no database work).
+    /// </summary>
+    private async Task WatchActivityAsync(CancellationToken cancellationToken)
+    {
+        long latest;
+        try
+        {
+            latest = (await Api.Send(new GetBookingActivity(), cancellationToken)).Latest;
+        }
+        catch (Exception e) when (e is AppException or OperationCanceledException or HttpRequestException)
+        {
+            return;
+        }
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                try
+                {
+                    var activity = await Api.Send(new GetBookingActivity(latest), cancellationToken);
+                    // Restarted server: its count began again, so start from its latest.
+                    if (activity.Latest < latest)
+                    {
+                        latest = activity.Latest;
+                        continue;
+                    }
+                    latest = activity.Latest;
+                    if (activity.Items.Count == 0)
+                        continue;
+                    await InvokeAsync(async () =>
+                    {
+                        foreach (var item in activity.Items)
+                            Snackbar.Add(item.Text, Severity.Success, o => o.Icon = Icons.Material.Filled.CreditScore);
+                        await ReloadAsync();
+                    });
+                }
+                catch (Exception e) when (e is AppException or HttpRequestException)
+                {
+                    // A missed look: the next one catches up.
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private Task ReloadAsync() => _table!.ReloadAsync();
+
+    /// <summary>The payment QR; the list catches up if it was paid while it was open.</summary>
+    private async Task ShowPaymentQrAsync(BookingRow row)
+    {
+        if (await PaymentQrDialog.ShowAsync(Api, Dialogs, Snackbar, row.Id))
+            await ReloadAsync();
+    }
 
     private Task SetBookedAsync(DateRange? range) { _booked = range; return ReloadAsync(); }
     private Task SetDepartsAsync(DateRange? range) { _departs = range; return ReloadAsync(); }
@@ -180,6 +248,9 @@
         if (!_expanded.Remove(booking.Id))
             _expanded.Add(booking.Id);
     }
+
+    /// <summary>What's been paid so far (the most that can be refunded).</summary>
+    private static decimal Paid(BookingRow b) => b.TotalAmount - b.Outstanding;
 
     /// <summary>As legacy: unpaid bookings, or cancelled ones for staff who can flag bookings paid.</summary>
     private bool CanDelete(BookingRow b) => !b.IsPaid || (b.Cancelled && _abilities.CanFlagAsPaid);
@@ -207,6 +278,7 @@
             BookedTo = _booked?.End,
             DepartsFrom = _departs?.Start,
             DepartsTo = _departs?.End,
+            Source = _source,
         }, DateTime.Today);
         foreach (var note in notes)
             Snackbar.Add(note, Severity.Info);
@@ -254,7 +326,7 @@
 
     private async Task UncancelAsync(BookingRow booking)
     {
-        if (!await Dialogs.ConfirmAsync("Un-cancel this booking?", $"Booking {booking.Reference} for {booking.GuestName} and all its tours will be live again, taking back their spaces.",
+        if (!await Dialogs.ConfirmAsync("Un-cancel this booking?", $"Booking {booking.Reference} for {booking.GuestName} and the tours cancelled with it will be live again, taking back their spaces.",
                 "Un-cancel booking", "Keep cancelled", destructive: false))
             return;
         if (await Snackbar.TryAsync(async () => await Api.Send(new UncancelBooking(booking.Id)), "Booking un-cancelled."))
@@ -271,7 +343,7 @@
         {
             { d => d.Title, cancelling ? "Cancel Booking" : "Refund Booking" },
             { d => d.Cancelling, cancelling },
-            { d => d.MaxAmount, booking.TotalAmount },
+            { d => d.MaxAmount, Paid(booking) },
             {
                 d => d.Submit, async amount => cancelling
                     ? await Api.Send(new CancelBooking(booking.Id, amount))

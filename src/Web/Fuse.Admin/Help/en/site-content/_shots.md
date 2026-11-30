@@ -1,0 +1,4 @@
+- site-content-guide-content.png | /admin/management/travel-guides | Create clicked, travel guide wizard on the Content step with Details selected and a title and sub title typed | crop: dialog
+- site-content-guide-images.png | /admin/management/travel-guides | Edit on a guide that has a banner and a few slideshow images, wizard on the Images step | crop: dialog
+- site-content-guides-list.png | /admin/management/travel-guides | the Travel Guides list, ⋮ menu open on a guide's row showing Edit and Delete | crop: page
+- site-content-gallery-images.png | /admin/management/galleries | Edit on a gallery with several images, wizard on the Images step | crop: dialog

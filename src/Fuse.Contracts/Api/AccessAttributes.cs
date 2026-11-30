@@ -22,4 +22,24 @@ public sealed class PermissionAttribute(string action, string resource) : Access
     public string Action { get; } = action;
     public string Resource { get; } = resource;
     public string Name => FusePermission.NameFor(Action, Resource);
+
+    /// <summary>
+    /// Another action on the same resource that also allows the request: uploads used by both the create and the
+    /// edit wizard take Create or Update, as legacy (whose create dialogs uploaded too).
+    /// </summary>
+    public string? OrAction { get; set; }
+
+    /// <summary>The permission this request needs: an <see cref="ICreateOrUpdate"/> creating a record needs Create, not Update.</summary>
+    public string NameFor(object? request) =>
+        request is ICreateOrUpdate { Creates: true } && Action == FuseAction.Update ? FusePermission.NameFor(FuseAction.Create, Resource) : Name;
+}
+
+/// <summary>
+/// A save that creates a record when it has no id yet. Its <see cref="PermissionAttribute"/> names Update; creating
+/// needs Create instead, as legacy (separate Create and Edit buttons), so staff who may only add records can.
+/// Implement it explicitly so it isn't serialised.
+/// </summary>
+public interface ICreateOrUpdate
+{
+    bool Creates { get; }
 }

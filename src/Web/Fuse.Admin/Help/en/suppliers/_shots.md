@@ -1,0 +1,5 @@
+- suppliers-list.png | /admin/management/tours/suppliers | the Suppliers list with a few suppliers showing Name, Email, Phone Number, Address, City and Active, and the Create button | crop: page
+- suppliers-create.png | /admin/management/tours/suppliers | Create clicked, the Create Supplier dialog with example details typed and the note about tours at the bottom, Create not clicked | crop: dialog
+- suppliers-row-menu.png | /admin/management/tours/suppliers | the ⋮ menu open on one supplier's row, showing Manage User and Send Password Reset Link | crop: menu
+- suppliers-profile.png | /admin/management/tours/suppliers | Manage User chosen on an active supplier, so their profile shows Administrator settings (signed in as an administrator), the profile card and Supplier details, password fields empty | crop: page
+- suppliers-email-reinstated.png | /admin/management/tours/suppliers | a Booking Reinstated email as a supplier receives it (from a test mailbox or the mail drop folder), showing the intro, one tour line, the guest names and pick up | crop: page

@@ -154,11 +154,17 @@
 
     protected override void OnInitialized()
     {
-        if (Services.GetService(typeof(Microsoft.Extensions.Hosting.IHostEnvironment)) is Microsoft.Extensions.Hosting.IHostEnvironment environment)
-            DevelopmentAdminLink = environment.EnvironmentName == "Development";
+        // Worked out on the server and handed to the browser ([PersistentState]): WebAssembly has no IHostEnvironment,
+        // and even naming the type there fails to load its assembly, so the lookup is in a method the browser never runs.
+        if (!OperatingSystem.IsBrowser())
+            DevelopmentAdminLink = IsDevelopmentServer(Services);
         Navigation.LocationChanged += Closed;
         Basket.Changed += BasketChanged;
     }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool IsDevelopmentServer(IServiceProvider services) =>
+        services.GetService(typeof(Microsoft.Extensions.Hosting.IHostEnvironment)) is Microsoft.Extensions.Hosting.IHostEnvironment { EnvironmentName: "Development" };
 
     private void BasketChanged() => InvokeAsync(StateHasChanged);
 

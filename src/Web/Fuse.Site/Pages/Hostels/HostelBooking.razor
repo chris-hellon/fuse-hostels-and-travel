@@ -108,7 +108,7 @@ else
         string link;
         try
         {
-            link = await Api.Send(new GetHostelBookingLink(Slug, QueryDate("checkin"), QueryDate("checkout")));
+            link = await Api.Send(new GetHostelBookingLink(Slug, QueryDate("checkin"), QueryDate("checkout"), RoomType));
         }
         catch (AppException)
         {
@@ -122,11 +122,15 @@ else
     {
         var dates = string.Join("&", new[] { ("checkin", QueryDate("checkin")), ("checkout", QueryDate("checkout")) }
             .Where(d => d.Item2 is not null).Select(d => $"{d.Item1}={d.Item2:yyyy-MM-dd}"));
+        if (RoomType is { Length: > 0 } room)
+            dates = string.Join("&", new[] { dates, $"room_type={Uri.EscapeDataString(room)}" }.Where(d => d.Length > 0));
         return $"https://hotels.cloudbeds.com/reservation/{engine.PropertyCode}{(dates.Length > 0 ? "#&" + dates : "")}";
     }
 
     [SupplyParameterFromQuery(Name = "checkin")] private string? CheckIn { get; set; }
     [SupplyParameterFromQuery(Name = "checkout")] private string? CheckOut { get; set; }
+    /// <summary>The room type to put first (its short name in Cloudbeds), carried to Cloudbeds' own page if the engine fails.</summary>
+    [SupplyParameterFromQuery(Name = "room_type")] private string? RoomType { get; set; }
 
     private DateOnly? QueryDate(string name) =>
         DateOnly.TryParseExact(name == "checkin" ? CheckIn : CheckOut, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,

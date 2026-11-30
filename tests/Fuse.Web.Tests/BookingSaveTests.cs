@@ -97,6 +97,33 @@ public sealed class BookingSaveTests(TestApp app)
     }
 
     [Fact]
+    public async Task A_booking_saved_as_cash_tells_the_partner_webhook_and_an_unpaid_one_does_not()
+    {
+        var api = await app.AdminApiAsync();
+        var (tourId, departures) = await TourAsync(api, 30, 10, Day(11));
+        var (cash, card) = (await GuestAsync(api), await GuestAsync(api));
+        await using (var scope = TestBookings.TenantScope(app))
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            foreach (var (id, cloudbeds) in new[] { (cash, "cb-cash"), (card, "cb-card") })
+            {
+                var guest = await users.FindByIdAsync(id);
+                guest!.CloudbedsGuestId = cloudbeds;
+                await users.UpdateAsync(guest);
+            }
+        }
+
+        var paid = await api.Send(new SaveBooking(NewBooking(cash, BookingPaymentMethod.Cash, Line(tourId, departures[0]))), Ct);
+        var unpaid = await api.Send(new SaveBooking(NewBooking(card, BookingPaymentMethod.Stripe, Line(tourId, departures[0]))), Ct);
+
+        app.Webhooks.Sent.Where(w => w.Booking == paid).ShouldHaveSingleItem().CloudbedsIds.ShouldContain("cb-cash");
+        app.Webhooks.Sent.Where(w => w.Booking == unpaid).ShouldBeEmpty();
+        // Saving it again, still paid, doesn't tell the partner twice.
+        await api.Send(new SaveBooking(await api.Send(new GetBookingEditor(paid), Ct)), Ct);
+        app.Webhooks.Sent.Where(w => w.Booking == paid).ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task A_cash_booking_is_paid_straight_away()
     {
         var api = await app.AdminApiAsync();
@@ -724,6 +751,47 @@ public sealed class BookingSaveTests(TestApp app)
         editor.Lines.Single(l => l.TourId == tourId).GuestIds.Add(await GuestAsync(admin));
         await admin.Send(new SaveBooking(editor, PaidTotalChange.ChargeDifference), Ct);
         (await SpacesAsync(departures[1].Id)).ShouldBe(8);
+    }
+
+    [Fact]
+    public async Task A_partly_paid_bookings_balance_follows_its_new_total()
+    {
+        var api = await app.AdminApiAsync();
+        var (tourId, departures) = await TourAsync(api, 30, 10, Day(12));
+        var id = await api.Send(new SaveBooking(NewBooking(await GuestAsync(api), BookingPaymentMethod.Stripe, Line(tourId, departures[0]))), Ct);
+        await api.Send(new AddBookingPayment(id, 10, BookingPaymentMethod.Cash, null), Ct);
+        (await RowAsync(api, id)).Outstanding.ShouldBe(20);
+
+        // A second guest: $60, of which $10 is paid.
+        var editor = await api.Send(new GetBookingEditor(id), Ct);
+        editor.Lines[0].GuestIds.Add(await GuestAsync(api));
+        await api.Send(new SaveBooking(editor), Ct);
+        var row = await RowAsync(api, id);
+        (row.Status, row.TotalAmount, row.Outstanding).ShouldBe((BookingState.PartiallyPaid, 60m, 50m));
+
+        // And back to one: $30, $20 owed (legacy kept the old $50).
+        editor = await api.Send(new GetBookingEditor(id), Ct);
+        editor.Lines[0].GuestIds.Clear();
+        await api.Send(new SaveBooking(editor), Ct);
+        row = await RowAsync(api, id);
+        (row.Status, row.TotalAmount, row.Outstanding).ShouldBe((BookingState.PartiallyPaid, 30m, 20m));
+    }
+
+    [Fact]
+    public async Task Keeping_a_paid_booking_at_what_was_paid_keeps_its_tours_prices_too()
+    {
+        var api = await app.AdminApiAsync();
+        var (cheap, cheapDepartures) = await TourAsync(api, 30, 10, Day(13));
+        var (dear, dearDepartures) = await TourAsync(api, 50, 10, Day(13));
+        var id = await api.Send(new SaveBooking(NewBooking(await GuestAsync(api), BookingPaymentMethod.Cash, Line(cheap, cheapDepartures[0]))), Ct);
+
+        var editor = await api.Send(new GetBookingEditor(id), Ct);
+        (editor.Lines[0].TourId, editor.Lines[0].TourDateId) = (dear, dearDepartures[0].Id);
+        await api.Send(new SaveBooking(editor, PaidTotalChange.KeepAmountPaid), Ct);
+
+        editor = await api.Send(new GetBookingEditor(id), Ct);
+        (editor.Lines.Single().TourId, editor.Lines.Single().Amount, editor.SavedTotal).ShouldBe((dear, 30m, 30m));
+        (await RowAsync(api, id)).Status.ShouldBe(BookingState.Paid);
     }
 
     [Fact]

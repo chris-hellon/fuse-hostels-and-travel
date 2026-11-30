@@ -35,7 +35,10 @@ public sealed record GetTourCategory(DefaultIdType Id) : IQuery<TourCategoryDeta
 /// Save). <see cref="Image"/> replaces the image; <see cref="RemoveImage"/> clears it.
 /// </summary>
 [Put("tour-categories"), Permission(FuseAction.Update, FuseResource.Tours)]
-public sealed record SaveTourCategory(DefaultIdType? Id, TourCategoryInput Details, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>;
+public sealed record SaveTourCategory(DefaultIdType? Id, TourCategoryInput Details, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 /// <summary>Refused while tours are in the category.</summary>
 [Delete("tour-categories/{Id}"), Permission(FuseAction.Delete, FuseResource.Tours)]

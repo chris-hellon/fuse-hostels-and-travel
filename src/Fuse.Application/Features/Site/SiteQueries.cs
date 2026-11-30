@@ -366,14 +366,16 @@ internal sealed class GetHostelBookingLinkHandler(IAppDbContext db, ICurrentUser
             }
         }
 
-        // Cloudbeds reads the dates from the fragment.
-        if (query.CheckIn is not null || query.CheckOut is not null)
+        // Cloudbeds reads the dates (and the room type to put first) from the fragment.
+        if (query.CheckIn is not null || query.CheckOut is not null || !string.IsNullOrWhiteSpace(query.RoomType))
         {
             link.Append('#');
             if (query.CheckIn is { } checkIn)
                 link.Append($"&checkin={checkIn:yyyy-MM-dd}");
             if (query.CheckOut is { } checkOut)
                 link.Append($"&checkout={checkOut:yyyy-MM-dd}");
+            if (!string.IsNullOrWhiteSpace(query.RoomType))
+                link.Append($"&room_type={Uri.EscapeDataString(query.RoomType.Trim())}");
         }
 
         return link.ToString();

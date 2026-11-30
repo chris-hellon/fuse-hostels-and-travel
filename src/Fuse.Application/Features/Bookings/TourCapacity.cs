@@ -9,19 +9,24 @@ namespace Fuse.Application.Features.Bookings;
 /// </summary>
 internal sealed class TourCapacity(IAppDbContext db)
 {
-    /// <summary>Books <paramref name="spaces"/> on a departure, or refuses if it hasn't that many left.</summary>
-    public async Task<TourDate> TakeAsync(DefaultIdType tourDateId, int spaces, CancellationToken cancellationToken)
+    /// <summary>
+    /// Books <paramref name="spaces"/> on a departure, or refuses if it hasn't that many left, unless
+    /// <paramref name="overCapacity"/> (an administrator's choice): then its spaces go below zero, so giving them back
+    /// later returns it to where it was.
+    /// </summary>
+    public async Task<TourDate> TakeAsync(DefaultIdType tourDateId, int spaces, CancellationToken cancellationToken, bool overCapacity = false)
     {
         var group = await GroupAsync(tourDateId, cancellationToken)
             ?? throw new NotFoundException("That departure no longer exists. Choose another date.");
         var date = group.Single(d => d.Id == tourDateId);
-        if (date.AvailableSpaces < spaces)
+        var isShort = date.AvailableSpaces < spaces;
+        if (isShort && !overCapacity)
             throw new BusinessRuleException(
                 $"The {date.StartDate:d MMM yyyy HH:mm} departure has {Math.Max(0, date.AvailableSpaces)} space(s) left, not {spaces}. Choose another date or fewer guests.");
 
         foreach (var d in group)
         {
-            d.AvailableSpaces = Math.Max(0, d.AvailableSpaces - spaces);
+            d.AvailableSpaces = isShort ? d.AvailableSpaces - spaces : Math.Max(0, d.AvailableSpaces - spaces);
             d.ConcurrencyVersion++;
         }
         return date;

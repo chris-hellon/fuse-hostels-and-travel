@@ -191,6 +191,7 @@ internal sealed class ReplyToEnquiryHandler(IAppDbContext db, IEmailSender sende
             MessageId = messageId,
             InReplyTo = answering?.MessageId,
             References = references,
+            WrittenByStaff = true,
         }, cancellationToken);
         if (!sent)
             throw new BusinessRuleException($"The reply wasn't sent: {contact.Email} can't be emailed from here (outside the live site, only allowed addresses get email).");
@@ -229,7 +230,7 @@ internal sealed class CheckEnquiryInboxHandler(EnquiryInbox inbox, IMailbox mail
 /// <summary>
 /// Brings the team's inbox into enquiries' conversations: each conversation's Gmail threads (found from the Message-IDs
 /// of the emails it holds) are read, and emails not yet in it are added (the enquirer's as received, the team's as sent).
-/// A new email from the enquirer puts the enquiry back to "not replied"; one from the team marks it replied.
+/// A new email from the enquirer puts the enquiry back to "not replied"; one from the team marks it replied (a closed one stays closed).
 /// </summary>
 internal sealed class EnquiryInbox(IAppDbContext db, IMailbox mailbox, IOptions<SiteOptions> site, ILogger<EnquiryInbox> logger)
 {
@@ -298,9 +299,11 @@ internal sealed class EnquiryInbox(IAppDbContext db, IMailbox mailbox, IOptions<
 
         if (added.Count > 0)
         {
-            // Waiting for us when the enquirer wrote last; replied when the team did (from the inbox).
+            // Waiting for us when the enquirer wrote last; replied when the team did (from the inbox). A closed enquiry
+            // stays closed: staff closed it on purpose, so a late "thanks" mustn't put it back in the to-do list (the
+            // email is still added to the conversation above).
             var latest = rows.Where(r => r.Direction != EnquiryMessageDirection.Notification).MaxBy(r => r.SentOn)!;
-            if (added.Contains(latest))
+            if (added.Contains(latest) && await EnquiryMail.StageAsync(db, type, enquiryId, cancellationToken) != EnquiryStage.Closed)
                 await EnquiryMail.SetStageAsync(db, type, enquiryId,
                     latest.Direction == EnquiryMessageDirection.Sent ? EnquiryStage.Replied : EnquiryStage.WaitingOnUs, cancellationToken);
         }

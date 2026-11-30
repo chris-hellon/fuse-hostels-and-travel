@@ -45,6 +45,7 @@ internal sealed class ManifestProcRow
             : BookingRefunded == true || TourRefunded == true ? BookingState.Refunded
             : BookingIsPaid ? BookingState.Paid
             : BookingState.Unpaid,
+        IsPaid = BookingIsPaid,
     };
 }
 
@@ -120,7 +121,24 @@ internal sealed class ListManifestTimesHandler(IAppDbContext db, IBusinessClock 
     }
 }
 
-internal sealed class SetGuestAttendanceHandler(IAppDbContext db, SupplierScope scope) : ICommandHandler<SetGuestAttendance>
+internal sealed class FindManifestBookingHandler(IAppDbContext db, SupplierScope scope) : IQueryHandler<FindManifestBooking, ManifestBookingRef>
+{
+    public async ValueTask<ManifestBookingRef> Handle(FindManifestBooking query, CancellationToken cancellationToken)
+    {
+        var tours = await scope.TourIdsAsync(cancellationToken);
+        if (tours is not null && !tours.Contains(query.TourId))
+            throw new NotFoundException("Booking not found.");
+        var item = await db.BookingItems.AsNoTracking()
+            .Where(i => i.Booking.InvoiceId == query.Reference && i.TourId == query.TourId
+                        && (query.TourDateId != null ? i.TourDateId == query.TourDateId : i.StartDate == query.StartDate))
+            .Select(i => new { i.Id, i.BookingId, Lead = i.Booking.GuestId })
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException("Booking not found.");
+        return new ManifestBookingRef(item.BookingId, item.Id, string.Equals(item.Lead, query.GuestId, StringComparison.OrdinalIgnoreCase));
+    }
+}
+
+internal sealed class SetGuestAttendanceHandler(IAppDbContext db, SupplierScope scope, TourCapacity capacity) : ICommandHandler<SetGuestAttendance>
 {
     public async ValueTask<Unit> Handle(SetGuestAttendance command, CancellationToken cancellationToken)
     {
@@ -130,7 +148,7 @@ internal sealed class SetGuestAttendanceHandler(IAppDbContext db, SupplierScope 
 
         // As the legacy proc: the booked tour is found by the departure (or the tour and its start),
         // then the guest is an additional traveller if listed, otherwise the lead guest (the item itself).
-        var item = await db.BookingItems.Include(i => i.Booking)
+        var item = await db.BookingItems.Include(i => i.Booking).Include(i => i.Guests)
             .Where(i => i.Booking.InvoiceId == command.Reference && i.TourId == command.TourId
                         && (command.TourDateId != null ? i.TourDateId == command.TourDateId : i.StartDate == command.StartDate))
             .FirstOrDefaultAsync(cancellationToken)
@@ -144,11 +162,27 @@ internal sealed class SetGuestAttendanceHandler(IAppDbContext db, SupplierScope 
         };
 
         var guestId = DefaultIdType.TryParse(command.GuestId, out var id) ? id : DefaultIdType.Empty;
-        var guest = await db.BookingItemGuests.FirstOrDefaultAsync(g => g.BookingItemId == item.Id && g.GuestId == guestId, cancellationToken);
+        var guest = item.Guests?.FirstOrDefault(g => g.GuestId == guestId && g.DeletedOn == null);
         if (guest is not null)
+        {
             guest.SetAttendance(checkedIn, noShow, cancelled);
+        }
         else
+        {
+            // The lead guest's flag is the booked tour's: cancelled, the whole tour leaves the manifest and the
+            // bookings treat it as a cancelled tour (cancelling the booking later skips it, cancelling the tour
+            // refuses), so its spaces must be given back here or nothing ever frees them. Un-cancelling takes them
+            // again. A cancelled booking's spaces are already handled by cancelling / un-cancelling the booking.
+            var wasCancelled = item.Cancelled == true;
+            if (item.Booking.Cancelled != true && wasCancelled != cancelled)
+            {
+                if (cancelled)
+                    await capacity.ReleaseAsync(item.TourDateId, BookingStatuses.GuestCount(item), cancellationToken);
+                else if (item.TourDateId is { } dateId)
+                    await capacity.TakeAsync(dateId, BookingStatuses.GuestCount(item), cancellationToken);
+            }
             item.SetAttendance(checkedIn, noShow, cancelled);
+        }
         item.Booking.Touch();
 
         await db.SaveChangesAsync(cancellationToken);

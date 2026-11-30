@@ -1,0 +1,29 @@
+@* New (legacy sent the guest nothing): the guest's booking, or tours on it, were cancelled, and anything refunded. Styled as the guest's other booking emails. *@
+<EmailFrame Brand="Brand" Title="Booking Cancelled" Preheader="@($"{Brand.TenantName} Booking Cancelled - {Booking.Reference}")"
+            ActionIntro="If you have any questions, you can reach out to us below." ActionText="Contact Us" ActionUrl="@Brand.ContactUrl">
+    <tr>
+        <td align="left" style="@(EmailStyles.Body) padding-top: 10px;">
+            <p style="@EmailStyles.Paragraph">@Intro</p>
+            @if (Refunded > 0)
+            {
+                <p style="@EmailStyles.Paragraph">We have refunded @EmailStyles.Money(Refunded) for this booking.</p>
+            }
+        </td>
+    </tr>
+    @* Each line at its total, so they add up to what was cancelled. *@
+    <BookingItemsTable Booking="@(Booking with { LineTotals = true })" ReferenceLabel="Booking #" TotalLabel="@(Refunded > 0 ? "REFUNDED" : "TOTAL")"
+                       Total="@(Refunded > 0 ? Refunded : Booking.Items.Sum(i => i.LineTotal))" />
+    <SignOff />
+</EmailFrame>
+
+@code {
+    [Parameter, EditorRequired] public MailBrand Brand { get; set; } = null!;
+    [Parameter, EditorRequired] public BookingEmail Booking { get; set; } = null!;
+    /// <summary>The whole booking was cancelled, not just the tours listed.</summary>
+    [Parameter] public bool WholeBooking { get; set; }
+    [Parameter] public decimal Refunded { get; set; }
+
+    private string Intro => WholeBooking
+        ? $"Hi, {Booking.GuestName}, your booking {Booking.Reference} with {Brand.TenantName} has been cancelled. Here's what was cancelled."
+        : $"Hi, {Booking.GuestName}, the tour{(Booking.Items.Count == 1 ? "" : "s")} below on your booking {Booking.Reference} with {Brand.TenantName} {(Booking.Items.Count == 1 ? "has" : "have")} been cancelled. The rest of your booking is unchanged.";
+}

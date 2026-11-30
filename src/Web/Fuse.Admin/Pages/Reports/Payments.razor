@@ -67,7 +67,8 @@
     private DateOnly To => DateOnly.FromDateTime(_range.End ?? _range.Start ?? DateTime.Today);
 
     /// <summary>As legacy: refunds need the Tour Bookings delete permission, on a booking that isn't cancelled.</summary>
-    private bool CanRefund(PaymentRow payment) => _canRefund && !payment.BookingCancelled && !payment.Refunded;
+    // Cash goes back by hand: there's no card payment to refund here.
+    private bool CanRefund(PaymentRow payment) => _canRefund && !payment.BookingCancelled && !payment.Refunded && payment.Method != "Cash";
 
     protected override async Task OnInitializedAsync()
     {

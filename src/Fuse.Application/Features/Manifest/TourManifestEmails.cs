@@ -77,6 +77,25 @@ internal sealed class TourManifestEmails(IAppDbContext db, ITenantContext tenant
         return true;
     }
 
+    /// <summary>
+    /// New (Change date): a departure whose manifest has already gone out today (it leaves within the hour) and whose
+    /// guests just changed gets it again, with who's on it now. One that's left, or wasn't sent (leaving before 01:00,
+    /// as legacy schedules), doesn't. Nothing goes if no one is left on it.
+    /// </summary>
+    public async Task ResendIfSentAsync(DefaultIdType tourDateId, CancellationToken cancellationToken)
+    {
+        var date = await db.TourDates.AsNoTracking().Where(d => d.Id == tourDateId)
+            .Select(d => new { d.TourId, d.StartDate }).FirstOrDefaultAsync(cancellationToken);
+        var now = clock.Now;
+        if (date is null || date.StartDate.TimeOfDay < Before || now < date.StartDate - Before || now >= date.StartDate)
+            return;
+        var name = await db.Tours.AsNoTracking().Where(t => t.Id == date.TourId).Select(t => t.Name).FirstOrDefaultAsync(cancellationToken) ?? "";
+        var locations = await db.TourDestinationLookups.AsNoTracking().Where(l => l.TourId == date.TourId)
+            .Select(l => l.DestinationId).Distinct().ToListAsync(cancellationToken);
+        foreach (var location in locations)
+            await SendAsync(new TourManifestDeparture(date.TourId, tourDateId, location, name, date.StartDate), cancellationToken);
+    }
+
     private sealed class DepartureRow
     {
         public DefaultIdType DestinationId { get; init; }

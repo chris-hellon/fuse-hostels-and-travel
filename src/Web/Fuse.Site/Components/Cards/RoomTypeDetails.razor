@@ -1,0 +1,19 @@
+@* A Cloudbeds room type in the room dialog: its opening line and its points (Book is in the dialog's footer). *@
+
+@if (!string.IsNullOrEmpty(Type.Intro))
+{
+    <p>@Type.Intro</p>
+}
+@if (Type.Points.Count > 0)
+{
+    <ul class="rooms__points">
+        @foreach (var point in Type.Points)
+        {
+            <li>@point</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public SiteRoomType Type { get; set; } = new();
+}

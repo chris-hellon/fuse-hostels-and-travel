@@ -1,0 +1,108 @@
+// A hostel's Accommodation from Cloudbeds (Components/Cards/RoomCards.razor): the price on
+// each card and what kind of room it is, and the room dialog: its header (name, price, ‹ ›) and footer (the room picked,
+// its price, Book this room) fixed, the room types (pick one) and photos scrolling between.
+
+$rooms-ink: #090511;
+$rooms-line: rgba(9, 5, 17, .12);
+
+// The name label: one line, ending in … when it's long (in full in the INFO link and the dialog)
+.lightbox-card span.rooms__name { display: block; max-width: calc(100% + 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.rooms__price {
+  position: absolute; right: 1.25rem; bottom: 1.25rem; z-index: 4; display: flex; flex-direction: column; align-items: center;
+  padding: .45rem .8rem .4rem; background: $rooms-ink; color: #fff; transform: rotate(3deg); box-shadow: 5px 5px 0 0 var(--mdb-primary);
+  font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 2rem; line-height: 1;
+  small { display: block; font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .62rem; letter-spacing: .16em; }
+  &.is-full { background: #fff; color: $rooms-ink; font-size: 1.5rem; box-shadow: 5px 5px 0 0 #eacfff; }
+}
+.rooms__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
+.rooms__kind { font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .85rem; letter-spacing: .12em; color: rgba(9, 5, 17, .6); }
+
+// The dialog: a frame of fixed header, scrolling middle and fixed footer
+.rooms-modal {
+  z-index: 1065; // above the cookie banner (also a modal, 1055), so it never covers Book this room
+  .modal-dialog { max-width: 1200px; width: 94vw; height: 94vh; margin: 3vh auto; }
+  .modal-content { height: 100%; border: 0; box-shadow: 10px 10px 0 0 var(--mdb-primary); }
+  .modal-content > .btn-close { display: none; } // the close is in the header
+}
+.rooms-modal__frame { display: flex; flex-direction: column; height: 100%; padding: 0; min-height: 0; text-align: left; color: $rooms-ink; }
+
+.rooms-modal__head { flex: none; display: flex; align-items: center; gap: 1.25rem; padding: 1.4rem 1.75rem 1.1rem; border-bottom: 2px solid $rooms-ink; }
+.rooms-modal__head h4.tilted { margin: 0; }
+.rooms-modal__sub {
+  font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .9rem; letter-spacing: .1em;
+  b { color: var(--mdb-primary); font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 1.4rem; font-weight: normal; letter-spacing: 0; }
+}
+.rooms-modal__nav {
+  margin-left: auto; display: flex; align-items: center; gap: .6rem;
+  .btn { padding: .45rem .9rem !important; font-size: 1.1rem !important; line-height: 1 !important; &:disabled { opacity: .35; } }
+}
+.rooms-modal__step { font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .78rem; letter-spacing: .14em; color: rgba(9, 5, 17, .55); white-space: nowrap; }
+.rooms-modal__close { margin-left: .5rem; padding: 0 .25rem; border: 0; background: none; color: $rooms-ink; font-size: 1.6rem; line-height: 1; cursor: pointer; &:hover { color: var(--mdb-primary); } }
+
+.rooms-modal__body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.rooms-modal__list { order: 1; overflow-y: auto; padding: .5rem 1.75rem 1.5rem; }
+.rooms-modal__text { padding-top: 1rem; font-size: .95rem; p { margin-bottom: .5rem; } }
+.rooms-modal__media { order: 2; display: flex; flex-direction: column; min-height: 0; background: $rooms-ink; }
+.rooms-modal__photo { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: cover; }
+.rooms-modal__thumbs {
+  flex: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: .6rem;
+  button { padding: 0; border: 0; background: none; opacity: .5; cursor: pointer; transition: opacity .15s; &:hover { opacity: .85; } }
+  button.is-on { opacity: 1; outline: 3px solid var(--mdb-primary); }
+  img { display: block; width: 5.5rem; height: 3.7rem; object-fit: cover; }
+}
+
+// The room types on a card of several: pick one
+.rooms__types { list-style: none; margin: 0; padding: 0; }
+.rooms__types > li { border-bottom: 1px solid $rooms-line; }
+.rooms__types > li.is-on { background: #faf6fe; box-shadow: inset 4px 0 0 0 var(--mdb-primary); }
+.rooms__type {
+  display: flex; align-items: center; gap: .75rem; width: 100%; padding: .85rem .6rem; border: 0; background: none; color: $rooms-ink; text-align: left; cursor: pointer;
+  &:hover .rooms__type-name { color: var(--mdb-primary); }
+  b { flex: none; color: var(--mdb-primary); font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 1.3rem; font-weight: normal; }
+  b.is-full { color: rgba(9, 5, 17, .45); font-size: 1rem; }
+}
+.rooms__radio { flex: none; width: 1rem; height: 1rem; border: 2px solid $rooms-ink; border-radius: 50%; }
+.rooms__types > li.is-on .rooms__radio { border-color: var(--mdb-primary); background: radial-gradient(var(--mdb-primary) 45%, transparent 50%); }
+.rooms__type-name { flex: 1 1 auto; min-width: 0; font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 1.15rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s; }
+.rooms__types > li.is-on .rooms__type-name { white-space: normal; }
+.rooms__type-left { flex: none; color: #e173a6; font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .72rem; letter-spacing: .14em; }
+.rooms__type-body { padding: 0 1rem 1rem 2.35rem; font-size: .95rem; p { margin-bottom: .5rem; } }
+.rooms__points { margin: 0; padding-left: 1.1rem; li { margin-bottom: .15rem; } }
+
+.rooms-modal__foot { flex: none; display: flex; align-items: center; gap: 1.5rem; padding: 1rem 1.75rem; border-top: 2px solid $rooms-ink; background: #fff; }
+.rooms-modal__pick {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;
+  small { font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .75rem; letter-spacing: .16em; color: rgba(9, 5, 17, .55); }
+  span { font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 1.4rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.rooms-modal__total {
+  flex: none; display: flex; flex-direction: column; align-items: flex-end; font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .8rem; letter-spacing: .12em;
+  b { color: $rooms-ink; font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 2rem; font-weight: normal; line-height: 1; letter-spacing: 0; }
+  b.is-full { color: rgba(9, 5, 17, .45); font-size: 1.4rem; }
+  small { font-size: .72rem; color: rgba(9, 5, 17, .6); }
+}
+.rooms-modal__foot .btn { flex: none; white-space: nowrap; }
+
+// Phones: the dialog fills the screen; the photo on top, then the room types, the footer still fixed
+@media (max-width: 767px) {
+  .rooms-modal {
+    .modal-dialog { width: 100vw; max-width: none; height: 100%; margin: 0; }
+    .modal-content { box-shadow: none; }
+  }
+  .rooms-modal__head { flex-wrap: wrap; gap: .5rem .9rem; padding: 1rem; h4.tilted { font-size: 1.5rem; } }
+  .rooms-modal__sub { order: 3; flex-basis: 100%; font-size: .78rem; }
+  .rooms-modal__step { display: none; }
+  .rooms-modal__body { display: flex; flex-direction: column; overflow-y: auto; }
+  .rooms-modal__media { order: 0; flex: none; }
+  .rooms-modal__photo { flex: none; height: 13rem; }
+  .rooms-modal__thumbs img { width: 4rem; height: 2.8rem; }
+  .rooms-modal__list { order: 1; overflow: visible; padding: .25rem 1rem 1rem; }
+  .rooms-modal__foot { flex-wrap: wrap; gap: .75rem; padding: .75rem 1rem; }
+  .rooms-modal__pick { flex-basis: 100%; span { font-size: 1.1rem; } }
+  .rooms-modal__total { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; b { font-size: 1.6rem; } }
+  .rooms-modal__foot .btn { flex-basis: 100%; }
+}
+@media (max-width: 991px) {
+  .rooms__price { font-size: 1.6rem; }
+}

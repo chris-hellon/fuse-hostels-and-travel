@@ -10,7 +10,8 @@
         bool Can(string action, string resource) => user.HasPermission(action, resource);
     }
     <nav class="quick-actions" aria-label="Quick actions">
-        @if (Can(FuseAction.Create, FuseResource.TourBookings))
+        @* Create Bookings, as the Tour Bookings page's Create button (legacy); TourBookings is for seeing and refunds. *@
+        @if (Can(FuseAction.Create, FuseResource.Bookings))
         {
             <MudTooltip Text="New booking">
                 <button type="button" class="quick-action quick-action--primary" aria-label="New booking" @onclick="NewBookingAsync"><MudIcon Icon="@Icons.Material.Filled.Add" /></button>

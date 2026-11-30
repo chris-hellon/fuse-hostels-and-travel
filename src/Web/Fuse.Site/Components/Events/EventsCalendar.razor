@@ -1,44 +1,20 @@
-@* The events calendar: a quiet month (each day's events as coloured dots), the events on every night in one strip
-   above it, and the chosen day's events listed below. An event opens in a card with Book, View event and Share.
+@* The events calendar: a month with every event in its days (the every-night ones too), and the chosen day's events
+   listed below, with Stay the night for that night. An event opens in a card with Book, View event and Share.
    Published events (a hostel's, or all); on the events page and in What's On's View calendar dialog. *@
 @inject IApi Api
 
 <div class="events-calendar">
-    <div class="calendar-wrap evcal">
+    <div class="evcal">
         <div class="evcal__head">
-            <button type="button" class="evcal__nav" aria-label="Previous month" @onclick="() => ShowMonth(_month.AddMonths(-1))">
-                <i class="fas fa-chevron-left" aria-hidden="true"></i>
-            </button>
-            <h5 class="evcal__month" aria-live="polite">@_month.ToString("MMMM yyyy")</h5>
-            <button type="button" class="evcal__nav" aria-label="Next month" @onclick="() => ShowMonth(_month.AddMonths(1))">
-                <i class="fas fa-chevron-right" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="btn btn-outline-primary btn-sm evcal__today" disabled="@(_month == ThisMonth && _selected == Today)"
+            <button type="button" class="btn btn-outline-primary evcal__nav" aria-label="Previous month" @onclick="() => ShowMonth(_month.AddMonths(-1))">‹</button>
+            <h3 class="evcal__month" aria-live="polite">@_month.ToString("MMMM yyyy").ToUpperInvariant()</h3>
+            <button type="button" class="btn btn-outline-primary evcal__nav" aria-label="Next month" @onclick="() => ShowMonth(_month.AddMonths(1))">›</button>
+            <button type="button" class="btn btn-outline-primary evcal__today" disabled="@(_month == ThisMonth && _selected == Today)"
                     @onclick="ShowToday">Today</button>
         </div>
 
-        @if (Nightly.Count > 0)
-        {
-            <div class="evcal__nightly">
-                <span class="evcal__nightly-label">Every night</span>
-                @foreach (var chip in Nightly)
-                {
-                    <button type="button" class="evcal__chip" @onclick="() => Show(chip.Shown)">
-                        <span class="evcal__dot" style="@Dot(chip.Shown)"></span>
-                        @if (chip.Times.Length > 0)
-                        {
-                            <span class="evcal__chip-time">@chip.Times</span>
-                        }
-                        @chip.Shown.Name
-                        @if (EventDates.PriceText(chip.Shown.Booking, chip.Shown.Date) is { } price)
-                        {
-                            <span class="evcal__chip-price">· @price</span>
-                        }
-                    </button>
-                }
-            </div>
-        }
-
+        @* Each day lists all its events, the every-night ones too (times, price, name in the event's colour); on phones
+           they're dots and the chosen day's list below carries the detail. *@
         <div class="evcal__grid" aria-busy="@(_loading ? "true" : "false")">
             @foreach (var weekday in Weekdays)
             {
@@ -47,22 +23,27 @@
             @foreach (var day in GridDays)
             {
                 var inMonth = day.Month == _month.Month;
-                var events = inMonth ? OnDay(day) : [];
-                var dots = events.Where(o => !_nightly.Contains(o.EventId)).DistinctBy(o => o.EventId).ToList();
-                <button type="button" class="@DayClass(day, inMonth)" disabled="@(events.Count == 0)" aria-pressed="@(day == _selected ? "true" : "false")"
-                        aria-label="@($"{day:dddd d MMMM}{(dots.Count > 0 ? $", {dots.Count} event{(dots.Count == 1 ? "" : "s")}" : "")}")"
+                var listed = Listed(day);
+                <button type="button" class="@DayClass(day, inMonth)" aria-pressed="@(day == _selected ? "true" : "false")"
+                        aria-label="@($"{day:dddd d MMMM}{(listed.Count > 0 ? $", {listed.Count} event{(listed.Count == 1 ? "" : "s")}" : "")}")"
                         @onclick="() => _selected = day">
-                    <span class="evcal__num">@day.Day</span>
-                    @if (dots.Count > 0)
+                    @if (day == Today)
                     {
-                        <span class="evcal__dots" aria-hidden="true">
-                            @foreach (var o in dots.Take(MaxDots))
+                        <span class="evcal__num evcal__num--today"><small>TODAY</small>@day.Day</span>
+                    }
+                    else
+                    {
+                        <span class="evcal__num">@day.Day</span>
+                    }
+                    @if (listed.Count > 0)
+                    {
+                        <span class="evcal__events" aria-hidden="true">
+                            @foreach (var e in listed)
                             {
-                                <span class="evcal__dot" style="@Dot(o)"></span>
-                            }
-                            @if (dots.Count > MaxDots)
-                            {
-                                <span class="evcal__more">+</span>
+                                <span class="evcal__event" style="@Accent(e.First)" title="@e.First.Name">
+                                    <span class="evcal__event-time">@e.Starts@(EventDates.PriceText(e.First.Booking, e.First.Date) is { } price ? $" · {price}" : "")</span>
+                                    <span class="evcal__event-name">@EventDisplay.WithoutEmoji(e.First.Name)</span>
+                                </span>
                             }
                         </span>
                     }
@@ -73,38 +54,39 @@
         <div class="evcal__agenda">
             @if (_selected is { } selected)
             {
-                var all = OnDay(selected);
-                var listed = all.Where(o => !_nightly.Contains(o.EventId)).ToList();
-                <h5 class="evcal__day-title">@selected.ToString("ddd d MMM")</h5>
+                var listed = Listed(selected);
+                <h4 class="tilted display-6 evcal__day-title">@selected.ToString("ddd d MMM").ToUpperInvariant()</h4>
                 @if (listed.Count == 0)
                 {
-                    <p class="evcal__empty">@(all.Count > 0 ? "Just the nightly events." : "Nothing on this day.")</p>
+                    <p class="evcal__empty">Nothing on this day.</p>
                 }
                 else
                 {
                     <ul class="evcal__list">
-                        @foreach (var o in listed)
+                        @foreach (var e in listed)
                         {
-                            <li class="evcal__row">
-                                <button type="button" class="evcal__row-open" @onclick="() => Show(o)">
-                                    <span class="evcal__time">@(o.AllDay ? "All day" : o.Start.ToString("HH:mm"))</span>
-                                    <span class="evcal__what">
-                                        <span class="evcal__name"><span class="evcal__dot" style="@Dot(o)"></span>@o.Name</span>
-                                        <span class="evcal__where">@Where(o)@(Bookable(o) ? "" : EventDates.PriceText(o.Booking, o.Date) is { } price ? $" · {price}" : "")</span>
-                                    </span>
+                            var o = e.First;
+                            <li class="evcal__row" @key="o.EventId">
+                                <span class="evcal__tile" style="@EventDisplay.TileStyle(o.Colour)" aria-hidden="true">
+                                    <span>@TileLabel(selected, o)</span>
+                                    <b>@selected.Day</b>
+                                </span>
+                                <button type="button" class="evcal__what" @onclick="() => Show(o)">
+                                    <span class="evcal__name">@o.Name</span>
+                                    <span class="evcal__where">@e.Times · @EventDisplay.Where(o)@(EventDisplay.Bookable(o) ? "" : EventDates.PriceText(o.Booking, o.Date) is { } price ? $" · {price}" : "")</span>
                                 </button>
-                                @if (Bookable(o))
-                                {
-                                    <EventBook Booking="o.Booking" Date="o.Date" Class="btn btn-primary btn-sm evcal__action">@BookText(o)</EventBook>
-                                }
-                                else
-                                {
-                                    <button type="button" class="btn btn-outline-primary btn-sm evcal__action" @onclick="() => Show(o)">View</button>
-                                }
+                                <div class="evcal__actions">
+                                    @if (EventDisplay.Bookable(o))
+                                    {
+                                        <EventBook Booking="o.Booking" Date="o.Date" Class="btn btn-primary">@EventDisplay.BookText(o)</EventBook>
+                                    }
+                                    <a class="btn btn-outline-primary" href="@o.Url">View event</a>
+                                </div>
                             </li>
                         }
                     </ul>
                 }
+                <StayTheNight Night="selected" HostelIds="HostelIds" />
             }
             else if (!_loading)
             {
@@ -148,7 +130,6 @@
     /// <summary>Only this hostel's events (and those at every hostel); all of them without.</summary>
     [Parameter] public DefaultIdType? HostelId { get; set; }
 
-    private const int MaxDots = 4;
     private static readonly string[] Weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
     private static DateTime Today => EventDates.Now.Date;
@@ -158,7 +139,6 @@
     private DateTime _month = ThisMonth;
     private DateTime? _selected;
     private IReadOnlyList<SiteEventOccurrence> _occurrences = [];
-    private IReadOnlySet<DefaultIdType> _nightly = new HashSet<DefaultIdType>();
     private ILookup<DateTime, SiteEventOccurrence> _byDay = Array.Empty<SiteEventOccurrence>().ToLookup(o => o.Start.Date);
     private bool _loading = true;
     private DefaultIdType? _loadedFor;
@@ -179,16 +159,16 @@
     {
         var request = ++_request;
         (_month, _loading, _loadedFor) = (month, true, HostelId);
-        var occurrences = await Api.Send(new ListSiteEventOccurrences(month, month.AddMonths(1).AddSeconds(-1), HostelId));
+        // Every day the grid shows, the end of last month and start of next (greyed) included.
+        var (first, last) = GridRange(month);
+        var occurrences = await Api.Send(new ListSiteEventOccurrences(first, last.AddDays(1).AddSeconds(-1), HostelId));
         if (request != _request)
             return;
-        _occurrences = [.. occurrences.Where(o => o.Start >= month && o.Start < month.AddMonths(1)).OrderBy(o => o.Start)];
-        _nightly = NightlyEvents.In(_occurrences, month);
+        _occurrences = [.. occurrences.Where(o => o.Start >= first && o.Start < last.AddDays(1)).OrderBy(o => o.Start)];
         _byDay = _occurrences.ToLookup(o => o.Start.Date);
         // The day asked for when it has something on, else the month's first day that does.
         _selected = select is { } day && _byDay.Contains(day) ? day
-            : _occurrences.Count > 0 ? _occurrences[0].Start.Date
-            : null;
+            : _occurrences.FirstOrDefault(o => o.Start >= month && o.Start < month.AddMonths(1))?.Start.Date;
         (_loading, _loaded) = (false, true);
     }
 
@@ -197,45 +177,46 @@
     private Task ShowToday() => LoadAsync(ThisMonth, Today);
 
     /// <summary>Monday on or before the 1st to Sunday on or after the last day: whole weeks.</summary>
+    private static (DateTime First, DateTime Last) GridRange(DateTime month)
+    {
+        var last = month.AddMonths(1).AddDays(-1);
+        return (month.AddDays(-(((int)month.DayOfWeek + 6) % 7)), last.AddDays((7 - (int)last.DayOfWeek) % 7));
+    }
+
     private IEnumerable<DateTime> GridDays
     {
         get
         {
-            var start = _month.AddDays(-(((int)_month.DayOfWeek + 6) % 7));
-            var last = _month.AddMonths(1).AddDays(-1);
-            var end = last.AddDays((7 - (int)last.DayOfWeek) % 7);
-            for (var day = start; day <= end; day = day.AddDays(1))
+            var (first, last) = GridRange(_month);
+            for (var day = first; day <= last; day = day.AddDays(1))
                 yield return day;
         }
     }
 
-    private IReadOnlyList<SiteEventOccurrence> OnDay(DateTime day) => [.. _byDay[day]];
+    /// <summary>An event on a day: its first date, its start times ("12 PM, 5 PM & 6:30 PM", the grid) and its times (the list).</summary>
+    private sealed record DayEvent(SiteEventOccurrence First, string Starts, string Times);
 
-    /// <summary>The strip's chips: each nightly event once, at its times of day, opening its date on the chosen day (else its next).</summary>
-    private IReadOnlyList<(SiteEventOccurrence Shown, string Times)> Nightly =>
-        [.. _occurrences.Where(o => _nightly.Contains(o.EventId)).GroupBy(o => o.EventId)
-            .Select(g => (
-                Shown: g.FirstOrDefault(o => o.Start.Date == _selected) ?? g.FirstOrDefault(o => o.Start.Date >= Today) ?? g.First(),
-                Times: string.Join(", ", g.Where(o => !o.AllDay).Select(o => o.Start.ToString("HH:mm")).Distinct().Order())))
-            .OrderBy(c => c.Times.Length == 0 ? "" : c.Times).ThenBy(c => c.Shown.Name)];
+    /// <summary>Every event on the day, once each (an event on several times that day is one entry), in start order.</summary>
+    private IReadOnlyList<DayEvent> Listed(DateTime day) =>
+        [.. _byDay[day].GroupBy(o => o.EventId)
+            .Select(g => new DayEvent(g.First(), EventDisplay.Times(g.Select(o => o with { End = o.Start })), EventDisplay.Times(g)))
+            .OrderBy(e => e.First.Start)];
+
+    /// <summary>A hostel's calendar: Stay the night there only.</summary>
+    private IReadOnlyCollection<DefaultIdType>? HostelIds => HostelId is { } id ? [id] : null;
+
+    private static string TileLabel(DateTime day, SiteEventOccurrence o) =>
+        day != Today ? day.ToString("ddd").ToUpperInvariant() : o.AllDay || o.Start.Hour < 17 ? "TODAY" : "TONIGHT";
+
+    private static string Accent(SiteEventOccurrence o) => $"--c: {EventDisplay.Colour(o.Colour)}";
 
     private string DayClass(DateTime day, bool inMonth) =>
         "evcal__cell"
         + (inMonth ? "" : " is-out")
+        + (day < Today ? " is-past" : "")
         + (day == Today ? " is-today" : "")
         + (day == _selected ? " is-selected" : "");
 
-    private static string Dot(SiteEventOccurrence o) => $"background: {(string.IsNullOrEmpty(o.Colour) ? "var(--mdb-primary)" : o.Colour)}";
-
-    private static string Where(SiteEventOccurrence o) =>
-        o.AllHostels || o.Hostels.Count == 0 ? "All hostels" : string.Join(", ", o.Hostels);
-
-    /// <summary>Booked online as a tour, on a date still to come with a departure that isn't full.</summary>
-    private static bool Bookable(SiteEventOccurrence o) =>
-        o.Booking is { Online: true } && o.Date is { DepartureId: not null, SoldOut: false } && o.Start >= EventDates.Now;
-
-    private static string BookText(SiteEventOccurrence o) =>
-        EventDates.PriceText(o.Booking, o.Date) is { } price ? $"Book · {price}" : "Book";
 
     private void Show(SiteEventOccurrence o) => _shown = o;
 

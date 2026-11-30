@@ -1,21 +1,40 @@
-@* Legacy StripeQrCodeDialog: the guest scans the code (or is sent the link) to pay what's owed by card. *@
+@* Legacy StripeQrCodeDialog: the guest scans the code (or is sent the link) to pay what's owed by card. While it's open it
+   checks the booking every few seconds, so it shows the payment as received the moment Stripe confirms it (its webhook
+   marks the booking paid). *@
 @inject IJSRuntime Js
+@implements IDisposable
 
 <MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">Scan to pay @Link.Amount.ToString("$#,##0.00")</MudText>
     </TitleContent>
     <DialogContent>
+        @if (_paid)
+        {
+            <div class="payment-qr payment-qr--paid" role="status">
+                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="payment-qr__tick" />
+                <MudText Typo="Typo.h6">Payment received</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@Link.Amount.ToString("$#,##0.00") paid by card. The booking is marked paid.</MudText>
+            </div>
+        }
+        else
+        {
         <div class="payment-qr">
             <img src="@Link.QrCodeDataUrl" alt="Payment QR code" class="payment-qr__code" />
-            <MudText Typo="Typo.body2" Class="mud-text-secondary text-center">The booking is marked paid as soon as the payment goes through.</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary text-center payment-qr__waiting">
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" Class="mr-2" />Waiting for the payment… this updates as soon as it goes through.
+            </MudText>
             <MudTextField T="string" Value="@Link.Url" Label="Payment link" ReadOnly="true" Variant="Variant.Outlined" Class="payment-qr__link"
                           Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy" OnAdornmentClick="CopyAsync" AdornmentAriaLabel="Copy link" />
         </div>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton Href="@Link.Url" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew">Open checkout</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close()">Done</MudButton>
+        @if (!_paid)
+        {
+            <MudButton Href="@Link.Url" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew">Open checkout</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close(DialogResult.Ok(_paid))">Done</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -24,6 +43,46 @@
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
     [Parameter, EditorRequired] public PaymentLink Link { get; set; } = null!;
+    [Parameter, EditorRequired] public DefaultIdType BookingId { get; set; }
+
+    private bool _paid;
+    private readonly CancellationTokenSource _closing = new();
+
+    protected override void OnInitialized() => _ = WatchAsync(_closing.Token);
+
+    /// <summary>Every 4 seconds while open: is it paid yet? (One small read of the booking.)</summary>
+    private async Task WatchAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(4));
+        try
+        {
+            while (!_paid && await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                try
+                {
+                    var now = await Api.Send(new GetBookingVersion(BookingId), cancellationToken);
+                    if (now.State is BookingState.Paid || now.Outstanding <= 0)
+                    {
+                        _paid = true;
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+                catch (AppException)
+                {
+                    // A missed check: the next one tries again.
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _closing.Cancel();
+        _closing.Dispose();
+    }
 
     private async Task CopyAsync()
     {
@@ -31,14 +90,17 @@
         Snackbar.Add("Payment link copied.", Severity.Success);
     }
 
-    /// <summary>Makes the link and shows it; false (with the reason shown) when it can't be made.</summary>
+    /// <summary>Makes the link and shows it; true when the payment came through while it was open.</summary>
     public static async Task<bool> ShowAsync(IApi api, IDialogService dialogs, ISnackbar snackbar, DefaultIdType bookingId)
     {
         PaymentLink? link = null;
         if (!await snackbar.TryAsync(async () => link = await api.Send(new CreatePaymentLink(bookingId))) || link is null)
             return false;
-        var dialog = await dialogs.ShowAsync<PaymentQrDialog>(null, new DialogParameters<PaymentQrDialog> { { d => d.Link, link } }, Options);
-        await dialog.Result;
-        return true;
+        var dialog = await dialogs.ShowAsync<PaymentQrDialog>(null, new DialogParameters<PaymentQrDialog>
+        {
+            { d => d.Link, link },
+            { d => d.BookingId, bookingId },
+        }, Options);
+        return await dialog.Result is { Canceled: false, Data: true };
     }
 }

@@ -1,0 +1,33 @@
+// Stay the night (Components/Events/StayTheNight.razor): a black panel under the chosen day, each bookable hostel's
+// cheapest dorm bed and private room for that night, and Book a bed.
+
+$stay-ink: #090511;
+$stay-shadow: #eacfff;
+
+.stay { margin: 2rem 0 2.75rem; padding: 1.6rem 1.75rem 1.2rem; background: $stay-ink; color: #fff; box-shadow: 8px 8px 0 0 $stay-shadow; text-align: left; }
+.stay__head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-bottom: .6rem; }
+.stay .stay__label { background: var(--mdb-primary) !important; color: #fff; font-size: 1.5rem; }
+.stay__when { font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .9rem; letter-spacing: .14em; color: rgba(255, 255, 255, .75); > span { white-space: nowrap; } }
+.stay__list { list-style: none; margin: 0; padding: 0; }
+.stay__list li { display: flex; align-items: center; gap: 1.5rem; padding: 1rem 0; border-top: 1px solid rgba(255, 255, 255, .15); }
+.stay__list li:first-child { border-top: 0; }
+.stay__hostel { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
+.stay__name { font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 1.6rem; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stay__rooms {
+  display: flex; flex-wrap: wrap; column-gap: 1.1rem; min-height: 1.5rem; color: rgba(255, 255, 255, .75); font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: 1.05rem;
+  > span { white-space: nowrap; }
+  b { color: #fff; font-family: var(--mdb-font-din-2014-narrow-bold), sans-serif; font-size: 1.15rem; font-weight: normal; }
+}
+.stay__checking { color: rgba(255, 255, 255, .5); }
+.stay__left { flex: none; font-family: var(--mdb-font-din-2014-demi), sans-serif; font-size: .78rem; letter-spacing: .14em; color: $stay-shadow; }
+.stay__book { flex: none; white-space: nowrap; }
+
+// In What's On's Stay the night dialog (it has the title)
+.stay.stay--plain { margin: 0; box-shadow: none; }
+
+@media (max-width: 767px) {
+  .stay { padding: 1.25rem 1rem 1rem; }
+  .stay__list li { flex-wrap: wrap; gap: .6rem 1rem; }
+  .stay__hostel { flex-basis: 100%; }
+  .stay__book { flex: 1 1 auto; }
+}

@@ -25,9 +25,11 @@ public static class DependencyInjection
         services.AddScoped<Features.Bookings.TourCapacity>();
         services.AddScoped<Features.Bookings.BookingRefunds>();
         services.AddScoped<Features.Bookings.SupplierNotices>();
+        services.AddScoped<Features.Bookings.GuestNotices>();
         services.AddScoped<Features.Enquiries.EnquiryInbox>();
         services.AddScoped<Features.Bookings.BookingCheckouts>();
         services.AddScoped<Features.Bookings.PaidBookingNotifications>();
+        services.AddSingleton<Features.Bookings.BookingActivityFeed>();
         services.AddScoped<Features.Site.UnpaidCheckouts>();
         services.AddScoped<Features.Manifest.TourManifestEmails>();
         services.AddScoped<Features.Identity.CloudbedsGuestImport>();

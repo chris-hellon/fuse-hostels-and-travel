@@ -172,6 +172,7 @@ internal sealed class ConfirmCheckoutHandler(
     PaidBookingNotifications notifications,
     IBusinessClock clock,
     IOptions<Site.SiteOptions> site,
+    BookingActivityFeed activity,
     ILogger<ConfirmCheckoutHandler> logger) : ICommandHandler<ConfirmCheckout, CheckoutConfirmation>
 {
     private static readonly CheckoutConfirmation Failed = new() { Message = "We couldn't confirm this payment. Please contact us." };
@@ -209,7 +210,7 @@ internal sealed class ConfirmCheckoutHandler(
 
         var confirmed = new CheckoutConfirmation { Confirmed = true, Reference = booking.InvoiceId, BookingDate = booking.BookingDate, Message = "Payment received." };
         if (booking.Payments.Any(p => p.StripeSessionId == command.SessionId))
-            return confirmed; // already recorded (the return page and the webhook both call this)
+            return confirmed with { Order = await ConfirmedOrders.LoadAsync(db, booking.Id, cancellationToken) }; // already recorded (the return page and the webhook both call this)
 
         // As legacy: the website's own checkout (this site's, or legacy's embedded one) copies the team on the confirmation.
         var websiteCheckout = booking.BookingSource == "Website" && booking.StripeSessionId == command.SessionId && checkout.WebsiteCheckout;
@@ -230,11 +231,12 @@ internal sealed class ConfirmCheckoutHandler(
             booking.Update(updateStripeSessionId: command.SessionId, additionalNotes: booking.AdditionalNotes, bookingSource: booking.BookingSource);
         booking.ApplyManualPayment(checkout.AmountTotal).Touch();
         await db.SaveChangesAsync(cancellationToken);
+        activity.Publish(booking.Id, booking.InvoiceId, $"Booking {booking.InvoiceId} paid by card: {checkout.AmountTotal:$#,##0.00}{(booking.IsPaid ? "" : " (part)")}");
 
         await SendConfirmationsAsync(booking, websiteCheckout, cancellationToken);
         if (!wasPaid && booking.IsPaid)
             await notifications.EnqueueAsync(booking, cancellationToken);
-        return confirmed;
+        return confirmed with { Order = await ConfirmedOrders.LoadAsync(db, booking.Id, cancellationToken) };
     }
 
     /// <summary>Once per booking: the guest's confirmation, and each supplier's list of who's on their tours.</summary>
@@ -269,7 +271,7 @@ internal sealed class SupplierNotices(IAppDbContext db, IBookingEmails emails, I
     /// The suppliers were told of the booking: its Stripe checkout sent the confirmations, or it was made paid another
     /// way (which tells them too, see <see cref="ConfirmIfNewlyPaidAsync"/>).
     /// </summary>
-    private static bool SuppliersTold(Booking booking) => booking.ConfirmationEmailSent == true || booking.IsPaid;
+    public static bool SuppliersTold(Booking booking) => booking.ConfirmationEmailSent == true || booking.IsPaid;
 
     /// <summary>
     /// A booking staff just made paid without Stripe checkout (cash, a payment recorded or Flag as Paid): its suppliers get
@@ -284,24 +286,63 @@ internal sealed class SupplierNotices(IAppDbContext db, IBookingEmails emails, I
     }
 
     /// <summary>Tells the suppliers of <paramref name="itemIds"/> (saved first) that they were cancelled or un-cancelled.</summary>
-    public async Task SendAsync(Booking booking, IReadOnlyCollection<DefaultIdType> itemIds, SupplierNotice notice, CancellationToken cancellationToken)
+    /// <param name="told">Whether they were told of it, worked out before a change that alters it (a paid booking charged a difference).</param>
+    public async Task SendAsync(Booking booking, IReadOnlyCollection<DefaultIdType> itemIds, SupplierNotice notice, CancellationToken cancellationToken,
+        DateTime? movedFrom = null, bool? told = null)
     {
-        if (!SuppliersTold(booking) || itemIds.Count == 0)
+        if (!(told ?? SuppliersTold(booking)) || itemIds.Count == 0)
             return;
         var email = await BookingEmailLoader.LoadAsync(db, booking.Id, cancellationToken, itemIds);
-        await SendAsync(db, emails, jobs, email, notice, cancellationToken);
+        await SendAsync(db, emails, jobs, email, notice, cancellationToken, movedFrom);
     }
 
     public static async Task SendAsync(IAppDbContext db, IBookingEmails emails, IBackgroundJobs jobs, BookingEmail email, SupplierNotice notice,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, DateTime? movedFrom = null)
     {
         var supplierIds = email.Items.Select(i => i.SupplierId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
         if (supplierIds.Count == 0)
             return;
-        var suppliers = await db.Users.AsNoTracking().Where(u => supplierIds.Contains(u.Id) && u.Email != null)
+        // Not inactive suppliers (legacy emailed them too).
+        var suppliers = await db.Users.AsNoTracking().Where(u => supplierIds.Contains(u.Id) && u.Email != null && u.IsActive)
             .Select(u => new { u.Id, u.Email }).ToListAsync(cancellationToken);
         foreach (var supplier in suppliers)
-            jobs.EnqueueEmail(await emails.SupplierConfirmationAsync(email, supplier.Id, supplier.Email!, notice));
+            jobs.EnqueueEmail(await emails.SupplierConfirmationAsync(email, supplier.Id, supplier.Email!, notice, movedFrom));
+    }
+}
+
+/// <summary>
+/// New (legacy emailed guests nothing here): tells the guest their booking, or tours on it, were cancelled, and of any
+/// refund. To the booking's guest email, as their other booking emails; never to a placeholder address.
+/// </summary>
+internal sealed class GuestNotices(IAppDbContext db, IBookingEmails emails, IBackgroundJobs jobs)
+{
+    /// <summary>After the save: <paramref name="itemIds"/> were cancelled (the whole booking when <paramref name="wholeBooking"/>).</summary>
+    public async Task CancelledAsync(Booking booking, IReadOnlyCollection<DefaultIdType> itemIds, bool wholeBooking, decimal refunded,
+        CancellationToken cancellationToken)
+    {
+        if (PlaceholderEmails.Visible(booking.GuestEmail) is not { Length: > 0 } to || itemIds.Count == 0)
+            return;
+        var email = await BookingEmailLoader.LoadAsync(db, booking.Id, cancellationToken, itemIds);
+        jobs.EnqueueEmail(await emails.CancellationAsync(email, to, wholeBooking, Math.Max(refunded, 0)));
+    }
+
+    /// <summary>After the save: the tour <paramref name="itemId"/> moved from <paramref name="movedFrom"/> to another departure.</summary>
+    /// <param name="previousTour">The tour it was, when it's now another tour.</param>
+    public async Task DateChangedAsync(Booking booking, DefaultIdType itemId, DateTime movedFrom, CancellationToken cancellationToken, string? previousTour = null)
+    {
+        if (PlaceholderEmails.Visible(booking.GuestEmail) is not { Length: > 0 } to)
+            return;
+        var email = await BookingEmailLoader.LoadAsync(db, booking.Id, cancellationToken, [itemId]);
+        jobs.EnqueueEmail(await emails.DateChangedAsync(email, to, movedFrom, previousTour));
+    }
+
+    /// <summary>After the save: <paramref name="amount"/> was refunded, for <paramref name="itemIds"/> or (null) the booking.</summary>
+    public async Task RefundedAsync(Booking booking, IReadOnlyCollection<DefaultIdType>? itemIds, decimal amount, CancellationToken cancellationToken)
+    {
+        if (PlaceholderEmails.Visible(booking.GuestEmail) is not { Length: > 0 } to || amount <= 0)
+            return;
+        var email = await BookingEmailLoader.LoadAsync(db, booking.Id, cancellationToken, itemIds);
+        jobs.EnqueueEmail(await emails.RefundAsync(email, to, amount));
     }
 }
 

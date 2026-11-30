@@ -1,0 +1,223 @@
+@* The home page's What's On this week: the events on every night as chips; tonight's event (else the next, or the one
+   picked) as a ticket (its photo, then the details on a stub: Book / View event / Add to calendar, Book a bed that night), and
+   the week as a running order beside it, the same height (pick one to put it on the ticket). Pills narrow it to a hostel. No section when
+   nothing's on this week. *@
+@inject IApi Api
+@inject NavigationManager Navigation
+
+@if (Occurrences is { Count: > 0 } && Shown is { } shown)
+{
+    <section id="events" class="home-wo">
+        <SectionIntro Title="WHAT'S ON THIS WEEK" Class="container pt-8 pb-6 text-center ovals-container-parent">
+            <div class="col-12 col-lg-6">
+                <p class="m-0 p-0">Pub quizzes, parties, live music and more. There's always something on at FUSE.</p>
+            </div>
+        </SectionIntro>
+        <div class="container">
+            @if (Chips.Count > 0)
+            {
+                <div class="home-wo__nightly">
+                    <span class="home-wo__nightly-label">Every night</span>
+                    @foreach (var chip in Chips)
+                    {
+                        <a class="home-wo__chip" href="@chip.Url">
+                            <i style="background: @EventDisplay.Colour(chip.Colour)"></i>@(chip.Times.Length > 0 ? $"{chip.Times} " : "")@chip.Name
+                        </a>
+                    }
+                </div>
+            }
+            @if (Filters.Count > 1)
+            {
+                <ul class="nav nav-pills justify-content-center mb-6 whats-on__filters">
+                    <li class="nav-item">
+                        <a class="@PillClass(null)" href="" @onclick="() => Filter(null)" @onclick:preventDefault="true">ALL HOSTELS</a>
+                    </li>
+                    @foreach (var hostel in Filters)
+                    {
+                        <li class="nav-item" @key="hostel.Id">
+                            <a class="@PillClass(hostel.Name)" href="" @onclick="() => Filter(hostel.Name)" @onclick:preventDefault="true">@hostel.Name.ToUpperInvariant()</a>
+                        </li>
+                    }
+                </ul>
+            }
+            <div class="home-wo__stage">
+                <article class="home-wo__ticket" @key="(shown.First.EventId, shown.Day)">
+                    <div class="home-wo__ticket-image" style="@Background(shown.First)">
+                        <span class="tilted home-wo__when">@When(shown)</span>
+                    </div>
+                    <div class="home-wo__ticket-stub">
+                        <div class="home-wo__ticket-head">
+                            <span class="home-wo__tile home-wo__tile--big" style="@EventDisplay.TileStyle(shown.First.Colour)">
+                                <span>@(shown.Day == Today ? "TONIGHT" : shown.Day.ToString("ddd").ToUpperInvariant())</span>
+                                <b>@shown.Day.Day</b>
+                            </span>
+                            <div class="home-wo__ticket-title">
+                                @if (!string.IsNullOrEmpty(shown.First.CategoryName))
+                                {
+                                    <span class="home-wo__category">@shown.First.CategoryName.ToUpperInvariant()</span>
+                                }
+                                <h3 class="home-wo__name">@shown.First.Name</h3>
+                                <span class="home-wo__meta">@shown.Times · @EventDisplay.Where(shown.First)</span>
+                            </div>
+                        </div>
+                        @if (EventDisplay.Summary(shown.First.ShortDescription, 150) is { Length: > 0 } summary)
+                        {
+                            <p class="home-wo__text">@summary</p>
+                        }
+                        <div class="home-wo__actions">
+                            @if (EventDisplay.Bookable(shown.First))
+                            {
+                                <EventBook Booking="shown.First.Booking" Date="shown.First.Date" Class="btn btn-primary">@EventDisplay.BookText(shown.First).ToUpperInvariant()</EventBook>
+                                <a class="btn btn-outline-light" href="@shown.First.Url">VIEW EVENT</a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-primary" href="@shown.First.Url">VIEW EVENT</a>
+                                @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
+                                <a class="btn btn-outline-light" href="@EventDisplay.CalendarLink(shown.First)" target="_top"><i class="far fa-calendar-plus me-2" aria-hidden="true"></i>ADD TO CALENDAR</a>
+                            }
+                        </div>
+                        <div class="home-wo__stay">
+                            <span>@(shown.Day == Today ? "STAYING TONIGHT?" : $"STAYING {shown.Day:ddd d MMM}?".ToUpperInvariant())</span>
+                            <a href="" @onclick="() => BookBed(shown)" @onclick:preventDefault="true"><i class="fas fa-bed me-2" aria-hidden="true"></i>BOOK A BED</a>
+                        </div>
+                    </div>
+                </article>
+
+                <div class="home-wo__running">
+                    <h4 class="tilted display-6 home-wo__running-title">THE LINE-UP</h4>
+                    <ol class="home-wo__order">
+                        @foreach (var act in Visible.Take(MaxRows))
+                        {
+                            var showing = act == shown;
+                            <li @key="(act.First.EventId, act.Day)">
+                                <button type="button" class="@($"home-wo__act{(showing ? " is-showing" : "")}")" aria-pressed="@(showing ? "true" : "false")"
+                                        @onclick="() => _chosen = (act.First.EventId, act.Day)">
+                                    <span class="home-wo__tile" style="@EventDisplay.TileStyle(act.First.Colour)">
+                                        <span>@(act.Day == Today ? "TONIGHT" : act.Day.ToString("ddd").ToUpperInvariant())</span>
+                                        <b>@act.Day.Day</b>
+                                    </span>
+                                    <span class="home-wo__act-body">
+                                        <span class="home-wo__act-name">@act.First.Name</span>
+                                        <span class="home-wo__act-meta">
+                                            @act.Times · @EventDisplay.Where(act.First)
+                                            @if (EventDates.PriceText(act.First.Booking, act.First.Date) is { } price)
+                                            {
+                                                <span class="home-wo__act-price">@price</span>
+                                            }
+                                        </span>
+                                    </span>
+                                    @if (showing)
+                                    {
+                                        <span class="home-wo__showing">NOW SHOWING</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="home-wo__thumb" style="@Background(act.First)" aria-hidden="true"></span>
+                                    }
+                                </button>
+                            </li>
+                        }
+                    </ol>
+                    <div class="home-wo__links">
+                        <button type="button" class="btn btn-primary" @onclick="() => _calendar = true">
+                            <i class="far fa-calendar me-2" aria-hidden="true"></i>VIEW CALENDAR
+                        </button>
+                        <a class="whats-on__all" href="/events">SEE ALL EVENTS <i class="fas fa-arrow-right-long ms-2" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <FuseModal @bind-Open="_calendar" Title="WHAT'S ON"
+               DialogClass="modal-xl modal-dialog-scrollable" ContentClass="p-4 p-lg-5 bg-light" BodyClass="p-0 text-start">
+        <EventsCalendar />
+    </FuseModal>
+}
+
+@code {
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+    [CascadingParameter] private ISiteDialogs? Dialogs { get; set; }
+
+    /// <summary>This week's event dates, loaded while the server draws the page and handed to the browser.</summary>
+    [PersistentState] public IReadOnlyList<SiteEventOccurrence>? Occurrences { get; set; }
+
+    private static DateTime Today => EventDates.Now.Date;
+    /// <summary>The running order's length (the rest is on the events page).</summary>
+    private const int MaxRows = 7;
+
+    private (DefaultIdType EventId, DateTime Day)? _chosen;
+    private string? _hostel;
+    private bool _calendar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Occurrences is not null)
+            return;
+        var found = await Api.Send(new ListSiteEventOccurrences(Today, Today.AddDays(7).AddSeconds(-1)));
+        Occurrences = [.. found.Where(o => o.Start >= Today && o.Start < Today.AddDays(7)).OrderBy(o => o.Start)];
+    }
+
+    private IReadOnlySet<DefaultIdType> NightlyIds => EventDisplay.Nightly(Occurrences ?? []);
+
+    private IReadOnlyList<(string Name, string Times, string Url, string? Colour)> Chips => EventDisplay.NightlyChips(Occurrences ?? [], NightlyIds);
+
+    /// <summary>An event's date this week (both its times when it's on twice that day).</summary>
+    private sealed record Act(DateTime Day, SiteEventOccurrence First, string Times);
+
+    /// <summary>Each event's dates this week, soonest first, but the nightly ones (the chips) and tonight's that have finished.</summary>
+    private IReadOnlyList<Act> Week
+    {
+        get
+        {
+            var nightly = NightlyIds;
+            return [.. (Occurrences ?? []).Where(o => !nightly.Contains(o.EventId) && (o.Start.Date > Today || o.AllDay || o.End > EventDates.Now))
+                .GroupBy(o => (o.EventId, o.Start.Date))
+                .Select(g => new Act(g.Key.Date, g.First(), EventDisplay.Times(g)))
+                .OrderBy(a => a.First.Start)];
+        }
+    }
+
+    private IReadOnlyList<Act> Visible => [.. Week.Where(a => At(a.First, _hostel))];
+
+    private static bool At(SiteEventOccurrence o, string? hostel) =>
+        hostel is null || o.AllHostels || o.Hostels.Contains(hostel, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The poster: the one picked, else the first of the week (tonight's, else the next).</summary>
+    private Act? Shown => Visible.FirstOrDefault(a => (a.First.EventId, a.Day) == _chosen) ?? Visible.FirstOrDefault();
+
+    private IReadOnlyList<SiteLink> Filters => [.. (Chrome?.Hostels ?? []).Where(h => Week.Any(a => At(a.First, h.Name)))];
+
+    private void Filter(string? hostel) => (_hostel, _chosen) = (hostel, null);
+
+    private string PillClass(string? hostel) => $"nav-link mb-0{(_hostel == hostel ? " active" : "")}";
+
+    /// <summary>The event's photo (else its colour), and its colour for the tint.</summary>
+    private static string Background(SiteEventOccurrence o) =>
+        $"--accent: {EventDisplay.Colour(o.Colour)};"
+        + (string.IsNullOrEmpty(o.ImagePath) ? "" : $" background-image: url('{CdnImages.Sized(o.ImagePath, 900)}');");
+
+    /// <summary>"TONIGHT · 7:30 PM", "TOMORROW · 10:15 PM", "SUN 29 NOV · 7 PM".</summary>
+    private static string When(Act a)
+    {
+        var day = a.Day == Today ? "TONIGHT" : a.Day == Today.AddDays(1) ? "TOMORROW" : a.Day.ToString("ddd d MMM");
+        var at = a.First.AllDay ? "ALL DAY" : EventDisplay.Time(a.First with { End = a.First.Start });
+        return $"{day} · {at}".ToUpperInvariant();
+    }
+
+    /// <summary>That night at the event's hostel when it's at one; otherwise the Book dialog, to choose the hostel.</summary>
+    private void BookBed(Act a)
+    {
+        var hostels = Chrome?.BookableHostels ?? [];
+        var at = a.First.AllHostels ? [] : hostels.Where(h => a.First.Hostels.Contains(h.Name, StringComparer.OrdinalIgnoreCase)).ToList();
+        var hostel = at.Count == 1 ? at[0] : hostels.Count == 1 ? hostels[0] : null;
+        if (hostel is null)
+        {
+            Dialogs?.OpenBookNow();
+            return;
+        }
+        // A server route that hands over to the hostel's booking engine, so a full load.
+        Navigation.NavigateTo($"/hostel-booking/{hostel.Slug}?checkin={a.Day:yyyy-MM-dd}&checkout={a.Day.AddDays(1):yyyy-MM-dd}", forceLoad: true);
+    }
+}

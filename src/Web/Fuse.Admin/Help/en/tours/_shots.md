@@ -1,0 +1,11 @@
+- tours-list.png | /admin/management/tours | the Tours list with several tours, the Create button visible and the ⋮ menu open on one row showing Edit and Delete | crop: page
+- tours-wizard-basic.png | /admin/management/tours | Create clicked, the Create Tour wizard on its first step Basic Information, with a name, one location and one pick up location chosen and a day duration typed | crop: dialog
+- tours-wizard-images.png | /admin/management/tours | Edit on a tour that has a banner and at least three slideshow images, wizard on the Images step | crop: dialog
+- tours-pricing-step.png | /admin/management/tours | Edit on a tour with two prices, one with a commission amount and minimum pax, wizard on the Pricing step | crop: dialog
+- tours-price-dialog.png | /admin/management/tours | on the Pricing step of an open tour, Add price clicked so the empty Create Tour Price dialog shows | crop: dialog
+- tours-date-range-dialog.png | /admin/management/tours | on the Dates step of a tour with a price, Add date range clicked; a month chosen, Repeats Every day, start time 08:00, one price chosen, so the line at the bottom says how many dates will be added | crop: dialog
+- tours-delete-date-range.png | /admin/management/tours | on the Dates step of a tour with upcoming dates, Delete date range clicked and a week chosen, so the warning says how many dates will be removed | crop: dialog
+- tours-booking-step.png | /admin/management/tours | Edit on a tour that has a supplier, wizard on the Booking step with the Details section selected | crop: dialog
+- tours-publish-switch.png | /admin/management/tours | Edit on a published tour, Basic Information step, the Publish to website switch on | crop: dialog
+- tours-category-wizard.png | /admin/management/tours/tour-categories | Create clicked, the Create Tour Category wizard on its Content step with Details selected and a name typed | crop: dialog
+- tours-location-wizard.png | /admin/management/locations | Create clicked, the Create Location wizard on its Content step with Details selected, a name and an address typed | crop: dialog

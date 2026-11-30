@@ -30,6 +30,9 @@
 
     protected override void OnParametersSet()
     {
+        // Cleared from outside (another tour chosen): show it cleared, unless "Other" is chosen and not typed in yet.
+        if (Value is null && _choice != Other)
+            _choice = null;
         if (Value is null || _choice == Other && Value == _other)
             return;
         if (Pickups.Contains(Value, StringComparer.OrdinalIgnoreCase))

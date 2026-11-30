@@ -25,6 +25,8 @@
     [Parameter] public BookNowStyle Style { get; set; } = BookNowStyle.Hero;
     /// <summary>The hostel chosen to start with (e.g. on its own page).</summary>
     [Parameter] public DefaultIdType? HostelId { get; set; }
+    /// <summary>The dates once both are chosen (a hostel's page prices its rooms for them).</summary>
+    [Parameter] public EventCallback<(DateOnly Start, DateOnly End)> DatesChosen { get; set; }
 
     private string? _hostelId;
     private DateOnly? _checkIn, _checkOut;
@@ -41,10 +43,11 @@
     private IReadOnlyList<FuseSelect.SelectOption> Options =>
         [.. Hostels.Select(h => new FuseSelect.SelectOption(h.Id.ToString(), h.Name))];
 
-    private void DatesChanged((DateOnly Start, DateOnly End) range)
+    private Task DatesChanged((DateOnly Start, DateOnly End) range)
     {
         (_checkIn, _checkOut) = range;
         _datesError = null;
+        return DatesChosen.InvokeAsync(range);
     }
 
     private void Submit()

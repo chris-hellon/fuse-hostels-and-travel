@@ -33,7 +33,7 @@
     private bool _canCreate;
 
     protected override async Task OnInitializedAsync() =>
-        _canCreate = AuthState is not null && (await AuthState).User.HasPermission(FuseAction.Create, FuseResource.TourBookings);
+        _canCreate = AuthState is not null && (await AuthState).User.HasPermission(FuseAction.Create, FuseResource.Bookings); // as Tour Bookings' Create
 
     private async Task OpenAsync()
     {

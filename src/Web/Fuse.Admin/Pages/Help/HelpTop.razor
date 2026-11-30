@@ -1,0 +1,43 @@
+@* Help's heading on each of its pages: the title, the search box, and Guides / What's new (with this release's count). *@
+@using Fuse.Admin.Help
+@inject NavigationManager Navigation
+
+<div class="help-head">
+    <div>
+        <h1 class="help-title">Help</h1>
+        <div class="help-sub">How to use the Fuse admin, and what's new in it.</div>
+    </div>
+    <div class="help-search">
+        <MudTextField T="string" Value="_query" ValueChanged="Search" Immediate="true" DebounceInterval="300" Placeholder="Search the guides…"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" Variant="Variant.Text" />
+    </div>
+</div>
+<nav class="help-tabs">
+    <a class="@($"help-tab{(Tab == "guides" ? " is-on" : "")}")" href="/admin/help">Guides</a>
+    <a class="@($"help-tab{(Tab == "new" ? " is-on" : "")}")" href="/admin/help/whats-new">
+        What's new
+        @if (NewCount > 0)
+        {
+            <span class="help-badge">@NewCount</span>
+        }
+    </a>
+</nav>
+
+@code {
+    /// <summary>"guides" or "new".</summary>
+    [Parameter] public string Tab { get; set; } = "guides";
+    /// <summary>The words searched for (Help's home shows the results).</summary>
+    [Parameter] public string? Query { get; set; }
+    /// <summary>This release's changes the person can see.</summary>
+    [Parameter] public int NewCount { get; set; }
+
+    private string? _query;
+
+    protected override void OnParametersSet() => _query = Query;
+
+    private void Search(string? query)
+    {
+        _query = query;
+        Navigation.NavigateTo(string.IsNullOrWhiteSpace(query) ? "/admin/help" : $"/admin/help?q={Uri.EscapeDataString(query.Trim())}", replace: true);
+    }
+}

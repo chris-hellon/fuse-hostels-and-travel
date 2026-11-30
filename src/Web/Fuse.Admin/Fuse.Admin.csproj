@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Help's guides, read at run time by Help/HelpLibrary.cs under their own paths (help/en/{area}/{file}.md). -->
+    <EmbeddedResource Include="Help\**\*.md" LogicalName="help/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Fuse.UI\Fuse.UI.csproj" />
   </ItemGroup>
 

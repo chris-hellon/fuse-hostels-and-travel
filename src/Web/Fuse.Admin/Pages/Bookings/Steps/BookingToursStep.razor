@@ -186,9 +186,7 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
     {
         var actions = new List<LineAction>();
         if (CanEdit(line))
-            actions.Add(line.PackageKey is null
-                ? new("Edit", Icons.Material.Outlined.Edit, false, () => EditLineAsync(line))
-                : new("Change departure", Icons.Material.Outlined.EditCalendar, false, () => EditLineAsync(line)));
+            actions.Add(new("Edit", Icons.Material.Outlined.Edit, false, () => EditLineAsync(line)));
         if (Draft.CanRefundOrCancel(line))
         {
             if (!line.Refunded)

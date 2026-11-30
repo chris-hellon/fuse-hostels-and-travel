@@ -111,7 +111,8 @@ internal sealed class GetUserRolesHandler(IAppDbContext db) : IQueryHandler<GetU
             throw new NotFoundException("User not found.");
 
         var assigned = await db.UserRoles.Where(ur => ur.UserId == query.UserId).Select(ur => ur.RoleId).ToListAsync(cancellationToken);
-        var roles = await db.Roles.AsNoTracking().OrderBy(r => r.Name).ToListAsync(cancellationToken);
+        // Staff roles only: Guest is the website customers' role, not one to give staff (UpdateUserRoles leaves it alone).
+        var roles = await db.Roles.AsNoTracking().Where(r => r.Name != FuseRoles.Guest).OrderBy(r => r.Name).ToListAsync(cancellationToken);
         return [.. roles.Select(r => new UserRoleAssignment(r.Id, r.Name!, r.Description, assigned.Contains(r.Id)))];
     }
 }
@@ -126,9 +127,12 @@ internal sealed class UpdateUserRolesHandler(IAppDbContext db, IPermissionServic
         if (!await db.Users.AnyAsync(u => u.Id == command.UserId, cancellationToken))
             throw new NotFoundException("User not found.");
 
-        var roles = await db.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name!, cancellationToken);
+        // Guest isn't offered (GetUserRoles), so it's neither given nor taken away here: a member of staff who is
+        // also a website customer keeps it.
+        var roles = await db.Roles.AsNoTracking().Where(r => r.Name != FuseRoles.Guest).ToDictionaryAsync(r => r.Id, r => r.Name!, cancellationToken);
         var wanted = command.RoleIds.Where(roles.ContainsKey).ToHashSet();
-        var current = await db.UserRoles.Where(ur => ur.UserId == command.UserId).ToListAsync(cancellationToken);
+        var roleIds = roles.Keys.ToList();
+        var current = await db.UserRoles.Where(ur => ur.UserId == command.UserId && roleIds.Contains(ur.RoleId)).ToListAsync(cancellationToken);
 
         var adminRoleId = roles.FirstOrDefault(r => r.Value == FuseRoles.Admin).Key;
         if (adminRoleId is not null && current.Any(ur => ur.RoleId == adminRoleId) && !wanted.Contains(adminRoleId))

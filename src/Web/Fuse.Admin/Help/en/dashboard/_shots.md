@@ -1,0 +1,5 @@
+- dashboard-overview.png | /admin | signed in as an administrator, the whole page loaded: the three stat cards, the Totals strip, the Departures card on Today and Today's Activity | crop: page
+- dashboard-range-menu.png | /admin | the date range button (Last 30 days) clicked, its menu open showing the ranges and Custom range… | crop: menu
+- dashboard-departures.png | /admin | the Departures card on Today with some guest rows, the Today / Tomorrow switch at the top of the card visible | crop: page
+- dashboard-sell-a-tour.png | /admin | signed in as staff who can view reports, the Sell a Tour Today card loaded with the hostel tabs, the counts line and a few guest rows with their cart buttons | crop: page
+- dashboard-quick-actions.png | /admin | signed in as an administrator, the right side of the top bar showing the quick action buttons, the ? button and the person icon | crop: page

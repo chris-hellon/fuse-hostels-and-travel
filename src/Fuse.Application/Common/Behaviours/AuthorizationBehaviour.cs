@@ -9,7 +9,7 @@ public sealed class AuthorizationBehaviour<TMessage, TResponse>(IAccessEvaluator
 {
     public async ValueTask<TResponse> Handle(TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken cancellationToken)
     {
-        switch (await access.EvaluateAsync(typeof(TMessage), cancellationToken))
+        switch (await access.EvaluateAsync(typeof(TMessage), message, cancellationToken))
         {
             case AccessResult.Unauthenticated:
                 throw new UnauthorizedException();

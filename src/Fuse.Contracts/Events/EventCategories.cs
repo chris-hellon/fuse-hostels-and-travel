@@ -27,7 +27,10 @@ public sealed record EventCategoryInput
 
 /// <summary>Creates (no <see cref="Id"/>) or updates a category.</summary>
 [Put("event-categories"), Permission(FuseAction.Update, FuseResource.Events)]
-public sealed record SaveEventCategory(DefaultIdType? Id, EventCategoryInput Details) : ICommand<DefaultIdType>;
+public sealed record SaveEventCategory(DefaultIdType? Id, EventCategoryInput Details) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 /// <summary>Refused while events are in the category.</summary>
 [Delete("event-categories/{Id}"), Permission(FuseAction.Delete, FuseResource.Events)]

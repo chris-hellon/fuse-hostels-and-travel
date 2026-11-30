@@ -57,6 +57,7 @@ public sealed record ExportBookings : IQuery<FileDownload>
     public DateTime? BookedTo { get; init; }
     public DateTime? DepartsFrom { get; init; }
     public DateTime? DepartsTo { get; init; }
+    public string? Source { get; init; }
 }
 
 /// <summary>

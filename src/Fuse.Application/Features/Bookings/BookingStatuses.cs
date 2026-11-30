@@ -26,7 +26,9 @@ internal static class BookingStatuses
         if (noShow == true) return BookingState.NoShow;
         if (checkedIn == true) return BookingState.CheckedIn;
         var state = Of(booking);
-        return state is BookingState.Cancelled or BookingState.Refunded ? state : booking.IsPaid ? BookingState.Paid : BookingState.Unpaid;
+        // A part-paid booking's tours say so (they were "Unpaid", which read as if nothing had been paid).
+        return state is BookingState.Cancelled or BookingState.Refunded or BookingState.PartiallyPaid ? state
+            : booking.IsPaid ? BookingState.Paid : BookingState.Unpaid;
     }
 
     /// <summary>What the guest still owes: the recorded balance, else the whole total until paid.</summary>
@@ -34,6 +36,9 @@ internal static class BookingStatuses
 
     public static decimal Outstanding(decimal? amountOutstanding, bool isPaid, decimal total) =>
         amountOutstanding > 0 ? amountOutstanding.Value : isPaid ? 0m : total;
+
+    /// <summary>What the guest has paid so far: the total less what's still owed (part of it on a partly paid booking).</summary>
+    public static decimal Paid(Booking b) => b.TotalAmount - Outstanding(b);
 
     /// <summary>The lead guest plus everyone added to the tour.</summary>
     public static int GuestCount(BookingItem item) => (item.Guests?.Count(g => g.DeletedOn == null) ?? 0) + 1;

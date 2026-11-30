@@ -1,0 +1,98 @@
+@* Stay the night: each bookable hostel's beds for the night picked (its cheapest dorm bed and private room, from
+   Cloudbeds), with Book a bed for that night. Under the chosen day on the events page and calendar, and in What's On's
+   Stay the night dialog. Nothing for a night gone; a hostel Cloudbeds doesn't price still has its button. *@
+@inject IApi Api
+
+@if (Night >= EventDates.Now.Date && Hostels.Count > 0)
+{
+    <div class="@($"stay {Class}")">
+        <div class="stay__head">
+            @if (ShowTitle)
+            {
+                <span class="tilted stay__label">STAY THE NIGHT</span>
+            }
+            <span class="stay__when"><span>@Night.ToString("ddd d MMM").ToUpperInvariant() &rarr; @Night.AddDays(1).ToString("ddd d MMM").ToUpperInvariant()</span> <span>&middot; 1 NIGHT</span></span>
+        </div>
+        <ul class="stay__list" aria-busy="@(_stays is null ? "true" : "false")">
+            @foreach (var hostel in Hostels)
+            {
+                var stay = _stays?.FirstOrDefault(s => s.Hostel.Id == hostel.Id);
+                <li @key="hostel.Id">
+                    <div class="stay__hostel">
+                        <span class="stay__name">@hostel.Name.ToUpperInvariant()</span>
+                        <span class="stay__rooms">
+                            @if (_stays is null)
+                            {
+                                <span class="stay__checking">Checking prices&hellip;</span>
+                            }
+                            else if (stay is { Full: true })
+                            {
+                                <span>No beds left that night</span>
+                            }
+                            else
+                            {
+                                @if (stay?.DormFrom is { } dorm)
+                                {
+                                    <span>Dorm bed <b>from @dorm</b></span>
+                                }
+                                @if (stay?.PrivateFrom is { } room)
+                                {
+                                    <span>Private room <b>from @room</b></span>
+                                }
+                            }
+                        </span>
+                    </div>
+                    @if (stay?.BedsLeft is { } left)
+                    {
+                        <span class="stay__left">@(left == 1 ? "LAST BED" : $"{left} BEDS LEFT")</span>
+                    }
+                    @if (stay is not { Full: true })
+                    {
+                        @* target: a server route that hands over to the hostel's booking engine, so a full load. *@
+                        <a class="btn btn-primary stay__book" href="@EventDisplay.StayLink(hostel, Night)" target="_top">
+                            <i class="fas fa-bed me-2" aria-hidden="true"></i>BOOK A BED
+                        </a>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+
+    /// <summary>The night (its date); to the next morning.</summary>
+    [Parameter, EditorRequired] public DateTime Night { get; set; }
+    /// <summary>Only these hostels (an event's); every bookable one without.</summary>
+    [Parameter] public IReadOnlyCollection<DefaultIdType>? HostelIds { get; set; }
+    [Parameter] public bool ShowTitle { get; set; } = true;
+    [Parameter] public string? Class { get; set; }
+
+    private IReadOnlyList<SiteStay>? _stays;
+    private DateTime? _loadedFor;
+    private int _request;
+
+    private IReadOnlyList<SiteLink> Hostels =>
+        [.. (Chrome?.BookableHostels ?? []).Where(h => HostelIds is not { Count: > 0 } ids || ids.Contains(h.Id))];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // In the browser only: the page needn't wait on Cloudbeds while the server draws it.
+        if (!RendererInfo.IsInteractive || _loadedFor == Night.Date || Night < EventDates.Now.Date || Hostels.Count == 0)
+            return;
+        var request = ++_request;
+        (_stays, _loadedFor) = (null, Night.Date);
+        IReadOnlyList<SiteStay> stays;
+        try
+        {
+            stays = await Api.Send(new ListSiteStays(DateOnly.FromDateTime(Night)));
+        }
+        catch (Exception)
+        {
+            stays = []; // no prices; the buttons still work
+        }
+        if (request == _request)
+            _stays = stays;
+    }
+}

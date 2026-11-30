@@ -1,0 +1,5 @@
+- hostel-bookings-page.png | /admin/bookings/hostel-bookings | In House selected, the list loaded with several reservations, the In House / Arriving / By Date buttons beside the title visible | crop: page
+- hostel-bookings-details.png | /admin/bookings/hostel-bookings | Show details selected on an in-house guest who has at least one tour booking during the stay: the guest panel with the Cloudbeds button and the Tour Bookings During This Stay table | crop: page
+- hostel-bookings-filters.png | /admin/bookings/hostel-bookings | Advanced Search panel expanded, showing the search box, Filter by Hostel and Filter by Source (none set) | crop: page
+- hostel-bookings-new-booking.png | /admin/bookings/hostel-bookings | Arriving selected, the mouse over the New booking (cart) icon on a guest's row so its tooltip shows | crop: page
+- hostel-bookings-export.png | /admin/bookings/hostel-bookings | the table toolbar with the Export and Reload buttons and the Balance due switch turned on | crop: page

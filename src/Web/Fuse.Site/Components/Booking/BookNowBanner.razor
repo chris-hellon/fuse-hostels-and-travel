@@ -4,10 +4,12 @@
     <div class="d-flex justify-content-center mb-4 d-lg-none">
         <h4 class="tilted">Book Your Stay</h4>
     </div>
-    <BookNowForm Style="BookNowStyle.Banner" HostelId="HostelId" />
+    <BookNowForm Style="BookNowStyle.Banner" HostelId="HostelId" DatesChosen="DatesChosen" />
 </div>
 
 @code {
     /// <summary>The hostel chosen to start with.</summary>
     [Parameter] public DefaultIdType? HostelId { get; set; }
+    /// <summary>The dates once both are chosen.</summary>
+    [Parameter] public EventCallback<(DateOnly Start, DateOnly End)> DatesChosen { get; set; }
 }

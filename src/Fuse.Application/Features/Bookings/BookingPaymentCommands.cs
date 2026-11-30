@@ -23,7 +23,8 @@ internal static class BookingLoader
     }
 }
 
-internal sealed class AddBookingPaymentHandler(IAppDbContext db, SupplierScope scope, IBusinessClock clock, SupplierNotices suppliers)
+internal sealed class AddBookingPaymentHandler(IAppDbContext db, SupplierScope scope, IBusinessClock clock, SupplierNotices suppliers,
+    PaidBookingNotifications notifications)
     : ICommandHandler<AddBookingPayment>
 {
     public async ValueTask<Unit> Handle(AddBookingPayment command, CancellationToken cancellationToken)
@@ -51,6 +52,9 @@ internal sealed class AddBookingPaymentHandler(IAppDbContext db, SupplierScope s
         var wasPaid = booking.IsPaid;
         booking.ApplyManualPayment(command.Amount).Touch();
         await db.SaveChangesAsync(cancellationToken);
+        // The payment that pays it off tells the partner webhook, as Flag as Paid and Stripe checkout do.
+        if (!wasPaid && booking.IsPaid)
+            await notifications.EnqueueAsync(booking, cancellationToken);
         await suppliers.ConfirmIfNewlyPaidAsync(booking, wasPaid, cancellationToken);
         return Unit.Value;
     }
@@ -97,7 +101,8 @@ internal sealed class DeleteBookingHandler(IAppDbContext db, SupplierScope scope
     }
 }
 
-internal sealed class CancelBookingHandler(IAppDbContext db, SupplierScope scope, TourCapacity capacity, BookingRefunds refunds, SupplierNotices suppliers)
+internal sealed class CancelBookingHandler(IAppDbContext db, SupplierScope scope, TourCapacity capacity, BookingRefunds refunds, SupplierNotices suppliers,
+    GuestNotices guests)
     : ICommandHandler<CancelBooking, string>
 {
     public async ValueTask<string> Handle(CancelBooking command, CancellationToken cancellationToken)
@@ -119,6 +124,7 @@ internal sealed class CancelBookingHandler(IAppDbContext db, SupplierScope scope
         await db.SaveChangesAsync(cancellationToken);
         // Suppliers hear about the tours that were still on (any cancelled before were told then).
         await suppliers.SendAsync(booking, [.. live.Select(i => i.Id)], SupplierNotice.Cancelled, cancellationToken);
+        await guests.CancelledAsync(booking, [.. live.Select(i => i.Id)], wholeBooking: true, command.RefundAmount, cancellationToken);
         return refunded is null ? "Booking cancelled." : $"Booking cancelled. {refunded}";
     }
 }
@@ -134,35 +140,43 @@ internal sealed class UncancelBookingHandler(IAppDbContext db, SupplierScope sco
         if (booking.HasRefunds)
             throw new BusinessRuleException("This booking has been refunded, so it can't be un-cancelled.");
 
-        // Every tour comes back (cancelling the booking cancelled them all), so each retakes its spaces.
-        foreach (var item in booking.Items.Where(i => i.TourDateId is not null))
+        // Only the tours the booking's cancellation cancelled come back (one cancelled on its own before stays
+        // cancelled), each retaking its spaces.
+        var restored = BookingCancellations.CancelledWithBooking(booking);
+        foreach (var item in restored.Where(i => i.TourDateId is not null))
             await capacity.TakeAsync(item.TourDateId!.Value, BookingStatuses.GuestCount(item), cancellationToken);
-        booking.Uncancel();
+        booking.Uncancel(restored);
         booking.Touch();
         await db.SaveChangesAsync(cancellationToken);
-        await suppliers.SendAsync(booking, [.. booking.Items.Select(i => i.Id)], SupplierNotice.Reinstated, cancellationToken);
+        await suppliers.SendAsync(booking, [.. restored.Select(i => i.Id)], SupplierNotice.Reinstated, cancellationToken);
         return Unit.Value;
     }
 }
 
-internal sealed class RefundBookingHandler(IAppDbContext db, SupplierScope scope, BookingRefunds refunds) : ICommandHandler<RefundBooking, string>
+internal sealed class RefundBookingHandler(IAppDbContext db, SupplierScope scope, BookingRefunds refunds, GuestNotices guests)
+    : ICommandHandler<RefundBooking, string>
 {
     public async ValueTask<string> Handle(RefundBooking command, CancellationToken cancellationToken)
     {
         var booking = await BookingLoader.LoadAsync(db, scope, command.Id, cancellationToken);
         if (booking.Cancelled == true)
             throw new BusinessRuleException("This booking is cancelled.");
-        if (!booking.IsPaid)
+        // Paid, or partly paid: what was paid can be given back.
+        var paid = BookingStatuses.Paid(booking);
+        if (!booking.IsPaid && paid <= 0)
             throw new BusinessRuleException("Only paid bookings can be refunded.");
 
-        var message = await refunds.RefundBookingAsync(booking, command.Amount, partial: command.Amount < booking.TotalAmount, cancellationToken);
+        // Everything paid given back is a full refund (all of a partly paid booking's payments).
+        var message = await refunds.RefundBookingAsync(booking, command.Amount, partial: command.Amount < paid, cancellationToken);
         booking.Touch();
         await db.SaveChangesAsync(cancellationToken);
+        await guests.RefundedAsync(booking, null, command.Amount, cancellationToken);
         return message;
     }
 }
 
-internal sealed class CancelBookingItemHandler(IAppDbContext db, SupplierScope scope, TourCapacity capacity, BookingRefunds refunds, SupplierNotices suppliers)
+internal sealed class CancelBookingItemHandler(IAppDbContext db, SupplierScope scope, TourCapacity capacity, BookingRefunds refunds, SupplierNotices suppliers,
+    GuestNotices guests)
     : ICommandHandler<CancelBookingItem, string>
 {
     public async ValueTask<string> Handle(CancelBookingItem command, CancellationToken cancellationToken)
@@ -177,17 +191,20 @@ internal sealed class CancelBookingItemHandler(IAppDbContext db, SupplierScope s
 
         await capacity.ReleaseAsync(item.TourDateId, BookingStatuses.GuestCount(item), cancellationToken);
         item.Cancel();
-        // The last tour cancelled cancels the booking.
-        if (booking.Items.All(i => i.Cancelled == true))
+        // The last tour cancelled cancels the booking (un-cancelling it brings back just this tour).
+        var wholeBooking = booking.Items.All(i => i.Cancelled == true);
+        if (wholeBooking)
             booking.Cancel();
         booking.Touch();
         await db.SaveChangesAsync(cancellationToken);
         await suppliers.SendAsync(booking, [item.Id], SupplierNotice.Cancelled, cancellationToken);
+        await guests.CancelledAsync(booking, [item.Id], wholeBooking, command.RefundAmount, cancellationToken);
         return refunded is null ? "Tour cancelled." : $"Tour cancelled. {refunded}";
     }
 }
 
-internal sealed class RefundBookingItemHandler(IAppDbContext db, SupplierScope scope, BookingRefunds refunds) : ICommandHandler<RefundBookingItem, string>
+internal sealed class RefundBookingItemHandler(IAppDbContext db, SupplierScope scope, BookingRefunds refunds, GuestNotices guests)
+    : ICommandHandler<RefundBookingItem, string>
 {
     public async ValueTask<string> Handle(RefundBookingItem command, CancellationToken cancellationToken)
     {
@@ -200,12 +217,14 @@ internal sealed class RefundBookingItemHandler(IAppDbContext db, SupplierScope s
         var message = await refunds.RefundItemAsync(booking, item, command.Amount, cancellationToken);
         booking.Touch();
         await db.SaveChangesAsync(cancellationToken);
+        await guests.RefundedAsync(booking, [item.Id], command.Amount, cancellationToken);
         return message;
     }
 }
 
 /// <summary>Legacy RefundBookingPaymentRequest (Reports › Payments): refunds one payment through its own Stripe checkout.</summary>
-internal sealed class RefundBookingPaymentHandler(IAppDbContext db, SupplierScope scope, BookingRefunds refunds) : ICommandHandler<RefundBookingPayment, string>
+internal sealed class RefundBookingPaymentHandler(IAppDbContext db, SupplierScope scope, BookingRefunds refunds, GuestNotices guests)
+    : ICommandHandler<RefundBookingPayment, string>
 {
     public async ValueTask<string> Handle(RefundBookingPayment command, CancellationToken cancellationToken)
     {
@@ -221,7 +240,27 @@ internal sealed class RefundBookingPaymentHandler(IAppDbContext db, SupplierScop
         var message = await refunds.RefundPaymentAsync(booking, payment, command.Amount, cancellationToken);
         booking.Touch();
         await db.SaveChangesAsync(cancellationToken);
+        await guests.RefundedAsync(booking, null, command.Amount, cancellationToken);
         return message;
+    }
+}
+
+/// <summary>
+/// Which tours a booking's cancellation cancelled, so un-cancelling brings back only those (a tour cancelled on its own
+/// before stays cancelled). No record is kept (the audit trail is switched off): a save stamps every row it changes with
+/// the same LastModifiedOn, so the tours cancelled with the booking carry the booking's own stamp, and a tour cancelled
+/// earlier (unchanged by the booking's cancel) an older one. Cancelled bookings can't be edited, so the stamps hold.
+/// </summary>
+internal static class BookingCancellations
+{
+    /// <summary>
+    /// The booking's tours its cancellation cancelled. A booking whose stamps don't line up (cancelled on the old site,
+    /// whose proc set no stamps) gets all its tours back, as it always did.
+    /// </summary>
+    public static IReadOnlyList<BookingItem> CancelledWithBooking(Booking booking)
+    {
+        var withBooking = booking.Items.Where(i => i.Cancelled == true && i.LastModifiedOn == booking.LastModifiedOn).ToList();
+        return withBooking.Count > 0 ? withBooking : [.. booking.Items];
     }
 }
 
@@ -244,8 +283,12 @@ internal sealed class BookingRefunds(IPaymentGateway payments)
 {
     public async Task<string> RefundBookingAsync(Booking booking, decimal amount, bool partial, CancellationToken cancellationToken)
     {
-        if (amount > booking.TotalAmount)
-            throw new BusinessRuleException($"The refund can't be more than the booking's {booking.TotalAmount:$#,##0.00}.");
+        // At most what's been paid (all of the total once paid in full).
+        var paid = BookingStatuses.Paid(booking);
+        if (amount > paid)
+            throw new BusinessRuleException(paid == booking.TotalAmount
+                ? $"The refund can't be more than the booking's {booking.TotalAmount:$#,##0.00}."
+                : $"The refund can't be more than the {paid:$#,##0.00} paid so far.");
 
         string message;
         if (string.IsNullOrEmpty(booking.StripeSessionId))

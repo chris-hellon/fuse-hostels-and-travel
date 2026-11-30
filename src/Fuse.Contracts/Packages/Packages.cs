@@ -89,7 +89,10 @@ public sealed record GetPackageEditor(DefaultIdType Id) : IQuery<PackageEditor>;
 
 /// <summary>Creates (no <see cref="Id"/>) or updates a package: details, tiers, tours and prices, image included, in one go.</summary>
 [Put("packages"), Permission(FuseAction.Update, FuseResource.Packages)]
-public sealed record SavePackage(DefaultIdType? Id, PackageChanges Changes, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>;
+public sealed record SavePackage(DefaultIdType? Id, PackageChanges Changes, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 /// <summary>Bookings keep their own copy of the package, so a sold package can still be deleted.</summary>
 [Delete("packages/{Id}"), Permission(FuseAction.Delete, FuseResource.Packages)]

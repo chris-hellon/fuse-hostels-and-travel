@@ -40,6 +40,17 @@ public sealed class EmailSafetyTests : IDisposable
         email.Headers["Auto-Submitted"].ShouldBe("auto-generated");
     }
 
+    [Fact]
+    public async Task A_reply_a_person_wrote_is_not_marked_automatic()
+    {
+        var settings = new MailOptions { PickupDirectory = "mail", From = "admin@travaloud.com", DisplayName = "Travaloud" };
+        await Sender("Development", settings).SendAsync(new EmailMessage(["sam@tests.invalid"], "Re: Your enquiry", "<p>Yes!</p>") { WrittenByStaff = true },
+            TestContext.Current.CancellationToken);
+
+        var email = await MimeKit.MimeMessage.LoadAsync(Directory.GetFiles(Path.Combine(_root, "mail"), "*.eml").Single(), TestContext.Current.CancellationToken);
+        email.Headers.Contains("Auto-Submitted").ShouldBeFalse();
+    }
+
     private static EmailMessage Manifest() => new(["hostel@tests.invalid"], "Today's Tour Manifests for Bar Hop - 18:00", "<p>Manifest</p>") { Automated = true };
 
     [Fact]
@@ -56,8 +67,30 @@ public sealed class EmailSafetyTests : IDisposable
     {
         var reminder = new EmailMessage(["hostel@tests.invalid"], "Payment reminder for booking 1", "<p>Pay</p>");
 
-        // It tries the SMTP server (which doesn't exist here), rather than keeping it back.
+        // It tries the SMTP server (which doesn't exist here), rather than keeping it back; a copy is saved first.
         await Should.ThrowAsync<Exception>(() => Sender("Development").SendAsync(reminder, TestContext.Current.CancellationToken));
+        Directory.GetFiles(Path.Combine(_root, "mail"), "*.eml").ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task Outside_production_an_email_for_anyone_else_is_saved_with_its_real_recipients_not_sent()
+    {
+        var notice = new EmailMessage(["supplier@tests.invalid"], "Booking Updated - 1", "<p>Changed</p>");
+
+        // No SMTP attempt (that would throw on smtp.invalid): the supplier isn't allowed here.
+        (await Sender("Development").SendAsync(notice, TestContext.Current.CancellationToken)).ShouldBeTrue();
+
+        var saved = await MimeKit.MimeMessage.LoadAsync(Directory.GetFiles(Path.Combine(_root, "mail"), "*.eml").Single(), TestContext.Current.CancellationToken);
+        saved.To.Mailboxes.Single().Address.ShouldBe("supplier@tests.invalid");
+        saved.Subject.ShouldBe("Booking Updated - 1");
+    }
+
+    [Fact]
+    public async Task In_production_nothing_is_saved()
+    {
+        var notice = new EmailMessage(["supplier@tests.invalid"], "Booking Updated - 1", "<p>Changed</p>");
+
+        await Should.ThrowAsync<Exception>(() => Sender("Production").SendAsync(notice, TestContext.Current.CancellationToken));
         Directory.Exists(Path.Combine(_root, "mail")).ShouldBeFalse();
     }
 

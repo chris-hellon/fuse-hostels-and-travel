@@ -1,0 +1,4 @@
+- calendar-month.png | /admin/calendar | Month view of the current month with departures on several days, at least one day showing "+N more", no filters set | crop: page
+- calendar-day.png | /admin/calendar | Day view (click Day at the top of the calendar) on a day with several departures, showing the list of times, tours, categories and guests | crop: page
+- calendar-departure-guests.png | /admin/calendar | a departure clicked, the window open with its guest list (Reference, Guest, Pick Up, Waiver Signed) and the Export and Close buttons | crop: dialog
+- calendar-filters.png | /admin/calendar | the Categories filter opened with two categories ticked, the Hide rentals switch beside it visible | crop: menu

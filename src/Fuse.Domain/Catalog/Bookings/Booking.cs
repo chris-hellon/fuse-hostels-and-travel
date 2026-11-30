@@ -282,11 +282,14 @@ public class Booking : AuditableEntity, IAggregateRoot
         || (Items ?? []).Any(i => i.Refunded == true || i.PartialRefund == true)
         || (Payments ?? []).Any(p => p.Refunded || p.PartialRefund == true);
 
-    /// <summary>Undoes <see cref="Cancel"/>: the booking and every tour and guest on it are live again. Spaces are retaken by the caller.</summary>
-    public void Uncancel()
+    /// <summary>
+    /// Undoes <see cref="Cancel"/>: the booking and <paramref name="items"/> (the tours its cancellation cancelled) and their
+    /// guests are live again. Spaces are retaken by the caller.
+    /// </summary>
+    public void Uncancel(IEnumerable<BookingItem> items)
     {
         Cancelled = false;
-        foreach (var item in Items ?? [])
+        foreach (var item in items)
             item.Uncancel();
     }
 

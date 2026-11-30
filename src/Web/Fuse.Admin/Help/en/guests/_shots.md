@@ -1,0 +1,5 @@
+- guests-list.png | /admin/guests | a name typed in the search box; one guest's row with Show details opened so their stays and tours show under it; row icons (New booking, View profile, Show details) visible | crop: page
+- guests-create.png | /admin/guests | Create clicked; the Create Guest dialog empty (do not create) | crop: dialog
+- guests-cloudbeds-use.png | /admin/guests | the name of a guest linked to Cloudbeds clicked; guest dialog, Details tab, after loading, with at least one "Cloudbeds: … Use" hint under a field (do not click Use or Save) | crop: dialog
+- guests-stays-and-tours.png | /admin/guests | the profile page (View profile) of a guest with at least one Cloudbeds stay with tours under it; the Bookings section with the figures along the top | crop: page
+- guests-cloudbeds-linked.png | /admin/guests | the name of a guest linked to Cloudbeds clicked; guest dialog showing the "Linked to Cloudbeds (ID: …)" message at the top of the Details tab | crop: dialog

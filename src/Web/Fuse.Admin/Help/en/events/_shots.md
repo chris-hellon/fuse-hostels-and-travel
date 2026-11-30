@@ -1,0 +1,6 @@
+- events-wizard-details.png | /admin/management/events | Create clicked, event wizard on the Details step with a name, category and calendar colour filled in | crop: dialog
+- events-schedule.png | /admin/management/events | edit an event with no tour, Schedule step, Repeats set to "On certain days of the week" with two days picked, Upcoming occurrences showing with one date cancelled | crop: dialog
+- events-book-as-tour.png | /admin/management/events | edit an event, Details step, the Book as a tour field open with a few matching tours listed | crop: dialog
+- events-tour-departures.png | /admin/management/events | edit an event linked to a tour, Schedule step with "Use the tour's departure dates" on and the departure list showing Hide buttons | crop: dialog
+- events-site-week.png | website /events | the events page's week view with the Every night chips and the day cards for this week | crop: page
+- events-category-dialog.png | /admin/management/event-categories | Create clicked, the Create Event Category dialog with a name, colour and order filled in | crop: dialog

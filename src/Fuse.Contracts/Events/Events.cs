@@ -92,7 +92,10 @@ public sealed record GetEventEditor(DefaultIdType Id) : IQuery<EventEditor>;
 /// one go (the wizard's Save). <see cref="Image"/> replaces the image; <see cref="RemoveImage"/> clears it.
 /// </summary>
 [Put("events"), Permission(FuseAction.Update, FuseResource.Events)]
-public sealed record SaveEvent(DefaultIdType? Id, EventInput Details, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>;
+public sealed record SaveEvent(DefaultIdType? Id, EventInput Details, FileUpload? Image, bool RemoveImage) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 [Delete("events/{Id}"), Permission(FuseAction.Delete, FuseResource.Events)]
 public sealed record DeleteEvent(DefaultIdType Id) : ICommand;

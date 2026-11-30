@@ -109,7 +109,7 @@ public sealed record DeleteTour(DefaultIdType Id) : ICommand;
 /// Stores an image the wizard will attach on Save (banner or gallery) and returns its URL.
 /// Uploading straight away keeps the Save request small however many images are added.
 /// </summary>
-[Post("tours/images"), Permission(FuseAction.Update, FuseResource.Tours)]
+[Post("tours/images"), Permission(FuseAction.Update, FuseResource.Tours, OrAction = FuseAction.Create)]
 public sealed record UploadTourImage(FileUpload File) : ICommand<string>;
 
 // Lookups for the editor ----------------------------------------------------------------------

@@ -3,7 +3,7 @@
     <td align="left" style="padding-top: 20px;">
         <table cellspacing="0" cellpadding="0" border="0" width="100%">
             <tr>
-                <td width="75%" align="left" bgcolor="#eeeeee" style="@EmailStyles.HeaderCell">Order Confirmation #</td>
+                <td width="75%" align="left" bgcolor="#eeeeee" style="@EmailStyles.HeaderCell">@ReferenceLabel</td>
                 <td width="25%" align="left" bgcolor="#eeeeee" style="@EmailStyles.HeaderCell">@Booking.Reference</td>
             </tr>
             @foreach (var item in Booking.Items)
@@ -31,4 +31,5 @@
     [Parameter, EditorRequired] public BookingEmail Booking { get; set; } = null!;
     [Parameter] public string TotalLabel { get; set; } = "TOTAL";
     [Parameter] public decimal Total { get; set; }
+    [Parameter] public string ReferenceLabel { get; set; } = "Order Confirmation #";
 }

@@ -1,0 +1,61 @@
+@* What's On's Stay the night: for an event at one hostel, straight to booking that night there (its cheapest bed's
+   price on the button once Cloudbeds answers); at several, Pick (the page opens its Stay the night dialog, outside the
+   poster so nothing covers it). Hidden when every hostel's full that night, or the night's gone. *@
+@inject IApi Api
+
+@if (Night >= EventDates.Now.Date && Hostels.Count > 0 && !AllFull)
+{
+    @if (Hostels.Count == 1)
+    {
+        @* target: a server route that hands over to the hostel's booking engine, so a full load. *@
+        <a class="@Class" href="@EventDisplay.StayLink(Hostels[0], Night)" target="_top">@Label</a>
+    }
+    else
+    {
+        <button type="button" class="@Class" @onclick="Pick">@Label</button>
+    }
+}
+
+@code {
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+
+    [Parameter, EditorRequired] public DateTime Night { get; set; }
+    /// <summary>The event's hostels; every bookable one when it's on at all of them.</summary>
+    [Parameter] public IReadOnlyCollection<DefaultIdType>? HostelIds { get; set; }
+    [Parameter] public string? Class { get; set; }
+    /// <summary>At several hostels: choose one (with this night's prices).</summary>
+    [Parameter] public EventCallback Pick { get; set; }
+
+    private IReadOnlyList<SiteStay>? _stays;
+    private DateTime? _loadedFor;
+    private int _request;
+
+    private IReadOnlyList<SiteLink> Hostels =>
+        [.. (Chrome?.BookableHostels ?? []).Where(h => HostelIds is not { Count: > 0 } ids || ids.Contains(h.Id))];
+
+    private IEnumerable<SiteStay> Mine => (_stays ?? []).Where(s => Hostels.Any(h => h.Id == s.Hostel.Id));
+
+    private bool AllFull => _stays is not null && Mine.Any() && Mine.All(s => s.Full);
+
+    /// <summary>"STAY THE NIGHT · FROM $9" (the cheapest of its hostels), else just "STAY THE NIGHT".</summary>
+    private RenderFragment Label => @<text><i class="fas fa-bed me-2" aria-hidden="true"></i>STAY THE NIGHT@(Mine.Where(s => s.FromAmount is not null).MinBy(s => s.FromAmount) is { From: { } from } ? $" · FROM {from}" : "")</text>;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!RendererInfo.IsInteractive || _loadedFor == Night.Date || Night < EventDates.Now.Date || Hostels.Count == 0)
+            return;
+        var request = ++_request;
+        (_stays, _loadedFor) = (null, Night.Date);
+        IReadOnlyList<SiteStay> stays;
+        try
+        {
+            stays = await Api.Send(new ListSiteStays(DateOnly.FromDateTime(Night)));
+        }
+        catch (Exception)
+        {
+            stays = [];
+        }
+        if (request == _request)
+            _stays = stays;
+    }
+}

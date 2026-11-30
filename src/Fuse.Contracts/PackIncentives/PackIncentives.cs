@@ -50,7 +50,10 @@ public sealed record GetPackIncentiveEditor(DefaultIdType Id) : IQuery<PackIncen
 /// <summary>Creates (no <see cref="Id"/>) or updates a pack incentive with its eligible tours and tiers, in one go.</summary>
 [Put("pack-incentives"), Permission(FuseAction.Update, FuseResource.PackIncentives)]
 public sealed record SavePackIncentive(DefaultIdType? Id, PackIncentiveInput Details, List<DefaultIdType> TourIds, List<PackIncentiveTierEdit> Tiers)
-    : ICommand<DefaultIdType>;
+    : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 [Delete("pack-incentives/{Id}"), Permission(FuseAction.Delete, FuseResource.PackIncentives)]
 public sealed record DeletePackIncentive(DefaultIdType Id) : ICommand;

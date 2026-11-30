@@ -1305,8 +1305,6 @@ td.booking-details { padding: 4px 8px 12px !important; max-width: 0; }
 .booking-lines__cancelled td { opacity: .55; }
 .booking-lines tfoot td { border-top: 2px solid var(--mud-palette-lines-default); }
 .booking-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 40px 16px; color: var(--mud-palette-text-secondary); }
-.booking-summary { max-width: 900px; margin: 8px auto; padding: 20px; }
-.booking-summary__label { font-weight: 700 !important; }
 .booking-summary__extras { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .booking-summary__tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: .8125rem;
     background: rgba(var(--mud-palette-secondary-rgb), .08); }
@@ -1661,3 +1659,176 @@ th {
 .enquiry-status--waitingonus { background: #fdf1d8; color: #7a4a06; }
 .enquiry-status--replied { background: #e4f3dc; color: #27500a; }
 .enquiry-status--closed { background: #ececea; color: #444441; }
+
+/* ---- Help (Pages/Help): guides and What's New, in the admin's square, flat style */
+.help-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.help-title { margin: 0; font-family: "DIN 2014 Narrow Bold", "DIN 2014 Demi", sans-serif; font-size: 2rem; line-height: 1; text-transform: uppercase; }
+.help-sub { margin-top: .4rem; color: rgba(0, 0, 0, .6); }
+.help-search { flex: 0 1 26rem; }
+.help-tabs { display: flex; gap: 2rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(0, 0, 0, .12); }
+.help-tab { padding: .75rem 0; border-bottom: 2px solid transparent; color: rgba(0, 0, 0, .55); font-family: "DIN 2014 Demi", sans-serif; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; }
+.help-tab:hover { color: var(--mud-palette-secondary); }
+.help-tab.is-on { color: var(--mud-palette-secondary); border-color: var(--mud-palette-secondary); }
+.help-badge { display: inline-block; margin-left: .4rem; padding: 0 .4rem; background: var(--mud-palette-secondary); color: #fff; font-size: .7rem; letter-spacing: 0; }
+.help-group { margin: 1.75rem 0 .75rem; color: rgba(0, 0, 0, .5); font-family: "DIN 2014 Demi", sans-serif; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; }
+.help-group:first-of-type { margin-top: .5rem; }
+.help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+.help-card { display: flex; align-items: flex-start; gap: 1rem; padding: 1.1rem 1.2rem; border: 1px solid rgba(0, 0, 0, .08); background: #fff; color: inherit; transition: border-color .15s; }
+.help-card:hover { border-color: var(--mud-palette-secondary); }
+.help-card__icon { flex: none; display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; background: #f4ebfd; color: var(--mud-palette-secondary); }
+.help-card h3 { margin: 0; font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.15rem; text-transform: uppercase; }
+.help-card p { margin: .2rem 0 .4rem; color: rgba(0, 0, 0, .65); font-size: .85rem; }
+.help-card__count { color: rgba(0, 0, 0, .45); font-size: .75rem; }
+.help-new { display: inline-block; margin-left: .35rem; padding: 0 .35rem; background: #e173a6; color: #fff; font-family: "DIN 2014 Demi", sans-serif; font-size: .65rem; letter-spacing: .08em; vertical-align: middle; }
+.help-count { color: rgba(0, 0, 0, .6); }
+.help-results { display: flex; flex-direction: column; border: 1px solid rgba(0, 0, 0, .08); background: #fff; }
+.help-result { display: flex; flex-direction: column; gap: .15rem; padding: .9rem 1.2rem; border-bottom: 1px solid rgba(0, 0, 0, .08); color: inherit; }
+.help-result:last-child { border-bottom: 0; }
+.help-result:hover b { color: var(--mud-palette-secondary); }
+.help-result__area { color: rgba(0, 0, 0, .5); font-family: "DIN 2014 Demi", sans-serif; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+.help-result span:last-child { color: rgba(0, 0, 0, .65); font-size: .88rem; }
+
+.help-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.help-toc { position: sticky; top: 5rem; padding: .75rem 0; border: 1px solid rgba(0, 0, 0, .08); background: #fff; }
+.help-toc b { display: block; padding: .4rem 1rem; color: rgba(0, 0, 0, .5); font-family: "DIN 2014 Demi", sans-serif; font-size: .75rem; font-weight: normal; letter-spacing: .12em; text-transform: uppercase; }
+.help-toc a { display: block; padding: .45rem 1rem; color: inherit; font-size: .88rem; }
+.help-toc a:hover { color: var(--mud-palette-secondary); }
+.help-toc a.is-on { background: #f4ebfd; color: var(--mud-palette-secondary); box-shadow: inset 3px 0 0 var(--mud-palette-secondary); }
+.help-article { max-width: 58rem; padding: 2rem 2.5rem; border: 1px solid rgba(0, 0, 0, .08); background: #fff; }
+.help-crumb { margin-bottom: .75rem; color: rgba(0, 0, 0, .5); font-size: .8rem; }
+.help-crumb a { color: var(--mud-palette-secondary); }
+.help-article h2 { margin: 0 0 .5rem; font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.9rem; text-transform: uppercase; }
+.help-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.help-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; background: #f1f1f4; font-size: .75rem; }
+.help-chip--new { background: #f4ebfd; color: #7b1fa2; text-transform: uppercase; letter-spacing: .06em; }
+.help-body h4 { margin: 1.75rem 0 .6rem; font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.15rem; text-transform: uppercase; }
+.help-body p { margin: 0 0 .75rem; }
+.help-body ul { margin: 0 0 1rem; padding-left: 1.2rem; }
+.help-body ul li { margin-bottom: .25rem; }
+.help-body a { color: var(--mud-palette-secondary); text-decoration: underline; }
+.help-body kbd { display: inline-block; padding: 0 .35rem; border: 1px solid rgba(0, 0, 0, .2); background: #fff; color: inherit; font-family: "DIN 2014 Demi", sans-serif; font-size: .8rem; letter-spacing: .04em; box-shadow: none; }
+.help-steps { counter-reset: help-step; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.help-steps > li { counter-increment: help-step; position: relative; padding: 0 0 1rem 2.6rem; }
+.help-steps > li::before { content: counter(help-step); position: absolute; top: -.1rem; left: 0; display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; background: var(--mud-palette-secondary); color: #fff; font-family: "DIN 2014 Narrow Bold", sans-serif; }
+.help-shot { margin: .75rem 0 1.25rem; border: 1px solid rgba(0, 0, 0, .12); box-shadow: 0 2px 8px rgba(0, 0, 0, .06); }
+.help-shot img { display: block; width: 100%; height: auto; }
+.help-shot figcaption { padding: .5rem .75rem; border-top: 1px solid rgba(0, 0, 0, .08); color: rgba(0, 0, 0, .55); font-size: .78rem; }
+.help-box { margin: 1rem 0; padding: .85rem 1rem; border-left: 3px solid var(--mud-palette-secondary); background: #f4ebfd; font-size: .9rem; }
+.help-box--warning { border-color: #ed6c02; background: #fff4e5; }
+
+.help-release { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
+.help-release__date { font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.3rem; line-height: 1.1; text-transform: uppercase; }
+.help-release__date small { display: block; margin-top: .2rem; color: rgba(0, 0, 0, .5); font-family: "DIN 2014 Demi", sans-serif; font-size: .75rem; letter-spacing: .1em; }
+.help-release__items { border: 1px solid rgba(0, 0, 0, .08); background: #fff; }
+.help-change { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 1rem; align-items: start; padding: 1rem 1.25rem; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.help-change:last-child { border-bottom: 0; }
+.help-change h5 { margin: 0; font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.05rem; text-transform: uppercase; }
+.help-change p { margin: .2rem 0 0; color: rgba(0, 0, 0, .65); font-size: .88rem; }
+.help-change__area { margin-top: .35rem; color: rgba(0, 0, 0, .5); font-size: .75rem; }
+.help-change__go { color: var(--mud-palette-secondary); font-family: "DIN 2014 Demi", sans-serif; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.help-tag { justify-self: start; padding: .15rem .5rem; color: #fff; font-family: "DIN 2014 Demi", sans-serif; font-size: .7rem; letter-spacing: .1em; }
+.help-tag--new { background: var(--mud-palette-secondary); }
+.help-tag--improved { background: #2e7d32; }
+.help-tag--fixed { background: #757575; }
+
+@media (max-width: 959px) {
+    .help-layout, .help-release { grid-template-columns: minmax(0, 1fr); }
+    .help-toc { position: static; }
+    .help-article { padding: 1.25rem; }
+    .help-change { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Help side panel (the top bar's ?): the page's guide over the page, so staff keep their place. */
+.help-panel__backdrop { position: fixed; inset: 0; z-index: 1390; background: rgba(9, 5, 17, .25); }
+.help-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1400; display: flex; flex-direction: column; width: min(36rem, 100vw); background: #fff; color: rgba(0, 0, 0, .87); box-shadow: -8px 0 24px rgba(0, 0, 0, .12); animation: help-panel-in .18s ease-out; text-align: left; font-family: var(--mud-typography-default-family); font-size: 1rem; letter-spacing: normal; text-transform: none; }
+@keyframes help-panel-in { from { transform: translateX(2rem); opacity: 0; } }
+.help-panel__head { display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem .75rem 1.5rem; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.help-panel__title { flex: 1; font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.4rem; text-transform: uppercase; }
+.help-panel__full { color: var(--mud-palette-secondary); font-family: "DIN 2014 Demi", sans-serif; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; }
+.help-panel__body { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem 2rem; }
+.help-panel__guide { margin: 0 0 .5rem; font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.6rem; line-height: 1.1; text-transform: uppercase; }
+.help-panel__more { margin-top: 2rem; border: 1px solid rgba(0, 0, 0, .08); }
+.help-panel__more b { display: block; padding: .6rem 1rem; color: rgba(0, 0, 0, .5); font-family: "DIN 2014 Demi", sans-serif; font-size: .75rem; font-weight: normal; letter-spacing: .12em; text-transform: uppercase; }
+.help-panel__more a { display: block; padding: .5rem 1rem; border-top: 1px solid rgba(0, 0, 0, .06); color: inherit; font-size: .9rem; }
+.help-panel__more a:hover { color: var(--mud-palette-secondary); }
+
+/* The departure picker (Change date, Edit Tour, Add Tours, Add a Package): days, each time's price options as tiles. */
+.departure-picker__days { display: flex; gap: .4rem; margin-bottom: .4rem; }
+.departure-picker__day { flex: 1; display: flex; flex-direction: column; align-items: center; padding: .35rem 0; border: 1px solid rgba(0, 0, 0, .12); background: #fff; color: rgba(0, 0, 0, .55); font: inherit; font-size: .75rem; cursor: pointer; }
+.departure-picker__day b { color: rgba(0, 0, 0, .87); font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.15rem; line-height: 1.2; }
+.departure-picker__day:disabled { opacity: .4; cursor: default; }
+.departure-picker__day.is-current { box-shadow: inset 0 -3px 0 #c9c9cf; }
+.departure-picker__day.is-on { border-color: var(--mud-palette-secondary); background: #f4ebfd; color: var(--mud-palette-secondary); }
+.departure-picker__day.is-on b { color: var(--mud-palette-secondary); }
+.departure-picker__day--nav { flex: .6; justify-content: center; }
+.departure-picker__legend { margin-bottom: .6rem; color: rgba(0, 0, 0, .55); font-size: .75rem; }
+.departure-picker__slots { max-height: 22rem; overflow-y: auto; border: 1px solid rgba(0, 0, 0, .12); }
+.departure-picker__empty { padding: 1rem; color: rgba(0, 0, 0, .55); font-size: .85rem; }
+.departure-picker__slot { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .9rem; align-items: start; padding: .75rem .9rem; border-top: 1px solid rgba(0, 0, 0, .06); }
+.departure-picker__slot:first-child { border-top: 0; }
+.departure-picker__when { padding-top: .4rem; font-weight: 600; }
+.departure-picker__spaces { display: table; margin-top: .35rem; padding: .1rem .5rem; background: #e9f6ec; color: #1b6b33; font-size: .75rem; font-weight: 400; white-space: nowrap; }
+.departure-picker__spaces.is-low { background: #fff4e5; color: #a04c00; }
+.departure-picker__spaces.is-full { background: #fdecec; color: #b3261e; }
+.departure-picker__prices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.departure-picker__price { display: flex; flex-direction: column; align-items: stretch; gap: .1rem; min-width: 9.5rem; padding: .5rem .75rem; border: 1px solid rgba(0, 0, 0, .18); background: #fff; color: inherit; font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
+.departure-picker__price:hover:not(:disabled) { border-color: var(--mud-palette-secondary); }
+.departure-picker__price b { font-weight: 600; font-size: .85rem; }
+.departure-picker__price.is-on { border: 2px solid var(--mud-palette-secondary); background: #f4ebfd; padding: calc(.5rem - 1px) calc(.75rem - 1px); }
+.departure-picker__price:disabled { cursor: default; }
+.departure-picker__price.is-current { background: #f7f7f9; }
+.departure-picker__slot.is-full .departure-picker__price:not(.is-on) { opacity: .5; }
+.departure-picker__theirs { color: var(--mud-palette-secondary); font-size: .65rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.departure-picker__amount { display: flex; justify-content: space-between; gap: .6rem; color: rgba(0, 0, 0, .55); }
+.departure-picker__difference { color: rgba(0, 0, 0, .7); font-weight: 600; }
+.departure-picker__difference.is-up { color: #a04c00; }
+.departure-picker__difference.is-down { color: #1b6b33; }
+.tour-edit__box { margin-top: .9rem; padding: .75rem .9rem; border-left: 3px solid var(--mud-palette-secondary); background: #f4ebfd; font-size: .85rem; }
+.tour-edit__line { display: flex; justify-content: space-between; gap: 1rem; }
+.tour-edit__line--muted { color: rgba(0, 0, 0, .55); }
+.tour-edit__choice { margin-top: .25rem; }
+.tour-edit__emails { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .6rem; }
+.departure-picker--framed { margin-bottom: .9rem; padding: .9rem 1rem; border: 1px solid rgba(0, 0, 0, .12); }
+.departure-picker__title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .6rem; font-weight: 600; font-size: .9rem; text-transform: uppercase; }
+.departure-picker--framed:has(.departure-picker__chosen) .departure-picker__title { margin-bottom: .2rem; }
+.departure-picker__chosen { display: flex; align-items: center; gap: .3rem; color: #1b6b33; font-weight: 600; font-size: .85rem; }
+.departure-picker__chosen.is-empty { color: rgba(0, 0, 0, .55); font-weight: 400; }
+.departure-picker__stay { display: flex; align-items: center; gap: .35rem; margin-bottom: .45rem; color: #1b6b33; font-size: .78rem; }
+.departure-picker__day.is-stay { box-shadow: inset 0 -3px 0 #8bc79f; }
+.departure-picker__day.is-stay.is-current { box-shadow: inset 0 -3px 0 #c9c9cf; }
+.departure-picker__calendar { position: relative; flex: .6; display: flex; }
+.departure-picker__calendar .departure-picker__day { flex: 1; }
+.departure-picker__warning { margin-top: .75rem; padding: .6rem .9rem; border-left: 3px solid #ed6c02; background: #fff4e5; font-size: .85rem; }
+
+/* The booking wizard's Summary: guest / booking / payment, a row per tour (what an edit changed), the total. */
+.booking-summary { display: flex; flex-direction: column; gap: .9rem; }
+.booking-summary__top { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .75rem; }
+@media (max-width: 760px) { .booking-summary__top { grid-template-columns: 1fr; } }
+.booking-summary__cell { padding: .75rem .9rem; border: 1px solid rgba(0, 0, 0, .12); }
+.booking-summary__cell small { display: block; margin-bottom: .2rem; color: rgba(0, 0, 0, .55); font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.booking-summary__cell b { font-weight: 600; }
+.booking-summary__sub { color: rgba(0, 0, 0, .55); font-size: .8rem; }
+.booking-summary__stay { display: flex; align-items: center; gap: .3rem; margin-top: .25rem; color: #1b6b33; font-size: .78rem; }
+.booking-summary__tours { border: 1px solid rgba(0, 0, 0, .12); }
+.booking-summary__tour { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 7.5rem; gap: .9rem; align-items: center; padding: .75rem .9rem; border-top: 1px solid rgba(0, 0, 0, .06); }
+.booking-summary__tour:first-child { border-top: 0; }
+.booking-summary__tour.is-cancelled { opacity: .55; }
+.booking-summary__name { font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1rem; text-transform: uppercase; }
+.booking-summary__flag { display: inline-block; margin-left: .4rem; padding: .05rem .4rem; background: #f1f1f4; color: rgba(0, 0, 0, .6); font-family: var(--mud-typography-default-family); font-size: .62rem; font-weight: 600; letter-spacing: .05em; vertical-align: middle; }
+.booking-summary__flag.is-new { background: #e9f6ec; color: #1b6b33; }
+.booking-summary__flag.is-changed { background: #fff4e5; color: #a04c00; }
+.booking-summary__who { font-size: .8rem; }
+.booking-summary__was { color: rgba(0, 0, 0, .55); font-size: .78rem; }
+.booking-summary__when { font-size: .85rem; }
+.booking-summary__when span, .booking-summary__amount span { display: block; color: rgba(0, 0, 0, .55); font-size: .78rem; }
+.booking-summary__amount { text-align: right; font-size: .85rem; }
+.booking-summary__amount b { display: block; font-size: .9rem; }
+.booking-summary__amount s { color: rgba(0, 0, 0, .45); font-size: .75rem; }
+.booking-summary__total { padding: .75rem .9rem; border-left: 3px solid var(--mud-palette-secondary); background: #f4ebfd; }
+.booking-summary__line { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.booking-summary__line--muted { color: rgba(0, 0, 0, .55); font-size: .85rem; }
+.booking-summary__big { font-size: 1.15rem; }
+.booking-summary__note { margin-top: .3rem; color: rgba(0, 0, 0, .55); font-size: .8rem; }
+.payment-qr__waiting { display: flex; align-items: center; justify-content: center; }
+.payment-qr--paid { padding: 1.5rem 0 1rem; text-align: center; }
+.payment-qr__tick { width: 4rem !important; height: 4rem !important; color: #2e9e5b; }

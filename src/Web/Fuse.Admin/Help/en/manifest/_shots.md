@@ -1,0 +1,4 @@
+- manifest-filters.png | /admin/manifest | the Advanced Search panel open with a tour chosen in Filter by Tour and the Filter by Time list opened showing its departure times, guest rows below | crop: page
+- manifest-row-menu.png | /admin/manifest | the ⋮ menu open on a Paid guest's row, showing Check in, No show and Cancel | crop: menu
+- manifest-cancel-guest.png | /admin/manifest | Cancel chosen from a guest's ⋮ menu, the "Cancel this guest?" confirmation showing with Cancel guest and Keep guest (don't click either) | crop: dialog
+- manifest-export.png | /admin/manifest | signed in as staff who can export tour bookings, the table's toolbar showing the Export and Reload buttons | crop: page

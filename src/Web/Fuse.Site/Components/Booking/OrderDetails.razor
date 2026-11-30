@@ -1,0 +1,140 @@
+@* The order confirmation's booking: the reference and what was paid, a card per tour (photo and date, when, pick up,
+   who's going, the tour's contact or duration, meeting point and what to know, what's included, and links to add it to
+   a calendar, get directions and see the tour), and a side panel with the payment, what's next and how to change it. *@
+@using Fuse.Contracts.Bookings
+
+<div class="order-facts">
+    <div><small>Booking reference</small><b>#@Reference</b></div>
+    <div><small>Booked on</small><b>@(BookingDate?.ToString("ddd d MMM yyyy") ?? "-")</b></div>
+    <div><small>Guests</small><b>@People · @Order.Tours.Count tour@(Order.Tours.Count == 1 ? "" : "s")</b></div>
+    <div><small>@(Order.AmountOutstanding is null ? "Paid" : "Paid so far")</small><b class="order-facts__paid">@Money.Usd(PaidSoFar) <i class="fa-solid fa-circle-check" aria-hidden="true"></i></b></div>
+</div>
+
+<div class="order-grid">
+    <div>
+        <div class="d-flex mb-4"><h4 class="tilted display-6 mb-0">YOUR TOURS</h4></div>
+
+        @foreach (var tour in Order.Tours)
+        {
+            <article class="order-tour">
+                <div class="order-tour__photo" style="@(CdnImages.Sized(tour.ImagePath, 600) is { } photo ? $"background-image:url('{photo}')" : "")">
+                    <div class="order-tour__date"><small>@tour.Start.ToString("ddd")</small><b>@tour.Start.Day</b><small>@tour.Start.ToString("MMM")</small></div>
+                </div>
+                <div class="order-tour__body">
+                    <div class="order-tour__price">@Money.Usd(tour.Amount * tour.GuestCount)<small>@tour.GuestCount × @Money.Usd(tour.Amount)</small></div>
+                    <h3 class="order-tour__name">@tour.TourName</h3>
+                    @if (tour.PackageName is { } package)
+                    {
+                        <span class="order-tour__tag"><i class="fa-solid fa-box-archive me-1" aria-hidden="true"></i>@package</span>
+                    }
+                    <div class="order-tour__facts">
+                        <div>
+                            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                            <span><small>When</small>@tour.Start.ToString("dddd d MMMM · h:mm tt")@(tour.End is { } end && end > tour.Start ? $" – {end:h:mm tt}" : "")</span>
+                        </div>
+                        @if (tour.Pickup is { } pickup)
+                        {
+                            <div><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span><small>Pick up</small>@pickup</span></div>
+                        }
+                        <div>
+                            <i class="fa-solid fa-users" aria-hidden="true"></i>
+                            <span>
+                                <small>Who's going</small>
+                                <span class="order-tour__guests">
+                                    @foreach (var (name, index) in tour.GuestNames.Select((n, i) => (n, i)))
+                                    {
+                                        <span class="@(index == 0 ? "is-lead" : "")">@name</span>
+                                    }
+                                </span>
+                            </span>
+                        </div>
+                        @if (tour.Phone is { } phone)
+                        {
+                            <div><i class="fa-solid fa-phone" aria-hidden="true"></i><span><small>Tour contact</small><a href="@($"tel:{new string(phone.Where(c => char.IsDigit(c) || c == '+').ToArray())}")">@phone</a></span></div>
+                        }
+                        @if (tour.Duration is { } duration)
+                        {
+                            <div><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><small>Duration</small>@duration</span></div>
+                        }
+                    </div>
+                    @if (tour.Details is { } details)
+                    {
+                        <details class="order-tour__more">
+                            <summary>Meeting point &amp; what to know <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                            <div class="order-tour__html">@((MarkupString)details)</div>
+                        </details>
+                    }
+                    @if (tour.Included is { } included)
+                    {
+                        <details class="order-tour__more">
+                            <summary>What's included <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                            <div class="order-tour__html">@((MarkupString)included)</div>
+                        </details>
+                    }
+                    <div class="order-tour__actions">
+                        <a class="order-tour__button" download="@CalendarFile.FileName(tour.TourName)"
+                           href="@CalendarFile.DataUrl(tour.TourName, tour.Start, tour.End, tour.Pickup, $"Booking #{Reference} with Fuse Hostels & Travel · {tour.GuestCount} guest{(tour.GuestCount == 1 ? "" : "s")}", $"{Reference}-{tour.Start:yyyyMMddHHmm}-{CalendarFile.FileName(tour.TourName).Replace(".ics", "")}")">
+                            <i class="fa-regular fa-calendar-plus me-1" aria-hidden="true"></i>Add to calendar
+                        </a>
+                        @if (tour.MapUrl is { } map)
+                        {
+                            <a class="order-tour__button" href="@map" target="_blank" rel="noopener"><i class="fa-solid fa-map me-1" aria-hidden="true"></i>Directions</a>
+                        }
+                        @if (tour.TourSlug is { } slug)
+                        {
+                            <a class="order-tour__button" href="@($"/tours/{slug}")">Tour page</a>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <aside class="order-side">
+        <div>
+            <h5>Payment</h5>
+            @foreach (var tour in Order.Tours)
+            {
+                <div class="order-side__line"><span>@tour.TourName</span><span>@Money.Usd(tour.Amount * tour.GuestCount)</span></div>
+            }
+            <div class="order-side__line order-side__line--total"><span>@(Order.AmountOutstanding is null ? "Paid by card" : "Total")</span><span>@Money.Usd(Order.Total)</span></div>
+            @if (Order.AmountOutstanding is { } owed)
+            {
+                <div class="order-side__line"><span>Paid so far</span><span>@Money.Usd(PaidSoFar)</span></div>
+                <div class="order-side__line order-side__line--owed"><span>Left to pay</span><span>@Money.Usd(owed)</span></div>
+            }
+            <div class="order-side__line order-side__line--muted"><span>Prices in USD@(Order.PaidOn is { } paid ? $" · {paid:d MMM yyyy, h:mm tt}" : "")</span></div>
+        </div>
+        <div>
+            <h5>What's next</h5>
+            <ol class="order-side__steps">
+                <li><span>Check your inbox for the confirmation email (and your spam folder, just in case).</span></li>
+                <li><span>Be at the meeting point 15 minutes before each tour starts.</span></li>
+                <li><span>Bring your booking reference <b>#@Reference</b> and something for the photos.</span></li>
+            </ol>
+        </div>
+        <div>
+            <h5>Need to change something?</h5>
+            <p class="mb-0">Reply to your confirmation email or <a href="/contact">contact us</a> with your booking reference, and we'll sort it.</p>
+        </div>
+        <a class="btn btn-primary w-100" href="/tours">Book more tours</a>
+    </aside>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ConfirmedOrder Order { get; set; } = null!;
+    [Parameter] public int? Reference { get; set; }
+    [Parameter] public DateTime? BookingDate { get; set; }
+
+    private decimal PaidSoFar => Order.Total - (Order.AmountOutstanding ?? 0);
+
+    /// <summary>"2 people": the most on any one tour.</summary>
+    private string People
+    {
+        get
+        {
+            var count = Order.Tours.Count == 0 ? 1 : Order.Tours.Max(t => t.GuestCount);
+            return count == 1 ? "1 person" : $"{count} people";
+        }
+    }
+}

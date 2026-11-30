@@ -185,13 +185,18 @@ h4.tilted.whats-on__lineup-title { margin-bottom: 1.75rem; }
 
 .whats-on__act-body { flex: 1; min-width: 0; }
 
+// One line each for the name and the details (cut short with …), so six rows stay the same height whatever the names,
+// and the poster beside them, which matches the line-up's height, doesn't grow with them.
 .whats-on__act-name {
   display: block;
   font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 2rem;
-  line-height: 1.05;
+  font-size: 1.85rem;
+  line-height: 1.1;
   text-transform: uppercase;
   transition: text-shadow .2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .whats-on__act-meta {
@@ -200,7 +205,9 @@ h4.tilted.whats-on__lineup-title { margin-bottom: 1.75rem; }
   font-family: var(--mdb-font-din-2014-demi);
   font-size: .95rem;
   color: rgba(9, 5, 17, .6);
-  white-space: pre-wrap;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .whats-on__act-arrow {
@@ -298,7 +305,7 @@ span.tilted.event-page__when {
 
 .whats-on__act-price {
   display: inline-block;
-  margin-left: .5rem;
+  margin-right: .5rem;
   padding: .05rem .45rem;
   background: var(--accent, var(--mdb-primary));
   color: #fff;
@@ -326,4 +333,6 @@ span.tilted.event-page__when {
 
 // Book as a button (it opens an enquiry): looks the same as the links.
 button.whats-on__button, button.event-page__book { cursor: pointer; line-height: inherit; }
+// A button that isn't Book (Stay the night at several hostels): see-through like the links, not the browser's grey.
+button.whats-on__button:not(.whats-on__button--book):not(:hover):not(:focus) { background: transparent; }
 button.event-page__book { border: 0; }

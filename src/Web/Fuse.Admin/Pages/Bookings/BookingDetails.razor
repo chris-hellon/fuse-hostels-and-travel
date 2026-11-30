@@ -106,18 +106,27 @@
                             <td><BookingStatusText State="item.Status" /></td>
                             <td>@(item.WaiverSigned ? "Yes" : "No")</td>
                             <td class="booking-details__actions">
+                                <div class="entity-table__row-actions">
                                 <RowIconButton Icon="@Icons.Material.Outlined.Group" Label="@(open ? "Hide guests" : "Show guests")" Active="open"
                                                OnClick="() => ToggleGuests(item)" />
-                                @if (CanChange(item))
+                                @if (CanChange(item) || CanEdit(item))
                                 {
                                     <RowMenu>
-                                        @if (!item.Refunded)
+                                        @if (CanEdit(item))
+                                        {
+                                            <MudMenuItem OnClick="() => AfterMenuCloses(() => EditAsync(item))">Edit</MudMenuItem>
+                                        }
+                                        @if (CanChange(item) && !item.Refunded)
                                         {
                                             <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => RefundAsync(item))">Refund</MudMenuItem>
                                         }
-                                        <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => CancelAsync(item))">Cancel</MudMenuItem>
+                                        @if (CanChange(item))
+                                        {
+                                            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => CancelAsync(item))">Cancel</MudMenuItem>
+                                        }
                                     </RowMenu>
                                 }
+                                </div>
                             </td>
                         </tr>
                         @if (open)
@@ -133,6 +142,7 @@
                                                 <th>Gender</th>
                                                 <th>Email</th>
                                                 <th>Status</th>
+                                                <th></th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -145,6 +155,16 @@
                                                     <td>@Genders.DisplayName(guest.Gender)</td>
                                                     <td>@guest.Email</td>
                                                     <td><BookingStatusText State="guest.Status" /></td>
+                                                    <td class="booking-details__actions">
+                                                        @if (CanMoveGuest(item, guest))
+                                                        {
+                                                            <div class="entity-table__row-actions">
+                                                                <RowMenu>
+                                                                    <MudMenuItem OnClick="() => AfterMenuCloses(() => MoveGuestAsync(item, guest))">Move to another date</MudMenuItem>
+                                                                </RowMenu>
+                                                            </div>
+                                                        }
+                                                    </td>
                                                 </tr>
                                             }
                                         </tbody>
@@ -199,6 +219,10 @@
 @code {
     [Parameter, EditorRequired] public DefaultIdType BookingId { get; set; }
     [Parameter] public bool CanRefund { get; set; }
+    /// <summary>May change bookings (Update Bookings): a tour can be edited from here.</summary>
+    [Parameter] public bool CanEditTours { get; set; }
+    /// <summary>Administrators may change a paid booking's guests (moving one) and overfill a departure.</summary>
+    [Parameter] public bool IsAdmin { get; set; }
     /// <summary>A tour was refunded or cancelled, or the guest renamed: the row above may need reloading.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
@@ -225,7 +249,46 @@
     private Task LoadAsync() => Snackbar.TryAsync(async () => _overview = await Api.Send(new GetBookingOverview(BookingId)));
 
     /// <summary>As legacy: paid tours that aren't cancelled can be refunded or cancelled one at a time.</summary>
-    private bool CanChange(BookingItemView item) => CanRefund && !item.Cancelled && item.Status != BookingState.Unpaid;
+    private bool CanChange(BookingItemView item) => CanRefund && !item.Cancelled && item.Status is not (BookingState.Unpaid or BookingState.PartiallyPaid);
+
+    /// <summary>A tour that's still on (not cancelled or refunded) can be edited (date, pick up, guests…) and saved straight away.</summary>
+    private bool CanEdit(BookingItemView item) => CanEditTours && !item.Cancelled && !item.Refunded
+        && item.Status is not (BookingState.Cancelled or BookingState.Refunded or BookingState.PartialRefund);
+
+    private async Task EditAsync(BookingItemView item)
+    {
+        if (await BookingLineDialog.EditNowAsync(Api, Dialogs, BookingId, item.Id))
+        {
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    /// <summary>
+    /// A guest other than the lead (who's on every tour) on a tour that's still on, not a package's: they can move to
+    /// another date (a booking of their own). Once paid, only administrators change a tour's guests (as Edit).
+    /// </summary>
+    private bool CanMoveGuest(BookingItemView item, BookingGuestView guest) =>
+        CanEdit(item) && guest.Status is not (BookingState.Cancelled or BookingState.Refunded)
+        && !string.Equals(guest.GuestId, _overview?.GuestId, StringComparison.OrdinalIgnoreCase)
+        && (IsAdmin || item.Status is BookingState.Unpaid or BookingState.PartiallyPaid);
+
+    private async Task MoveGuestAsync(BookingItemView item, BookingGuestView guest)
+    {
+        var dialog = await Dialogs.ShowAsync<MoveGuestDialog>(null, new DialogParameters<MoveGuestDialog>
+        {
+            { d => d.BookingId, BookingId },
+            { d => d.ItemId, item.Id },
+            { d => d.GuestId, guest.GuestId },
+            { d => d.GuestName, guest.Name ?? "Guest" },
+            { d => d.IsAdmin, IsAdmin },
+        }, MoveGuestDialog.Options);
+        if (await dialog.Result is { Canceled: false })
+        {
+            await LoadAsync();
+            await OnChanged.InvokeAsync();
+        }
+    }
 
     private void ToggleGuests(BookingItemView item)
     {

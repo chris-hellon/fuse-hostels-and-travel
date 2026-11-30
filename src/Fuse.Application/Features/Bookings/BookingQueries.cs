@@ -20,7 +20,7 @@ internal sealed class SearchBookingsHandler(IAppDbContext db, SupplierScope scop
         if (tours is { Count: 0 })
             return PagedResult<BookingRow>.Empty(query.PageSize);
 
-        return await BookingFilters.Apply(db.Bookings.AsNoTracking(), query, tours)
+        return await BookingFilters.Apply(db.Bookings.AsNoTracking(), db.Users, query, tours)
             .Select(b => new BookingRow
             {
                 Id = b.Id,
@@ -55,7 +55,7 @@ internal sealed class SearchBookingsHandler(IAppDbContext db, SupplierScope scop
 internal static class BookingFilters
 {
     /// <summary>Tour bookings matching the table's search and Advanced Search filters.</summary>
-    public static IQueryable<Booking> Apply(IQueryable<Booking> bookings, SearchBookings query, IReadOnlyList<DefaultIdType>? tours)
+    public static IQueryable<Booking> Apply(IQueryable<Booking> bookings, IQueryable<ApplicationUser> users, SearchBookings query, IReadOnlyList<DefaultIdType>? tours)
     {
         // Property bookings are retired: the table only ever lists bookings with tours.
         bookings = bookings.Where(b => b.Items.Any(i => i.TourId != null));
@@ -82,14 +82,23 @@ internal static class BookingFilters
         if (!string.IsNullOrWhiteSpace(query.Keyword))
         {
             // As legacy: description or guest, a reference, a booking date or a total. A reference is
-            // matched exactly (legacy's partial match scanned every booking).
+            // matched exactly (legacy's partial match scanned every booking). Also (not in legacy) an email: the
+            // lead booker's anywhere in it, and anyone on the booking's by its start (a prefix seeks the Users
+            // email index; a contains would scan every user on each search). Placeholder emails never match.
             var keyword = query.Keyword.Trim();
             var isReference = int.TryParse(keyword, out var reference);
             var isDate = DateTime.TryParse(keyword, CultureInfo.GetCultureInfo("en-GB"), DateTimeStyles.None, out var date);
             var dayAfter = date.Date.AddDays(1);
             var isAmount = decimal.TryParse(keyword, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount);
+            var emailPrefix = keyword.ToUpperInvariant();
+            var placeholder = PlaceholderEmails.Suffix.ToUpperInvariant();
+            var byEmail = users.Where(u => u.NormalizedEmail != null && u.NormalizedEmail.StartsWith(emailPrefix) && !u.NormalizedEmail.EndsWith(placeholder))
+                .Select(u => u.Id);
             bookings = bookings.Where(b => b.Description.Contains(keyword)
                                            || (b.GuestName != null && b.GuestName.Contains(keyword))
+                                           || (b.GuestEmail != null && b.GuestEmail.Contains(keyword) && !b.GuestEmail.EndsWith(PlaceholderEmails.Suffix))
+                                           || (b.GuestId != null && byEmail.Contains(b.GuestId))
+                                           || b.Items.Any(i => i.Guests!.Any(g => g.DeletedOn == null && byEmail.Contains(g.GuestId.ToString())))
                                            || (isReference && b.InvoiceId == reference)
                                            || (isDate && b.BookingDate >= date.Date && b.BookingDate < dayAfter)
                                            || (isAmount && b.TotalAmount == amount));
@@ -105,16 +114,33 @@ internal sealed class ExportBookingsHandler(IAppDbContext db, ITenantContext ten
     public async ValueTask<FileDownload> Handle(ExportBookings query, CancellationToken cancellationToken)
     {
         var export = ExportWindow.Normalize(query, clock.Today).Export;
-        var rows = await BookingExports.QueryAsync(db, tenant, scope, new BookingExports.Filter
+        IReadOnlyList<BookingExportRow> rows = await BookingExports.QueryAsync(db, tenant, scope, new BookingExports.Filter
         {
             BookingStart = export.BookedFrom,
             BookingEnd = export.BookedTo?.AddDays(1).AddSeconds(-1),
             TourStart = export.DepartsFrom,
             TourEnd = export.DepartsTo?.AddDays(1).AddSeconds(-1),
             TourId = export.TourId,
-            Keyword = export.Keyword,
             HideRefunded = false,
         }, cancellationToken);
+
+        // The search and the source as the list applies them (the proc's own keyword search is per guest row and has no
+        // source): just the rows of the bookings the list shows.
+        if (!string.IsNullOrWhiteSpace(export.Keyword) || !string.IsNullOrWhiteSpace(export.Source))
+        {
+            var tours = await scope.TourIdsAsync(cancellationToken);
+            var listed = (await BookingFilters.Apply(db.Bookings.AsNoTracking(), db.Users, new SearchBookings
+            {
+                Keyword = export.Keyword,
+                TourId = export.TourId,
+                BookedFrom = export.BookedFrom,
+                BookedTo = export.BookedTo,
+                DepartsFrom = export.DepartsFrom,
+                DepartsTo = export.DepartsTo,
+                Source = export.Source,
+            }, tours).Select(b => b.InvoiceId).ToListAsync(cancellationToken)).ToHashSet();
+            rows = [.. rows.Where(r => listed.Contains(r.BookingInvoiceId))];
+        }
         return spreadsheets.Write($"Bookings {clock.Today:yyyy-MM-dd}.xlsx", rows, BookingExports.Columns);
     }
 }

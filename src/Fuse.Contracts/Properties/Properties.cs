@@ -96,7 +96,7 @@ public sealed record UpdateProperty(DefaultIdType Id, PropertyChanges Changes) :
 public sealed record DeleteProperty(DefaultIdType Id) : ICommand;
 
 /// <summary>Stores an image or video the wizard attaches on Save, and returns its URL (keeps Save small).</summary>
-[Post("properties/media"), Permission(FuseAction.Update, FuseResource.Properties)]
+[Post("properties/media"), Permission(FuseAction.Update, FuseResource.Properties, OrAction = FuseAction.Create)]
 public sealed record UploadPropertyMedia(FileUpload File, bool IsVideo) : ICommand<string>;
 
 public sealed class PropertyChangesValidator : AbstractValidator<PropertyChanges>

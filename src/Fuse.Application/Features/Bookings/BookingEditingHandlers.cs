@@ -106,7 +106,7 @@ internal sealed class ListTourDeparturesHandler(IAppDbContext db, IBusinessClock
     {
         var from = user.IsInRole(FuseRoles.Admin) ? clock.Today.AddMonths(-1) : clock.Now;
         return await db.TourDates.AsNoTracking()
-            .Where(d => d.TourId == query.TourId && d.StartDate >= from && d.AvailableSpaces > 0)
+            .Where(d => d.TourId == query.TourId && d.StartDate >= from && (query.IncludeFull || d.AvailableSpaces > 0))
             .OrderBy(d => d.StartDate).ThenBy(d => d.TourPrice.Price)
             .Select(d => new DepartureOption
             {
@@ -249,6 +249,9 @@ internal sealed class GetBookingEditorHandler(IAppDbContext db, SupplierScope sc
                     SavedStatus = BookingStatuses.Of(i.Cancelled, i.Refunded, i.PartialRefund, i.NoShow, i.CheckedIn, booking),
                     SavedAmount = i.Amount,
                     SavedTourDateId = i.TourDateId,
+                    SavedGuestCount = BookingStatuses.GuestCount(i),
+                    SavedStartDate = i.StartDate,
+                    SavedPickupLocation = i.PickupLocation,
                     SavedPackageKey = i.BookingPackageId,
                     SavedSpecialPrice = i.BookingPackageId != null || savedPackTours.Contains(i.TourId!.Value),
                 }),
@@ -307,6 +310,8 @@ internal sealed class SaveBookingHandler(
     IOptions<BookingOptions> options,
     IBusinessClock clock,
     SupplierNotices suppliers,
+    GuestNotices guests,
+    PaidBookingNotifications notifications,
     Microsoft.Extensions.Caching.Memory.IMemoryCache cache) : ICommandHandler<SaveBooking, DefaultIdType>
 {
     public async ValueTask<DefaultIdType> Handle(SaveBooking command, CancellationToken cancellationToken)
@@ -314,6 +319,9 @@ internal sealed class SaveBookingHandler(
         var input = command.Booking;
         var abilities = BookingPolicy.For(user, options.Value);
         var creating = input.Id is null;
+        if (command.AllowOverCapacity && !abilities.IsAdmin)
+            throw new ForbiddenException("Only an administrator can book more guests than a departure has spaces for.");
+        var over = command.AllowOverCapacity;
         var userId = user.UserId ?? DefaultIdType.Empty;
 
         var guest = await db.Users.AsNoTracking().Where(u => u.Id == input.GuestId)
@@ -471,17 +479,24 @@ internal sealed class SaveBookingHandler(
                 if (moved)
                 {
                     await capacity.ReleaseAsync(item.TourDateId, before, cancellationToken);
-                    await capacity.TakeAsync(date.Id, after, cancellationToken);
+                    await capacity.TakeAsync(date.Id, after, cancellationToken, over);
                 }
                 else if (after > before)
                 {
-                    await capacity.TakeAsync(date.Id, after - before, cancellationToken);
+                    await capacity.TakeAsync(date.Id, after - before, cancellationToken, over);
                 }
                 else if (after < before)
                 {
                     await capacity.ReleaseAsync(date.Id, before - after, cancellationToken);
                 }
 
+                // A tour moved to another departure starts afresh there: not checked in, not a no show.
+                if (moved)
+                {
+                    item.SetAttendance(false, false, false);
+                    foreach (var g in item.Guests ?? [])
+                        g.SetAttendance(false, false, g.Cancelled == true);
+                }
                 SyncGuests(item, line.GuestIds);
                 item.Update(date.StartDate, date.EndDate, null, null, null, date.TourId, date.Id, null, null, null,
                     line.PickupLocation, line.WaiverSigned, tour.TourCategoryId, bookedBy, null, null, null, null, null);
@@ -492,7 +507,7 @@ internal sealed class SaveBookingHandler(
                 if (locked)
                     throw new BusinessRuleException("This booking is paid: tours can't be added to it.");
                 line.IsNew = true;
-                await capacity.TakeAsync(date.Id, line.GuestCount, cancellationToken);
+                await capacity.TakeAsync(date.Id, line.GuestCount, cancellationToken, over);
                 item = new BookingItem(date.StartDate, date.EndDate, 0, null, null, date.TourId, date.Id, null, null,
                     line.PickupLocation, line.WaiverSigned, tour.TourCategoryId, bookedBy)
                 {
@@ -521,6 +536,10 @@ internal sealed class SaveBookingHandler(
         }
 
         BookingPricing.Apply(input.Lines, pack, input.PackIncentiveTierId, input.Packages, packageOptions);
+        // A paid booking kept at what was paid: its tours keep what they cost (a moved tour isn't re-priced), so they
+        // still add up to the total. (Legacy re-priced them and kept the old total, so reports' tour amounts drifted.)
+        if (!creating && booking.IsPaid && command.PaidChange == PaidTotalChange.KeepAmountPaid)
+            BookingPricing.KeepSaved(input.Lines);
         // Cancelled tours too, as legacy: they keep their share of a pack, so the items still add up to the total.
         foreach (var (line, item) in itemsByLine)
             item.Update(null, null, line.Amount, null, null, null, null, null, null, null,
@@ -530,13 +549,28 @@ internal sealed class SaveBookingHandler(
         // A paid booking whose total changed ------------------------------------------------------
         var keepAmount = false;
         decimal? outstanding = null;
-        if (!creating && booking.IsPaid && total != booking.TotalAmount)
+        bool? paidNow = null; // only set when the change makes it unpaid
+        var refunded = 0m;
+        if (!creating && !booking.IsPaid && booking.AmountOutstanding > 0 && total != booking.TotalAmount)
+        {
+            // Partly paid: what's owed follows the new total (legacy left the old balance, so it went wrong).
+            var paidSoFar = BookingStatuses.Paid(booking);
+            if (total < paidSoFar)
+                throw new BusinessRuleException(
+                    $"{paidSoFar:$#,##0.00} has been paid on this booking, more than its new {total:$#,##0.00} total. Refund the difference first, or keep the total at least what's been paid.");
+            if (total == paidSoFar)
+                booking.FlagBookingAsPaid(); // the new total is what's been paid: it's paid off
+            else
+                outstanding = total - paidSoFar;
+        }
+        else if (!creating && booking.IsPaid && total != booking.TotalAmount)
         {
             var difference = total - booking.TotalAmount;
             switch (command.PaidChange)
             {
                 case PaidTotalChange.ChargeDifference when difference > 0:
                     outstanding = (booking.AmountOutstanding ?? 0) + difference;
+                    paidNow = false;
                     break;
                 case PaidTotalChange.KeepAmountPaid:
                     keepAmount = true;
@@ -545,7 +579,10 @@ internal sealed class SaveBookingHandler(
                     if (command.RefundAmount > -difference)
                         throw new BusinessRuleException($"The refund can't be more than the {-difference:$#,##0.00} the total went down by.");
                     if (command.RefundAmount > 0)
+                    {
                         await refunds.RefundBookingAsync(booking, command.RefundAmount, partial: true, cancellationToken);
+                        refunded = command.RefundAmount;
+                    }
                     else
                         keepAmount = true;
                     break;
@@ -555,7 +592,7 @@ internal sealed class SaveBookingHandler(
             }
         }
 
-        booking.Update(input.Description, total, "USD", itemsByLine.Count, outstanding is not null ? false : null, null, guest.Id, null, null,
+        booking.Update(input.Description, total, "USD", itemsByLine.Count, paidNow, null, guest.Id, null, null,
             guest.Name, guest.Email, input.AdditionalNotes, input.BookingSource, null, null, bookedBy, keepAmount, outstanding);
         booking.SetGuestEmail(guest.Email); // as legacy, always the lead guest's: a guest without one doesn't inherit the last one's
         booking.PackIncentiveId = pack?.Id;
@@ -565,6 +602,10 @@ internal sealed class SaveBookingHandler(
         booking.Touch();
         await db.SaveChangesAsync(cancellationToken);
         await suppliers.ConfirmIfNewlyPaidAsync(booking, wasPaid, cancellationToken);
+        // Paid here (cash): the partner app hears, as from Flag as Paid and Add payment (legacy only told it from Flag as Paid).
+        if (!wasPaid && booking.IsPaid && booking.Cancelled != true)
+            await notifications.EnqueueAsync(booking, cancellationToken);
+        await guests.RefundedAsync(booking, null, refunded, cancellationToken);
         // Reception's lists of hostel guests with no tours (In House report, dashboard) catch up now, not when their cache expires.
         cache.Remove(Dashboard.GuestsWithoutTours.CacheKey);
         return booking.Id;

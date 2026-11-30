@@ -55,6 +55,21 @@ public sealed class FakeCloudbeds : ICloudbedsClient
         : Lists.TryGetValue(propertyId, out var byStatus) && byStatus.TryGetValue(status, out var guests) ? Task.FromResult(guests)
         : Task.FromResult<IReadOnlyList<CloudbedsGuest>>([]);
 
+    /// <summary>property id → what's free (any night); "cb-down" is unreachable; none for the rest.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<string, CloudbedsAvailability> Availability { get; } = new();
+
+    public Task<CloudbedsAvailability> ListAvailableRoomTypesAsync(string propertyId, string apiKey, DateOnly checkIn, DateOnly checkOut,
+        CancellationToken cancellationToken) =>
+        propertyId == "cb-down" ? throw new HttpRequestException("Cloudbeds is down")
+        : Task.FromResult(Availability.TryGetValue(propertyId, out var free) ? free : new CloudbedsAvailability(null, null, []));
+
+    /// <summary>property id → its room types; "cb-down" is unreachable; none for the rest.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<CloudbedsRoomTypeDetails>> RoomTypes { get; } = new();
+
+    public Task<IReadOnlyList<CloudbedsRoomTypeDetails>> ListRoomTypesAsync(string propertyId, string apiKey, CancellationToken cancellationToken) =>
+        propertyId == "cb-down" ? throw new HttpRequestException("Cloudbeds is down")
+        : Task.FromResult(RoomTypes.TryGetValue(propertyId, out var types) ? types : (IReadOnlyList<CloudbedsRoomTypeDetails>)[]);
+
     public Task<CloudbedsGuest?> GetGuestAsync(string propertyId, string apiKey, string guestId, CancellationToken cancellationToken) =>
         Task.FromResult(propertyId == "cb-property" && guestId == "cb-guest-1"
             ? new CloudbedsGuest

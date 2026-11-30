@@ -14,9 +14,9 @@ using Fuse.Shared.Multitenancy;
 namespace Fuse.Web.Jobs;
 
 /// <summary>
-/// The scheduled jobs, on Hangfire (see /admin/jobs). Each can be switched on or off with Jobs:{name}. Legacy runs its
-/// own manifest job on the live database, so this one is off until legacy's is: otherwise hostels get two manifests.
-/// (Its Cloudbeds import can run alongside this one: both match guests already here before adding any.)
+/// The scheduled jobs, on Hangfire (see /admin/jobs). Each can be switched on or off with Jobs:{name}, and all are on
+/// by default: this app replaces legacy in place, so legacy's own manifest job and Cloudbeds import stop with it. (Switch
+/// TourManifests off if legacy is ever run against the same database, or suppliers get two manifests.)
 /// </summary>
 public sealed class RecurringJobs(IServiceScopeFactory scopes, IBackgroundJobs jobs, ILogger<RecurringJobs> logger)
 {

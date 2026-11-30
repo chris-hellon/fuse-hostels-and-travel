@@ -143,7 +143,7 @@ public sealed class BookingDraft(BookingEditor editor, BookingCatalog catalog, B
     /// </summary>
     public bool CanRefundOrCancel(BookingLine line) =>
         Abilities.CanRefund && !Editor.Cancelled && !line.IsNew && !line.Cancelled
-        && line.SavedStatus is { } status && status != BookingState.Unpaid;
+        && line.SavedStatus is { } status && status is not (BookingState.Unpaid or BookingState.PartiallyPaid);
 
     /// <summary>
     /// After a tour was refunded or cancelled on the server: takes what that changed from the booking as it's now

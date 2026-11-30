@@ -1,0 +1,6 @@
+- hostels-list.png | /admin/management/properties | the Properties list with several hostels, the ⋮ menu open on one hostel's row showing Edit and Delete | crop: page
+- hostels-wizard-details.png | /admin/management/properties | Edit chosen on a hostel, the property wizard open on the Details step with the fields and the Cloudbeds box filled | crop: dialog
+- hostels-room-dialog.png | /admin/management/properties | edit a hostel, go to the Rooms step, click Add room; the Add room dialog showing with a name typed and the description sections | crop: dialog
+- hostels-directions-dialog.png | /admin/management/properties | edit a hostel, go to the Directions step, click Add directions; the dialog with "From the airport" as the title and some text | crop: dialog
+- hostels-wizard-media.png | /admin/management/properties | edit a hostel that has a banner and slideshow images, wizard on the Media step | crop: dialog
+- hostels-cloudbeds-box.png | /admin/management/properties | edit a hostel linked to Cloudbeds, Details step, zoom on the read-only Cloudbeds box (Property id, Widget key, masked API key) | crop: dialog

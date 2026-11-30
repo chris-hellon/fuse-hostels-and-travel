@@ -22,7 +22,8 @@ public static class PageRules
     public static bool HasThirdHeading(string title) => title == "Home";
 }
 
-[Post("pages/search"), Permission(FuseAction.Search, FuseResource.Pages)]
+// View, not Search: the Pages list loads with it, as legacy (whose page needed View Pages only).
+[Post("pages/search"), Permission(FuseAction.View, FuseResource.Pages)]
 public sealed record SearchPages : PagedQuery, IQuery<PagedResult<PageSummary>>;
 
 [Get("pages/all"), Permission(FuseAction.View, FuseResource.Pages)]
@@ -81,7 +82,10 @@ public sealed record PageModalInput
 public sealed record GetPageModal(DefaultIdType Id) : IQuery<PageModalInput>;
 
 [Put("page-modals"), Permission(FuseAction.Update, FuseResource.Pages)]
-public sealed record SavePageModal(DefaultIdType? Id, PageModalInput Details) : ICommand<DefaultIdType>;
+public sealed record SavePageModal(DefaultIdType? Id, PageModalInput Details) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 [Delete("page-modals/{Id}"), Permission(FuseAction.Delete, FuseResource.Pages)]
 public sealed record DeletePageModal(DefaultIdType Id) : ICommand;
@@ -128,7 +132,10 @@ public sealed record SearchPageRedirects : PagedQuery, IQuery<PagedResult<PageRe
 
 /// <summary>Creates (no <see cref="Id"/>) or updates a redirect from one page slug to another.</summary>
 [Put("page-redirects"), Permission(FuseAction.Update, FuseResource.Seo)]
-public sealed record SavePageRedirect(DefaultIdType? Id, string Url, string RedirectUrl) : ICommand<DefaultIdType>;
+public sealed record SavePageRedirect(DefaultIdType? Id, string Url, string RedirectUrl) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 [Delete("page-redirects/{Id}"), Permission(FuseAction.Delete, FuseResource.Seo)]
 public sealed record DeletePageRedirect(DefaultIdType Id) : ICommand;

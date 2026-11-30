@@ -1,0 +1,5 @@
+- staff-create-dialog.png | /admin/staff | Create clicked, the Create Staff dialog showing (empty or with a made-up name), with the note about the Basic role | crop: dialog
+- staff-profile.png | /admin/staff | ⋮ → Manage User on a staff member; the profile page with the Active switch, photo, details and New password fields | crop: page
+- staff-reset-link-menu.png | /admin/staff | the Staff list with the ⋮ menu open on a row, showing Manage User, Manage Roles and Send Password Reset Link (don't click it) | crop: menu
+- staff-roles.png | /admin/staff | ⋮ → Manage Roles on a staff member; the Staff Roles page with the roles table and Save roles | crop: page
+- staff-role-permissions.png | /admin/permissions | ⋮ → Manage Permissions on the Basic role; the permissions page with several area boxes | crop: page

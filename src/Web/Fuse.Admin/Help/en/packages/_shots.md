@@ -1,0 +1,9 @@
+- packages-list.png | /admin/management/tours/packages | the Packages list with a few packages showing their Category, Price, Tours and Published columns, and the Create button | crop: page
+- packages-tours-step.png | /admin/management/tours/packages | Edit on a package with three tours, wizard on the Tours step showing each tour's price, Qty, Line total and the total at the bottom | crop: dialog
+- packages-price-tiers.png | /admin/management/tours/packages | on the Tours step of an open package, Price tiers clicked; the dialog shows two tiers named Adult and Child and the Add tier button | crop: dialog
+- packages-editing-tier.png | /admin/management/tours/packages | Tours step of a package with Adult and Child tiers, Editing tier set to Child so the Child prices and total show | crop: dialog
+- packages-commission.png | /admin/management/tours/packages | Edit on a package, Details step with Package commission (per guest) set to 2 and the minimum pax switch visible | crop: dialog
+- packages-min-pax.png | /admin/management/tours/packages | Tours step of a package that has a package commission, so the Min pax and Counted columns show, one tour with a minimum and Per departure chosen | crop: dialog
+- packages-pack-incentives-list.png | /admin/management/tours/pack-incentives | the Pack Incentives list with at least two packs, showing Min products, Commission, Eligible tours and Active | crop: page
+- packages-pack-details.png | /admin/management/tours/pack-incentives | Create clicked, the Create Pack Incentive wizard on its Details step with a name, Minimum products 3 and a commission typed | crop: dialog
+- packages-pack-tours.png | /admin/management/tours/pack-incentives | Edit on a pack, Tours and prices step showing the eligible tours as chips and two sale price tiers | crop: dialog

@@ -215,23 +215,31 @@ internal sealed class ExportEnquiriesHandler(IAppDbContext db, ISpreadsheetWrite
             case EnquiryKind.General:
             {
                 var rows = await EnquiryQueries.General(db, query.Keyword, query.Replied, query.Status).OrderByDescending(e => e.CreatedOn).Take(Max)
-                    .Select(e => new { e.Name, e.Email, e.ContactNumber, e.Message, e.CreatedOn, e.ResponseSent }).ToListAsync(cancellationToken);
+                    .Select(e => new
+                    {
+                        e.Name, e.Email, e.ContactNumber, e.Message, e.CreatedOn, e.ResponseSent,
+                        Stage = db.EnquiryStates.Where(s => s.EnquiryType == EnquiryType.General && s.EnquiryId == e.Id).Select(s => (EnquiryStage?)s.Stage).FirstOrDefault(),
+                    })
+                    .ToListAsync(cancellationToken);
                 return spreadsheets.Write($"General enquiries {stamp}.xlsx", rows,
                 [
                     new("Submitted", r => BusinessClock.FromUtc(r.CreatedOn), When), new("Name", r => r.Name), new("Email", r => r.Email),
                     new("Contact Number", r => r.ContactNumber), new("Message", r => r.Message), new("Replied", r => r.ResponseSent ? "Yes" : "No"),
+                    new("Status", r => Status(r.Stage, r.ResponseSent)),
                 ]);
             }
             case EnquiryKind.Tour:
             {
                 var rows = await EnquiryQueries.Tours(db, query.Keyword, query.Replied, query.Status).OrderByDescending(e => e.CreatedOn).Take(Max)
-                    .Select(e => new { Tour = db.Tours.IgnoreQueryFilters().Where(t => t.Id == e.TourId).Select(t => t.Name).FirstOrDefault(), e.Name, e.Email, e.ContactNumber, e.RequestedDate, e.NumberOfPeople, e.AdditionalInformation, e.CreatedOn, e.ResponseSent })
+                    .Select(e => new { Tour = db.Tours.IgnoreQueryFilters().Where(t => t.Id == e.TourId).Select(t => t.Name).FirstOrDefault(), e.Name, e.Email, e.ContactNumber, e.RequestedDate, e.NumberOfPeople, e.AdditionalInformation, e.CreatedOn, e.ResponseSent,
+                        Stage = db.EnquiryStates.Where(s => s.EnquiryType == EnquiryType.Tour && s.EnquiryId == e.Id).Select(s => (EnquiryStage?)s.Stage).FirstOrDefault() })
                     .ToListAsync(cancellationToken);
                 return spreadsheets.Write($"Tour enquiries {stamp}.xlsx", rows,
                 [
                     new("Submitted", r => BusinessClock.FromUtc(r.CreatedOn), When), new("Tour", r => r.Tour), new("Requested Date", r => r.RequestedDate, "dd/mm/yyyy"),
                     new("People", r => r.NumberOfPeople), new("Name", r => r.Name), new("Email", r => r.Email), new("Contact Number", r => r.ContactNumber),
                     new("Special Requests", r => r.AdditionalInformation), new("Replied", r => r.ResponseSent ? "Yes" : "No"),
+                    new("Status", r => Status(r.Stage, r.ResponseSent)),
                 ]);
             }
             default:
@@ -243,6 +251,7 @@ internal sealed class ExportEnquiriesHandler(IAppDbContext db, ISpreadsheetWrite
                         Job = db.JobVacancies.IgnoreQueryFilters().Where(v => v.Id == e.JobVacancyId).Select(v => v.JobTitle + " (" + v.Location + ")").FirstOrDefault(),
                         e.FirstName, e.LastName, e.Email, e.HowCanWeCollaborate, e.EstimatedDates, e.DestinationsVisited,
                         e.Instagram, e.TikTok, e.YouTube, e.Portfolio, e.Equipment, e.CreatedOn,
+                        Stage = db.EnquiryStates.Where(s => s.EnquiryType == EnquiryType.JobApplication && s.EnquiryId == e.Id).Select(s => (EnquiryStage?)s.Stage).FirstOrDefault(),
                     })
                     .ToListAsync(cancellationToken);
                 return spreadsheets.Write($"Job applications {stamp}.xlsx", rows,
@@ -251,8 +260,13 @@ internal sealed class ExportEnquiriesHandler(IAppDbContext db, ISpreadsheetWrite
                     new("Last Name", r => r.LastName), new("Email", r => r.Email), new("How can we collaborate?", r => r.HowCanWeCollaborate),
                     new("Estimated dates", r => r.EstimatedDates), new("Destinations visited", r => r.DestinationsVisited), new("Instagram", r => r.Instagram),
                     new("TikTok", r => r.TikTok), new("YouTube", r => r.YouTube), new("Portfolio", r => r.Portfolio), new("Equipment", r => r.Equipment),
+                    new("Status", r => Status(r.Stage, false)),
                 ]);
             }
         }
     }
+
+    /// <summary>As the lists show it: its own status once set, else legacy's ResponseSent flag (Replied) or New.</summary>
+    private static string Status(EnquiryStage? stage, bool responseSent) =>
+        ((EnquiryStatus)(int)(stage ?? (responseSent ? EnquiryStage.Replied : EnquiryStage.New))).Label();
 }

@@ -26,13 +26,16 @@ public sealed record GetGalleryEditor(DefaultIdType Id) : IQuery<GalleryEditor>;
 
 /// <summary>Creates (no <see cref="Id"/>) or updates a gallery with its images in order (new ones are URLs from <see cref="UploadGalleryImage"/>).</summary>
 [Put("galleries"), Permission(FuseAction.Update, FuseResource.Gallery)]
-public sealed record SaveGallery(DefaultIdType? Id, GalleryInput Details, IReadOnlyList<GalleryRef> Images) : ICommand<DefaultIdType>;
+public sealed record SaveGallery(DefaultIdType? Id, GalleryInput Details, IReadOnlyList<GalleryRef> Images) : ICommand<DefaultIdType>, ICreateOrUpdate
+{
+    bool ICreateOrUpdate.Creates => Id is null;
+}
 
 [Delete("galleries/{Id}"), Permission(FuseAction.Delete, FuseResource.Gallery)]
 public sealed record DeleteGallery(DefaultIdType Id) : ICommand;
 
 /// <summary>Stores a picture the wizard attaches on Save, and returns its URL.</summary>
-[Post("galleries/images"), Permission(FuseAction.Update, FuseResource.Gallery)]
+[Post("galleries/images"), Permission(FuseAction.Update, FuseResource.Gallery, OrAction = FuseAction.Create)]
 public sealed record UploadGalleryImage(FileUpload File) : ICommand<string>;
 
 public sealed class SaveGalleryValidator : AbstractValidator<SaveGallery>

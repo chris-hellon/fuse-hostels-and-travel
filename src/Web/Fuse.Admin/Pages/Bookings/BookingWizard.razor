@@ -246,7 +246,8 @@
             {
                 try
                 {
-                    id = await Api.Send(new SaveBooking(editor, change, refund));
+                    // Administrators may have chosen a full departure (the pickers warn them); nobody else can.
+                    id = await Api.Send(new SaveBooking(editor, change, refund, _draft!.Abilities.IsAdmin));
                 }
                 catch (ConflictException stale)
                 {

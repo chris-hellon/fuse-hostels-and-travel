@@ -156,14 +156,41 @@ public sealed record ListSiteTours : IQuery<IReadOnlyList<SiteCard>>;
 [Get("site/events"), Public]
 public sealed record ListSiteEvents(bool FeaturedOnly = false) : IQuery<IReadOnlyList<SiteEvent>>;
 
-/// <summary>A hostel's room, as its page shows it.</summary>
+/// <summary>
+/// A card in a hostel's Accommodation: one of the admin's rooms (<see cref="Description"/>, no <see cref="Types"/>), or
+/// Cloudbeds' room types sharing a short name ("Dorms": each in <see cref="Types"/>; a room type on its own: just it).
+/// </summary>
 public sealed record SiteRoom
 {
     public string Name { get; init; } = "";
-    /// <summary>Rich text (HTML).</summary>
+    /// <summary>Rich text (HTML): the admin's rooms.</summary>
     public string? Description { get; init; }
     public string? ImagePath { get; init; }
+    /// <summary>From Cloudbeds: the room types on this card, in Cloudbeds' order.</summary>
+    public IReadOnlyList<SiteRoomType> Types { get; init; } = [];
 }
+
+/// <summary>A Cloudbeds room type: its description as an opening line and its points ("3 bunks = 6 beds"), its photos.</summary>
+public sealed record SiteRoomType
+{
+    /// <summary>Cloudbeds' room type id (matches <see cref="SiteStayRoom.RoomTypeId"/>).</summary>
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    /// <summary>Its short name in Cloudbeds ("DEL"): the card it's on, and the booking page's room filter.</summary>
+    public string? Code { get; init; }
+    public string? Intro { get; init; }
+    public IReadOnlyList<string> Points { get; init; } = [];
+    public IReadOnlyList<string> Images { get; init; } = [];
+    public bool Private { get; init; }
+    public int Sleeps { get; init; }
+}
+
+/// <summary>
+/// A hostel's Accommodation from Cloudbeds: its room types, grouped by their short names. Empty when the hostel has no
+/// Cloudbeds account or Cloudbeds doesn't answer (the page shows the admin's rooms, <see cref="SiteHostel.Rooms"/>).
+/// </summary>
+[Get("site/hostels/{HostelId}/rooms"), Public]
+public sealed record ListSiteRooms(DefaultIdType HostelId) : IQuery<IReadOnlyList<SiteRoom>>;
 
 /// <summary>A tab of a hostel's "Getting to" directions: blocks of rich text side by side (text, then a map).</summary>
 public sealed record SiteDirection
@@ -204,10 +231,43 @@ public sealed record GetSiteHostel(string Slug) : IQuery<SiteHostel>;
 
 /// <summary>
 /// Where to book a stay: the hostel's Cloudbeds booking page, with the dates (and the signed-in guest's details)
-/// filled in (legacy /hostel-booking redirected there).
+/// filled in (legacy /hostel-booking redirected there). <paramref name="RoomType"/>, a room type's short name in
+/// Cloudbeds ("DEL"), puts that room first.
 /// </summary>
 [Get("site/hostels/{Slug}/booking-link"), Public]
-public sealed record GetHostelBookingLink(string Slug, DateOnly? CheckIn = null, DateOnly? CheckOut = null) : IQuery<string>;
+public sealed record GetHostelBookingLink(string Slug, DateOnly? CheckIn = null, DateOnly? CheckOut = null, string? RoomType = null) : IQuery<string>;
+
+/// <summary>
+/// A bookable hostel's beds for one night, from Cloudbeds (one adult): its cheapest dorm bed and private room, as text in
+/// the hostel's currency ("$9"). No prices when Cloudbeds didn't answer; <see cref="Full"/> when nothing's free.
+/// </summary>
+public sealed record SiteStay
+{
+    public SiteLink Hostel { get; init; } = new();
+    public string? DormFrom { get; init; }
+    public string? PrivateFrom { get; init; }
+    /// <summary>The cheaper of the two (the home page's "from"), and its amount to compare hostels by.</summary>
+    public string? From { get; init; }
+    public decimal? FromAmount { get; init; }
+    /// <summary>Dorm beds left that night, when there are only a few.</summary>
+    public int? BedsLeft { get; init; }
+    public bool Full { get; init; }
+    /// <summary>Each room type free that night, at its cheapest rate (a type missing is full). Empty when Cloudbeds didn't answer.</summary>
+    public IReadOnlyList<SiteStayRoom> Rooms { get; init; } = [];
+}
+
+/// <summary>A room type free for the stay: its cheapest rate a night ("$8.50") and for the whole stay, and the rooms (a dorm: beds) left.</summary>
+public sealed record SiteStayRoom(string RoomTypeId, string From, decimal Amount, int Left, string? Total = null);
+
+/// <summary>
+/// Each bookable hostel's beds from <paramref name="Night"/> to <paramref name="CheckOut"/> (the next morning without):
+/// the prices a night. None for a night gone, or a stay of more than <see cref="MaxNights"/> nights.
+/// </summary>
+[Get("site/stays"), Public]
+public sealed record ListSiteStays(DateOnly Night, DateOnly? CheckOut = null) : IQuery<IReadOnlyList<SiteStay>>
+{
+    public const int MaxNights = 30;
+}
 
 /// <summary>A bookable hostel's Cloudbeds booking engine: its 6-character code (as in hotels.cloudbeds.com/reservation/{code}).</summary>
 public sealed record HostelBookingEngine(string Name, string Slug, string PropertyCode, string? ImagePath = null);

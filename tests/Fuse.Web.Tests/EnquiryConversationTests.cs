@@ -52,6 +52,9 @@ public sealed class EnquiryConversationTests(TestApp app)
         reply.HtmlBody.ShouldContain("Do you have lockers?"); // quoted
         reply.References.ShouldContain(notification.MessageId!);
         reply.ReplyTo.ShouldBe("team@tests.invalid");
+        // A person wrote it, so it isn't sent as auto-generated (the website's own notification is).
+        reply.WrittenByStaff.ShouldBeTrue();
+        notification.WrittenByStaff.ShouldBeFalse();
         var conversation = await admin.Send(new GetEnquiryConversation(EnquiryKind.General, id), Ct);
         var sent = conversation.Messages.ShouldHaveSingleItem();
         (sent.Kind, sent.To, sent.HtmlBody).ShouldBe((EnquiryMessageKind.Sent, email, "<p>Yes, <strong>free</strong> lockers!</p>"));
@@ -112,14 +115,24 @@ public sealed class EnquiryConversationTests(TestApp app)
         (await admin.Send(new SearchGeneralEnquiries { Keyword = email, Status = EnquiryStatus.Closed }, Ct)).Items.ShouldHaveSingleItem();
         (await admin.Send(new SearchGeneralEnquiries { Keyword = email, Status = EnquiryStatus.New }, Ct)).Items.ShouldBeEmpty();
 
-        // They write again: reopened, waiting on us.
+        // They write again: the email joins the conversation, but a closed enquiry stays closed.
         var ours = app.Emails.Sent.Single(m => m.To.Contains(email));
         var thread = $"t-{Guid.NewGuid():N}";
         app.Mailbox.Threads[thread] =
         [
             Email(thread, "team@tests.invalid", "<p>Yes!</p>", DateTime.UtcNow) with { MessageId = ours.MessageId },
-            Email(thread, email, "<p>One more thing</p>", DateTime.UtcNow.AddMinutes(1)),
+            Email(thread, email, "<p>Thanks!</p>", DateTime.UtcNow.AddMinutes(1)),
         ];
+        (await admin.Send(new CheckEnquiryInbox(EnquiryKind.General, id), Ct)).ShouldBe(1);
+        (await StatusAsync(admin, id)).ShouldBe(EnquiryStatus.Closed);
+        var conversation = await admin.Send(new GetEnquiryConversation(EnquiryKind.General, id), Ct);
+        conversation.Status.ShouldBe(EnquiryStatus.Closed);
+        conversation.Messages[^1].ShouldSatisfyAllConditions(m => m.Kind.ShouldBe(EnquiryMessageKind.Received), m => m.HtmlBody.ShouldContain("Thanks!"));
+        (await RepliedAsync(id)).ShouldBeTrue();
+
+        // Reopened by hand, the next email from them puts it back to waiting on us.
+        await admin.Send(new SetEnquiryStatus(EnquiryKind.General, id, EnquiryStatus.Replied), Ct);
+        app.Mailbox.Threads[thread].Add(Email(thread, email, "<p>One more thing</p>", DateTime.UtcNow.AddMinutes(2)));
         await admin.Send(new CheckEnquiryInbox(EnquiryKind.General, id), Ct);
         (await StatusAsync(admin, id)).ShouldBe(EnquiryStatus.WaitingOnUs);
         (await admin.Send(new GetEnquiryConversation(EnquiryKind.General, id), Ct)).Status.ShouldBe(EnquiryStatus.WaitingOnUs);

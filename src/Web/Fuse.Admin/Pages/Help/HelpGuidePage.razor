@@ -1,0 +1,68 @@
+@page "/admin/help/{Area}/{Slug}"
+@using Fuse.Admin.Help
+
+@* A guide: the area's other guides down the side; the guide itself with what it takes (permission, time), whether it's
+   new in this release, then its steps, screenshots and tips. Only the guides the person's role can use are listed. *@
+
+<PageTitle>@(_guide?.Title ?? "Help")</PageTitle>
+
+@if (_user is { } user)
+{
+    <HelpTop NewCount="@(HelpLibrary.Releases.FirstOrDefault()?.Changes.Count(c => HelpLibrary.CanSee(user, c)) ?? 0)" />
+
+    @if (_guide is { } guide && HelpLibrary.CanSee(user, guide) && HelpLibrary.Area(guide.Area) is { } area)
+    {
+        <div class="help-layout">
+            <nav class="help-toc" aria-label="@area.Title">
+                <b>@area.Title</b>
+                @foreach (var other in HelpLibrary.InArea(user, area.Key))
+                {
+                    <a class="@(other.Slug == guide.Slug ? "is-on" : null)" href="@other.Url">@other.Title</a>
+                }
+            </nav>
+            <article class="help-article">
+                <div class="help-crumb"><a href="/admin/help">Help</a> › <a href="@HelpLibrary.InArea(user, area.Key)[0].Url">@area.Title</a> › @guide.Title</div>
+                <h2>@guide.Title</h2>
+                <div class="help-chips">
+                    @if (guide.Permission is { } needed)
+                    {
+                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" />Needs: @Resource(needed.Resource) – @needed.Action</span>
+                    }
+                    @if (guide.Minutes is { } minutes)
+                    {
+                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Outlined.Timer" Size="Size.Small" />@minutes minute@(minutes == 1 ? "" : "s")</span>
+                    }
+                    @if (guide.Release is not null && guide.Release == HelpLibrary.CurrentRelease)
+                    {
+                        <span class="help-chip help-chip--new">New in this release</span>
+                    }
+                </div>
+                <div class="help-body">@((MarkupString)guide.Html)</div>
+            </article>
+        </div>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-4">That guide isn't here, or isn't for your role. <a href="/admin/help">See all guides</a>.</MudAlert>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [Parameter] public string Area { get; set; } = "";
+    [Parameter] public string Slug { get; set; } = "";
+
+    private System.Security.Claims.ClaimsPrincipal? _user;
+    private HelpGuide? _guide;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _user ??= AuthState is null ? null : (await AuthState).User;
+        _guide = HelpLibrary.Guide(Area, Slug);
+    }
+
+    /// <summary>"TourBookings" → "Tour bookings".</summary>
+    private static string Resource(string resource) =>
+        System.Text.RegularExpressions.Regex.Replace(resource, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant() is var words && words.Length > 0
+            ? char.ToUpperInvariant(words[0]) + words[1..] : resource;
+}

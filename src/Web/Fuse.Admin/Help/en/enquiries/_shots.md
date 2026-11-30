@@ -1,0 +1,6 @@
+- enquiries-list.png | /admin/enquiries/general-enquiries | the General Enquiries list with several rows showing different Status labels (New, Waiting on us, Replied, Closed) | crop: page
+- enquiries-reply.png | /admin/enquiries/general-enquiries | an enquiry opened with View; conversation with at least one email; Subject filled in and a short reply typed in the editor, Send reply visible (do not send) | crop: dialog
+- enquiries-conversation.png | /admin/enquiries/tours-enquiries | an enquiry with 5 or more emails opened with View; Show earlier emails clicked so older emails show as folded one-line previews above the newest 3; Check for replies button visible | crop: dialog
+- enquiries-status-menu.png | /admin/enquiries/general-enquiries | an enquiry opened with View, the status label at the top right clicked so the menu shows New, Waiting on us, Replied, Closed (do not pick one) | crop: dialog
+- enquiries-status-filter.png | /admin/enquiries/general-enquiries | Advanced Search panel expanded and the Status select opened, showing All, New, Waiting on us, Replied, Closed | crop: page
+- enquiries-export.png | /admin/enquiries/tours-enquiries | the Tour Enquiries list with the Export button visible above the table (do not click) | crop: page

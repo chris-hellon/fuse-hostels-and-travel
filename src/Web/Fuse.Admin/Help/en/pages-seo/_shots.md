@@ -1,0 +1,4 @@
+- pages-seo-page-dialog.png | /admin/management/page-management/pages | ⋮ menu → Edit on the "Home" page; the dialog showing Page title, Heading, Sub heading, Third heading and the meta fields | crop: dialog
+- pages-seo-modal-dialog.png | /admin/management/page-management/page-modals | Create clicked; the Create Page Modal dialog on the Details section with a title, dates and two pages chosen | crop: dialog
+- pages-seo-redirect-dialog.png | /admin/management/page-management/page-redirects | Create clicked; the Create Redirect dialog with From and To typed in | crop: dialog
+- pages-seo-global.png | /admin/management/page-management/global-seo | the Global SEO page with the Breadcrumbs and Search boxes filled | crop: page

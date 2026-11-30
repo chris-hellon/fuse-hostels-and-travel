@@ -1,22 +1,18 @@
 @* Legacy BookingItemDialog: change one tour on the booking (tour, price, departure, pick up, waiver) and
-   its additional guests. Changes go back into the booking's draft; nothing is saved until the booking is.
+   its additional guests. In the booking wizard, changes go back into the booking's draft (nothing is saved until the
+   booking is). From the booking's details (SaveNow), a Confirm step shows what changes, the new total and, for a paid
+   booking, how to handle the difference, and who to email; Save saves it straight away (EditBookingItem).
    As legacy, once paid or refunded only administrators change the tour and guests, and a refunded booking's
    departure and pick up are fixed. A package's tour only moves to another departure of the same tour (at the
    package's set price of it, if any): its price, tour and guests are the package's. *@
 
-<ModalWizard TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="Done" Loading="_loading">
+<ModalWizard TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@(SaveNow ? "Save" : "Done")" Loading="_loading"
+             CanSave="@(!SaveNow || _changes.Count > 0)">
     <TitleContent>
-        @if (InPackage)
-        {
-            <MudIcon Icon="@Icons.Material.Filled.EditCalendar" Class="mr-3 mb-n1" />@("Change Departure")
-        }
-        else
-        {
-            <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-3 mb-n1" />@("Edit Tour")
-        }
+        <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-3 mb-n1" />@("Edit Tour")
     </TitleContent>
     <ChildContent>
-        <WizardStep TModel="BookingDraft" Title="Tour Details" OnLeaveAsync="_ => Task.FromResult(LeaveDetails())">
+        <WizardStep TModel="BookingDraft" Title="Tour Details" OnLeaveAsync="_ => Task.FromResult(LeaveDetails() && Preview())">
             <MudGrid Spacing="3">
                 <MudItem xs="12" md="6">
                     <MudSelect T="DefaultIdType?" Label="Category" Value="_categoryId" ValueChanged="SetCategory" Clearable="true" Variant="Variant.Outlined"
@@ -39,17 +35,22 @@
                 <MudItem xs="12">
                     <DeparturePicker @key="_tourId" TourName="@(Tour?.Name ?? "")" Departures="_departures" Loading="_departuresLoading" @bind-DepartureId="_departureId"
                                      PriceLocked="@(InPackage || PackPrice is not null)" PriceNote="@PriceNote"
-                                     Disabled="@(!Draft.CanChangeDeparture)" />
+                                     Disabled="@(!Draft.CanChangeDeparture)" GuestCount="@(_guests.Count + 1)" IsAdmin="Draft.Abilities.IsAdmin"
+                                     HeldDepartureId="@(Held ? Line.SavedTourDateId : null)" HeldSpaces="@(Line.SavedGuestCount)"
+                                     TheirPriceId="@(Held ? _departures.FirstOrDefault(d => d.Id == Line.SavedTourDateId)?.PriceId : null)"
+                                     Difference="@(Held && Line.SavedAmount is { } was ? new Func<DepartureOption, decimal>(d => (d.Price - was) * (_guests.Count + 1)) : null)"
+                                     StayFrom="Draft.PrimaryGuestStay?.CheckIn" StayTo="Draft.PrimaryGuestStay?.CheckOut"
+                                     NearDay="@(Line.IsNew ? null : DateOnly.FromDateTime(Line.StartDate))" />
                 </MudItem>
                 @if (Tour is { } chosen)
                 {
-                    <MudItem xs="12" md="6">
+                    <MudItem xs="12">
                         <PickupPicker Pickups="chosen.Pickups" @bind-Value="_pickup" Hint="Select a Pickup Location" Required="@(chosen.Pickups.Count > 0)"
                                       Disabled="@(!Draft.CanChangeDeparture)" />
                     </MudItem>
                     @if (chosen.WaiverRequired)
                     {
-                        <MudItem xs="12" md="6" Class="d-flex align-center">
+                        <MudItem xs="12" Class="d-flex align-center pt-0">
                             <MudCheckBox T="bool" @bind-Value="_waiverSigned" Color="Color.Secondary" Label="Has a Waiver been signed?" />
                         </MudItem>
                     }
@@ -57,7 +58,7 @@
             </MudGrid>
         </WizardStep>
 
-        <WizardStep TModel="BookingDraft" Title="Additional Guests">
+        <WizardStep TModel="BookingDraft" Title="Additional Guests" OnLeaveAsync="_ => Task.FromResult(Preview())">
             <GuestListPicker GuestIds="_guests" NameOf="Draft.NameOf" Remember="Draft.Remember" LeadGuestId="@Draft.Editor.GuestId" OnChanged="StateHasChanged"
                              Disabled="@(!CanChangeTourAndGuests)">
                 <Toolbar>
@@ -69,6 +70,61 @@
                 </Toolbar>
             </GuestListPicker>
         </WizardStep>
+
+        @if (SaveNow)
+        {
+            <WizardStep TModel="BookingDraft" Title="Confirm">
+                @if (_changes.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">Nothing has changed. Go back to change the tour, its date, pick up or guests.</MudAlert>
+                }
+                else
+                {
+                    <div class="tour-edit__box">
+                        @foreach (var change in _changes)
+                        {
+                            <div class="tour-edit__line"><span>@change</span></div>
+                        }
+                    </div>
+                    <div class="tour-edit__box">
+                        <div class="tour-edit__line"><span>New total</span><b>@Draft.Editor.Total.ToString("$#,##0.00")</b></div>
+                        <div class="tour-edit__line tour-edit__line--muted">
+                            <span>Was @Draft.Editor.SavedTotal.ToString("$#,##0.00")@(Draft.Editor.IsPaid ? ", paid" : PaidSoFar > 0 ? $" · {PaidSoFar:$#,##0.00} paid" : ", unpaid")</span>
+                        </div>
+                        @if (Draft.Editor.IsPaid && Difference != 0)
+                        {
+                            <div class="tour-edit__line"><b>Difference</b><b>@(Difference > 0 ? "+" : "−") @Math.Abs(Difference).ToString("$#,##0.00")</b></div>
+                            <MudRadioGroup T="PaidTotalChange" @bind-Value="_paidChange" Class="tour-edit__choice">
+                                @if (Difference > 0)
+                                {
+                                    <MudRadio T="PaidTotalChange" Value="PaidTotalChange.ChargeDifference" Color="Color.Secondary" Dense="true">Charge the @Difference.ToString("$#,##0.00")</MudRadio>
+                                }
+                                else
+                                {
+                                    <MudRadio T="PaidTotalChange" Value="PaidTotalChange.Refund" Color="Color.Secondary" Dense="true">Refund the @((-Difference).ToString("$#,##0.00"))</MudRadio>
+                                }
+                                <MudRadio T="PaidTotalChange" Value="PaidTotalChange.KeepAmountPaid" Color="Color.Secondary" Dense="true">Keep what was paid</MudRadio>
+                            </MudRadioGroup>
+                        }
+                        else if (!Draft.Editor.IsPaid && PaidSoFar > 0 && Difference != 0)
+                        {
+                            <div class="tour-edit__line"><b>Now owed</b><b>@((Draft.Editor.Total - PaidSoFar).ToString("$#,##0.00"))</b></div>
+                        }
+                    </div>
+                    <div class="tour-edit__emails">
+                        @if (Moved)
+                        {
+                            <MudCheckBox T="bool" @bind-Value="_emailGuest" Color="Color.Secondary" Dense="true" Label="Email the guest about the new date" />
+                        }
+                        <MudCheckBox T="bool" @bind-Value="_emailSuppliers" Color="Color.Secondary" Dense="true" Label="Email the tour's suppliers about the change" />
+                    </div>
+                }
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_error</MudAlert>
+                }
+            </WizardStep>
+        }
     </ChildContent>
 </ModalWizard>
 
@@ -77,6 +133,45 @@
 
     [Parameter, EditorRequired] public BookingDraft Draft { get; set; } = null!;
     [Parameter, EditorRequired] public BookingLine Line { get; set; } = null!;
+    /// <summary>From the booking's details: confirm, then save this tour straight away (not into a wizard's draft).</summary>
+    [Parameter] public bool SaveNow { get; set; }
+
+    /// <summary>
+    /// Edit, from the booking's details: the booking as saved, this tour's Edit Tour with a Confirm step, saved straight
+    /// away. True when it was saved.
+    /// </summary>
+    public static async Task<bool> EditNowAsync(IApi api, IDialogService dialogs, DefaultIdType bookingId, DefaultIdType itemId)
+    {
+        var editor = api.Send(new GetBookingEditor(bookingId)).AsTask();
+        var catalog = api.Send(new GetBookingCatalog()).AsTask();
+        var abilities = api.Send(new GetBookingAbilities()).AsTask();
+        await Task.WhenAll(editor, catalog, abilities);
+        var draft = new BookingDraft(editor.Result, catalog.Result, abilities.Result);
+        draft.Reprice();
+        if (draft.Editor.Lines.FirstOrDefault(l => l.Key == itemId) is not { } line)
+            return false;
+        var dialog = await dialogs.ShowAsync<BookingLineDialog>(null, new DialogParameters<BookingLineDialog>
+        {
+            { d => d.Draft, draft },
+            { d => d.Line, line },
+            { d => d.SaveNow, true },
+        }, Options);
+        return await dialog.Result is { Canceled: false };
+    }
+
+    private List<string> _changes = [];
+    private PaidTotalChange _paidChange = PaidTotalChange.None;
+    private bool _emailGuest = true, _emailSuppliers = true;
+    private string? _error;
+    private (DefaultIdType TourId, string TourName, DefaultIdType DateId, DateTime Start, string PriceTitle, string? Pickup, bool Waiver, int Guests) _was;
+
+    private decimal Difference => Draft.Editor.Total - Draft.Editor.SavedTotal;
+
+    /// <summary>Paid so far (all of it on a paid booking, part on a part-paid one).</summary>
+    private decimal PaidSoFar => Draft.Editor.SavedTotal - (Draft.Editor.AmountOutstanding is > 0 ? Draft.Editor.AmountOutstanding.Value : Draft.Editor.IsPaid ? 0 : Draft.Editor.SavedTotal);
+
+    /// <summary>It's on another date or time (or tour) now: the guest can hear of it. Another price at the same time isn't a move.</summary>
+    private bool Moved => Line.StartDate != _was.Start || Line.TourId != _was.TourId;
 
     private bool _loading = true, _departuresLoading;
     private DefaultIdType? _categoryId;
@@ -117,6 +212,9 @@
         }
     }
 
+    /// <summary>The saved tour, still on the same tour: its departure holds its places, and prices compare with what it costs.</summary>
+    private bool Held => !Line.IsNew && _tourId == Line.TourId && Line.SavedTourDateId is not null;
+
     protected override async Task OnInitializedAsync()
     {
         _tourId = Line.TourId;
@@ -125,6 +223,8 @@
         _pickup = Line.PickupLocation;
         _waiverSigned = Line.WaiverSigned;
         _guests = [.. Line.GuestIds];
+        _wasGuests = new(Line.GuestIds, StringComparer.OrdinalIgnoreCase);
+        _was = (Line.TourId, Line.TourName, Line.TourDateId, Line.StartDate, Line.PriceTitle, Line.PickupLocation, Line.WaiverSigned, Line.GuestIds.Count + 1);
         await LoadDeparturesAsync();
         _loading = false;
     }
@@ -133,7 +233,7 @@
     {
         _departuresLoading = true;
         IReadOnlyList<DepartureOption> departures = [];
-        await Snackbar.TryAsync(async () => departures = await Api.Send(new ListTourDepartures(_tourId)));
+        await Snackbar.TryAsync(async () => departures = await Api.Send(new ListTourDepartures(_tourId, IncludeFull: true)));
         if (InPackage && PackagePriceId is { } priceId)
             departures = [.. departures.Where(d => d.PriceId == priceId)];
         // The booked departure stays choosable even when it's now full or past.
@@ -159,7 +259,8 @@
             return;
         _tourId = tourId;
         _departureId = null;
-        _pickup = null;
+        // The pick up stays when the new tour picks up there too.
+        _pickup = Tour?.Pickups.FirstOrDefault(p => p.Equals(_pickup, StringComparison.OrdinalIgnoreCase));
         _waiverSigned = false;
         await LoadDeparturesAsync();
     }
@@ -187,10 +288,37 @@
         }, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true });
     }
 
-    private Task<bool> SaveAsync(BookingDraft draft)
+    /// <summary>Saving straight away: the Confirm step's view of the tour as it will be (the draft is this dialog's own).</summary>
+    private bool Preview()
+    {
+        if (!SaveNow || !Apply())
+            return true;
+        _changes = [];
+        if (Line.TourId != _was.TourId)
+            _changes.Add($"Tour: {_was.TourName} → {Line.TourName}");
+        if (Line.StartDate != _was.Start)
+            _changes.Add($"Date: {_was.Start:ddd d MMM, HH:mm} → {Line.StartDate:ddd d MMM, HH:mm}");
+        if (Line.TourId == _was.TourId && Line.PriceTitle != _was.PriceTitle)
+            _changes.Add($"Price: {_was.PriceTitle} → {Line.PriceTitle}");
+        if ((Line.PickupLocation ?? "") != (_was.Pickup ?? ""))
+            _changes.Add($"Pick up: {(string.IsNullOrEmpty(_was.Pickup) ? "none" : _was.Pickup)} → {(string.IsNullOrEmpty(Line.PickupLocation) ? "none" : Line.PickupLocation)}");
+        if (!_wasGuests.SetEquals(Line.GuestIds))
+            _changes.Add(Line.GuestCount != _was.Guests ? $"Guests: {_was.Guests} → {Line.GuestCount}" : $"Guests: changed ({Line.GuestCount} on the tour)");
+        if (Line.WaiverSigned != _was.Waiver)
+            _changes.Add(Line.WaiverSigned ? "Waiver: signed" : "Waiver: not signed");
+        _paidChange = !Draft.Editor.IsPaid || Difference == 0 ? PaidTotalChange.None : Difference > 0 ? PaidTotalChange.ChargeDifference : PaidTotalChange.Refund;
+        _error = null;
+        StateHasChanged(); // the wizard's Save button (CanSave) is this dialog's to redraw
+        return true;
+    }
+
+    private HashSet<string> _wasGuests = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The choices into the tour's line, repriced as the server will.</summary>
+    private bool Apply()
     {
         if (!LeaveDetails() || Tour is not { } tour || _departures.FirstOrDefault(d => d.Id == _departureId) is not { } departure)
-            return Task.FromResult(false);
+            return false;
 
         Line.TourId = tour.Id;
         Line.TourName = tour.Name;
@@ -201,8 +329,29 @@
         Line.DeparturePrice = departure.Price;
         Line.PickupLocation = _pickup;
         Line.WaiverSigned = tour.WaiverRequired && _waiverSigned;
-        Line.GuestIds = _guests;
-        draft.Reprice();
-        return Task.FromResult(true);
+        Line.GuestIds = [.. _guests];
+        Draft.Reprice();
+        return true;
+    }
+
+    private async Task<bool> SaveAsync(BookingDraft draft)
+    {
+        if (!SaveNow)
+            return Apply();
+        if (!Apply() || _changes.Count == 0)
+            return false;
+        _error = null;
+        try
+        {
+            await Api.Send(new EditBookingItem(Line.Key, Line, Draft.ExpectedVersion, _paidChange,
+                _paidChange == PaidTotalChange.Refund ? -Difference : 0, _emailGuest && Moved, _emailSuppliers, Draft.Abilities.IsAdmin));
+            Snackbar.Add($"Booking {Draft.Editor.Reference}: {Line.TourName} updated.", Severity.Success);
+            return true;
+        }
+        catch (AppException failure)
+        {
+            _error = failure.Message;
+            return false;
+        }
     }
 }

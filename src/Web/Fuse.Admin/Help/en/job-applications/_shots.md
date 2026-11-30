@@ -1,0 +1,3 @@
+- job-applications-vacancy-details.png | /admin/management/job-vacancies | Create clicked; Create Job Vacancy dialog on its Details section with Job title, Location and Call to action fields visible (empty or sample text, do not save) | crop: dialog
+- job-applications-vacancy-delete.png | /admin/management/job-vacancies | ⋮ menu › Delete chosen on a vacancy that has applications; the "Delete this job vacancy?" question showing with "Applications already received stay under Enquiries." (do not confirm) | crop: dialog
+- job-applications-application.png | /admin/enquiries/job-vacancies | an application opened with View; applicant's answers on the left, conversation and reply box on the right, status label at the top right | crop: dialog

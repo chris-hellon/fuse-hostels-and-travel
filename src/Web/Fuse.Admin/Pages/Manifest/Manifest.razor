@@ -2,6 +2,7 @@
 @attribute [RequirePermission(FuseAction.View, FuseResource.TourBookings)]
 @inject FileSaver Files
 @using Fuse.Admin.Components.Bookings
+@using Fuse.Contracts.Bookings
 @using Fuse.Contracts.Dashboard
 @using Fuse.Contracts.Manifest
 @using Fuse.Contracts.Tours
@@ -32,6 +33,10 @@
         {
             <MudMenuItem OnClick="() => SetAsync(context, GuestAttendance.NoShow)">No show</MudMenuItem>
         }
+        @if (_canMove && (_isAdmin || !context.IsPaid) && context.Status is not (BookingState.Cancelled or BookingState.Refunded))
+        {
+            <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(() => MoveAsync(context), DispatchExceptionAsync)">Move to another date</MudMenuItem>
+        }
         @if (context.Status != BookingState.Cancelled)
         {
             <MudMenuItem Class="row-menu__danger" OnClick="() => MenuActions.AfterMenuCloses(() => CancelAsync(context), DispatchExceptionAsync)">Cancel</MudMenuItem>
@@ -58,7 +63,29 @@
     private TimeOnly? _time;
     private string? _keyword;
 
-    protected override Task OnInitializedAsync() => Snackbar.TryAsync(async () => _tours = await Api.Send(new ListManifestTours()));
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+
+    /// <summary>May change bookings: a guest can move to another date (the lead guest moves their whole tour).</summary>
+    private bool _canMove;
+    /// <summary>On a paid booking only an administrator can move a guest, so others don't see the option there.</summary>
+    private bool _isAdmin;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _canMove = (await AuthState).User.HasPermission(FuseAction.Update, FuseResource.Bookings);
+        await Snackbar.TryAsync(async () =>
+        {
+            _tours = await Api.Send(new ListManifestTours());
+            if (_canMove)
+                _isAdmin = (await Api.Send(new GetBookingAbilities())).IsAdmin;
+        });
+    }
+
+    private async Task MoveAsync(ManifestRow row)
+    {
+        if (await Fuse.Admin.Pages.Bookings.Dialogs.GuestMoves.MoveAsync(Api, Dialogs, Snackbar, row.Reference, row.TourId, row.StartDate, row.TourDateId, row.GuestId, row.GuestName))
+            await _table!.ReloadAsync();
+    }
 
     private async Task<PagedResult<ManifestRow>> LoadAsync(GridRequest request, CancellationToken cancellationToken)
     {
