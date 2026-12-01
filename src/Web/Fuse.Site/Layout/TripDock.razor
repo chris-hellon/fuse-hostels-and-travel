@@ -91,7 +91,7 @@ else if (Basket.Count > 0)
                 </span>
                 <span class="trip-dock__what"><small>Your trip · @Summary</small><b>@Money.Usd(Basket.Total)</b></span>
                 <button type="button" class="btn btn-primary trip-dock__view" aria-expanded="@(_open ? "true" : "false")" @onclick="() => SetOpenAsync(!_open)">
-                    View <i class="@($"fas {(_open ? "fa-chevron-down" : "fa-chevron-up")} ms-1")" aria-hidden="true"></i>
+                    Review <i class="@($"fas {(_open ? "fa-chevron-down" : "fa-chevron-up")} ms-1")" aria-hidden="true"></i>
                 </button>
             </div>
             @if (BedFor is { } nudgeBed)

@@ -6,19 +6,15 @@
 @inject IApi Api
 
 <div class="stay-booking">
-    <div class="stay-booking__dates">
-        <span class="tilted">Your stay</span>
-        <span class="stay-tile"><small>Check in</small><b>@CheckIn.ToString("ddd d MMM")</b></span>
-        <i class="fas fa-arrow-right" aria-hidden="true"></i>
-        <span class="stay-tile"><small>Check out</small><b>@CheckOut.ToString("ddd d MMM")</b></span>
-        <span class="stay-booking__nights">@Nights NIGHT@(Nights == 1 ? "" : "S")</span>
-        <button type="button" class="stay-booking__change" @onclick="ChangeDates"><i class="far fa-calendar me-2" aria-hidden="true"></i>CHANGE DATES</button>
-    </div>
-
-
     <div class="stay-booking__grid">
         <div>
-            <div class="trip-group"><i class="fas fa-bed is-stay" aria-hidden="true"></i>Pick your room</div>
+            <div class="trip-group"><i class="fas fa-bed is-stay" aria-hidden="true"></i>Pick your room<small class="d-none d-lg-inline">For @StayDates</small></div>
+            @* Phones: the stay's dates in one button (a wide screen has them at the top of Your trip). *@
+            <button type="button" class="stay-datebtn d-lg-none" @onclick="ChangeDates">
+                <i class="far fa-calendar" aria-hidden="true"></i>
+                <span><small>Your stay · @Nights night@(Nights == 1 ? "" : "s")</small><b>@StayDates</b></span>
+                <em>Change</em>
+            </button>
             <StayRoomPicker HostelId="Hostel.Id" HostelName="@Hostel.Name" HostelSlug="@Hostel.Slug" CheckIn="CheckIn" CheckOut="CheckOut" Details="Details" />
 
             <div id="stay-tours" class="trip-group stay-booking__heading">
@@ -27,7 +23,7 @@
             </div>
             <StayTours Tours="_tours" Loading="_toursLoading" Guests="@Math.Max(1, Basket.Stay?.Guests ?? 1)" Pickup="@Hostel.Name" />
         </div>
-        <StaySummary ToursDuring="_tours.Count" />
+        <StaySummary ToursDuring="_tours.Count" CheckIn="CheckIn" CheckOut="CheckOut" HostelName="@Hostel.Name" ChangeDates="ChangeDates" />
     </div>
 </div>
 
@@ -56,6 +52,8 @@
     private DateOnly CheckIn { get; set; }
     private DateOnly CheckOut { get; set; }
     private int Nights => CheckOut.DayNumber - CheckIn.DayNumber;
+    /// <summary>"Tue 22 – Thu 24 Dec".</summary>
+    private string StayDates => $"{CheckIn.ToString(CheckIn.Month == CheckOut.Month ? "ddd d" : "ddd d MMM")} – {CheckOut:ddd d MMM}";
     private IReadOnlyList<SiteStayTour> _tours = [];
     private bool _toursLoading = true;
     private int _request;

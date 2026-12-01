@@ -434,3 +434,59 @@ button.stay-summary__remove {
     .stay-booking__change { grid-column: 1 / -1; width: 100%; justify-content: center; margin-left: 0; }
   }
 }
+
+// ---- The stay's dates at the top of Your trip (wide screens), and the phone's date button -------------------------------
+
+.stay-summary__stay { padding: 6px 18px 10px; border-bottom: 1px solid $bk-line; }
+.stay-summary__tiles { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; > i { color: $bk-mute; } }
+
+.stay-summary__tile {
+  position: relative;
+  padding: 8px 10px;
+  border: 2px solid $bk-ink;
+  background: #fff;
+  color: $bk-ink;
+  line-height: 1;
+  text-align: left;
+
+  small { display: block; color: $bk-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .55rem; letter-spacing: .14em; text-transform: uppercase; }
+  b { display: block; margin-top: 4px; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.3rem; text-transform: uppercase; }
+  i { position: absolute; top: 8px; right: 8px; color: $bk-purple; font-size: .7rem; }
+  &:hover { background: $bk-pink; }
+}
+
+.stay-summary__nights {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  color: $bk-mute;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .6rem;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+
+  button { min-height: 32px; padding: 0; border: 0; background: none; color: $bk-purple; letter-spacing: inherit; text-transform: inherit; }
+}
+
+.stay-summary__empty { margin: 14px 18px 4px !important; padding: 16px !important; border: 2px dashed #b5aec2; i { display: block; margin-bottom: 6px; color: $bk-mustard; font-size: 1.2rem; } }
+span.stay-summary__go.disabled { opacity: .45; pointer-events: none; }
+
+.stay-datebtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border: 2px solid $bk-ink;
+  background: #fff;
+  box-shadow: 4px 4px 0 0 $bk-mustard;
+  color: $bk-ink;
+  text-align: left;
+
+  > i { display: grid; flex: 0 0 auto; place-items: center; width: 36px; height: 36px; border: 2px solid $bk-ink; background: $bk-mustard; }
+  small { display: block; color: $bk-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .58rem; letter-spacing: .13em; text-transform: uppercase; }
+  b { display: block; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.3rem; line-height: 1.05; text-transform: uppercase; }
+  em { margin-left: auto; color: $bk-purple; font-family: var(--mdb-font-din-2014-demi); font-size: .62rem; font-style: normal; letter-spacing: .13em; text-transform: uppercase; }
+}

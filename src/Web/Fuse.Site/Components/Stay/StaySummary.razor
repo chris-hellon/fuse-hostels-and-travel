@@ -8,16 +8,36 @@
         <h5><span class="tilted">Your trip</span></h5>
         <button type="button" class="stay-summary__close" aria-label="Close" @onclick="() => _open = false"><i class="fa fa-xmark" aria-hidden="true"></i></button>
     </div>
+    @* The stay's dates come first (tap either to change them): what the rooms are priced for, before one's picked. *@
+    @if (CheckIn is { } checkIn && CheckOut is { } checkOut)
+    {
+        <div class="stay-summary__stay">
+            <div class="stay-summary__tiles">
+                <button type="button" class="stay-summary__tile" @onclick="() => ChangeDates.InvokeAsync()"><small>Check in</small><b>@checkIn.ToString("ddd d MMM")</b><i class="far fa-calendar" aria-hidden="true"></i></button>
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                <button type="button" class="stay-summary__tile" @onclick="() => ChangeDates.InvokeAsync()"><small>Check out</small><b>@checkOut.ToString("ddd d MMM")</b><i class="far fa-calendar" aria-hidden="true"></i></button>
+            </div>
+            <div class="stay-summary__nights">
+                <span>@(checkOut.DayNumber - checkIn.DayNumber) night@(checkOut.DayNumber - checkIn.DayNumber == 1 ? "" : "s")@(HostelName is null ? "" : $" · {HostelName}")</span>
+                <button type="button" @onclick="() => ChangeDates.InvokeAsync()">Change dates</button>
+            </div>
+        </div>
+    }
     @if (Basket.Count == 0)
     {
-        <p class="stay-summary__empty">Add a room or a tour to start your booking.</p>
+        <p class="stay-summary__empty"><i class="fas fa-bed" aria-hidden="true"></i>Pick a bed to start your booking.</p>
+        <span class="btn btn-primary stay-summary__go disabled" aria-disabled="true">Review &amp; checkout</span>
     }
     else
     {
         @if (Basket.Stay is { } stay)
         {
-            <div class="stay-summary__kind">Stay · @stay.HostelName</div>
-            <div class="stay-summary__dates">@stay.CheckIn.ToString("ddd d MMM") → @stay.CheckOut.ToString("ddd d MMM") · @stay.Nights night@(stay.Nights == 1 ? "" : "s")</div>
+            <div class="stay-summary__kind">Your stay@(stay.HostelName == HostelName ? "" : $" · {stay.HostelName}")</div>
+            @if ((stay.CheckIn, stay.CheckOut) != (CheckIn, CheckOut) || stay.HostelName != HostelName)
+            {
+                @* A stay at other dates (or another hostel) than the page's. *@
+                <div class="stay-summary__dates">@stay.CheckIn.ToString("ddd d MMM") → @stay.CheckOut.ToString("ddd d MMM") · @stay.Nights night@(stay.Nights == 1 ? "" : "s")</div>
+            }
             @foreach (var room in stay.Rooms)
             {
                 <div class="stay-summary__line">
@@ -50,7 +70,7 @@
         {
             <p class="stay-summary__save">You save @Money.Usd(Saving) booking direct</p>
         }
-        <a class="btn btn-primary stay-summary__go" href="/checkout">Checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
+        <a class="btn btn-primary stay-summary__go" href="/checkout">Review &amp; checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
         @if (Basket.Stay is not null && Basket.Items.Count == 0 && ToursDuring > 0)
         {
             <button type="button" class="trip-dock__nudge stay-summary__nudge" @onclick="ToToursAsync">
@@ -79,6 +99,12 @@
 @code {
     [CascadingParameter] private Basket Basket { get; set; } = null!;
     [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    /// <summary>The page's stay dates (the rooms are priced for them); Change dates asks the page.</summary>
+    [Parameter] public DateOnly? CheckIn { get; set; }
+    [Parameter] public DateOnly? CheckOut { get; set; }
+    [Parameter] public string? HostelName { get; set; }
+    [Parameter] public EventCallback ChangeDates { get; set; }
 
     /// <summary>How many tours leave during the stay (the page's list below): the nudge to them.</summary>
     [Parameter] public int ToursDuring { get; set; }
