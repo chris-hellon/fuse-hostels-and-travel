@@ -148,7 +148,7 @@ public sealed class SiteCheckoutTests(TestApp app)
 
     [Theory]
     [InlineData("/basket", "Basket")]
-    [InlineData("/checkout", "Check Out")]
+    [InlineData("/checkout", "Checkout")]
     public async Task The_basket_and_checkout_pages_load(string path, string heading)
     {
         var response = await app.Anonymous().GetAsync(path, Ct);

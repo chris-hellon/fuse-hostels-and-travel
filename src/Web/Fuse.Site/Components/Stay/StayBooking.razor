@@ -7,25 +7,39 @@
 
 <div class="stay-booking">
     <div class="stay-booking__dates">
-        <b>@CheckIn.ToString("ddd d MMM")</b> <span aria-hidden="true">→</span> <b>@CheckOut.ToString("ddd d MMM")</b>
+        <span class="tilted">Your stay</span>
+        <span class="stay-tile"><small>Check in</small><b>@CheckIn.ToString("ddd d MMM")</b></span>
+        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        <span class="stay-tile"><small>Check out</small><b>@CheckOut.ToString("ddd d MMM")</b></span>
         <span class="stay-booking__nights">@Nights NIGHT@(Nights == 1 ? "" : "S")</span>
-        <button type="button" class="stay-booking__change" @onclick="ChangeDates">CHANGE DATES</button>
+        <button type="button" class="stay-booking__change" @onclick="ChangeDates"><i class="far fa-calendar me-2" aria-hidden="true"></i>CHANGE DATES</button>
     </div>
 
 
     <div class="stay-booking__grid">
         <div>
+            <div class="trip-group"><i class="fas fa-bed is-stay" aria-hidden="true"></i>Pick your room</div>
             <StayRoomPicker HostelId="Hostel.Id" HostelName="@Hostel.Name" HostelSlug="@Hostel.Slug" CheckIn="CheckIn" CheckOut="CheckOut" Details="Details" />
 
-            <div class="stay-booking__heading mt-5">
-                <h4 class="tilted display-6 mb-0">TOURS DURING YOUR STAY</h4>
-                <span>Departures between @CheckIn.ToString(CheckIn.Month == CheckOut.AddDays(-1).Month ? "%d" : "d MMM") and @CheckOut.AddDays(-1).ToString("d MMM")</span>
+            <div id="stay-tours" class="trip-group stay-booking__heading">
+                <i class="fas fa-person-hiking is-tour" aria-hidden="true"></i>Tours during your stay
+                <small>Departures @CheckIn.ToString(CheckIn.Month == CheckOut.AddDays(-1).Month ? "%d" : "d MMM") – @CheckOut.AddDays(-1).ToString("d MMM")</small>
             </div>
             <StayTours Tours="_tours" Loading="_toursLoading" Guests="@Math.Max(1, Basket.Stay?.Guests ?? 1)" Pickup="@Hostel.Name" />
         </div>
-        <StaySummary />
+        <StaySummary ToursDuring="_tours.Count" />
     </div>
 </div>
+
+@* On a phone, the room just added and the tours during the stay (they're far below the rooms). *@
+<AddedSheet Open="_addedRoom is not null" Closed="() => _addedRoom = null" Title="@(_addedRoom ?? "")"
+            Detail="@($"{CheckIn:ddd d} → {CheckOut:ddd d MMM} · {Nights} night{(Nights == 1 ? "" : "s")}")" Kicker="Make a trip of it">
+    @if (_tours.Count > 0)
+    {
+        <p class="trip-sheet__why">Leaving from the hostel while you're here:</p>
+        <StayTours Tours="_tours" Loading="false" Guests="@Math.Max(1, Basket.Stay?.Guests ?? 1)" Pickup="@Hostel.Name" />
+    }
+</AddedSheet>
 
 
 @code {
@@ -56,6 +70,7 @@
             : (Today, Today.AddDays(1));
         _datesGiven = StartIn is not null;
         Basket.Changed += Refresh;
+        NoticeAddedRoom(); // what's already in the stay, when the basket's already read (arriving from another page)
     }
 
     /// <summary>Came with dates (?checkin=…); else the basket's stay here sets them once it's read from the browser.</summary>
@@ -106,8 +121,25 @@
             return;
         }
         _adopted |= Basket.Loaded;
+        NoticeAddedRoom();
         StateHasChanged();
     });
+
+    /// <summary>Beds or rooms of each kind in the stay here, last seen; a kind with more is one just added.</summary>
+    private Dictionary<(string, string), int>? _rooms;
+    private string? _addedRoom;
+
+    private void NoticeAddedRoom()
+    {
+        if (!Basket.Loaded)
+            return;
+        IReadOnlyList<BasketStayRoom> rooms = Basket.Stay is { } stay && stay.HostelId == Hostel.Id ? stay.Rooms : [];
+        var added = _rooms is null ? null : rooms.FirstOrDefault(r => r.Quantity > _rooms.GetValueOrDefault((r.RoomTypeId, r.RateId)));
+        _rooms = rooms.ToDictionary(r => (r.RoomTypeId, r.RateId), r => r.Quantity);
+        // Only while there are tours to offer and none of them is in the basket yet.
+        if (added is not null && _tours.Count > 0 && !_tours.Any(t => Basket.Items.Any(i => i.TourId == t.TourId)))
+            _addedRoom = added.RoomTypeName;
+    }
 
     public void Dispose() => Basket.Changed -= Refresh;
 }

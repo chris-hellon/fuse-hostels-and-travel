@@ -18,6 +18,11 @@
             @Body
         </main>
         <SiteFooter />
+        @if (Chrome is not null)
+        {
+            <TripDock Chrome="Chrome" />
+            <TabBar Chrome="Chrome" />
+        }
 
         @* Each modal creates its form when it opens, so a form never shows a previous visit's entries or errors. *@
         <FuseModal @bind-Open="_signInOpen" Title="@(_forgotPassword ? "FORGOT PASSWORD" : "SIGN IN")">

@@ -65,5 +65,6 @@
     private string DayClass(DateOnly day, DayState state) =>
         "departure-calendar__day"
         + (state == DayState.Open ? " is-open" : state == DayState.SoldOut ? " is-sold-out" : "")
-        + (day == Selected ? " is-selected" : "");
+        + (day == Selected ? " is-selected" : "")
+        + (state == DayState.Open && _byDay[day].Sum(d => d.AvailableSpaces) <= 5 ? " is-few" : ""); // a dot: few places left
 }

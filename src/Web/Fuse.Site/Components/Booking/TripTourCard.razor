@@ -1,0 +1,47 @@
+@* A tour in the basket as a card (as the server priced it): its photo with the day, the tour, when, guests and pick-up,
+   the price, any problem, then Change (back to the tour with this departure) and Remove. *@
+
+<article class="trip-tour">
+    <span class="trip-tour__photo" style="@(Line.ImagePath is null ? null : $"background-image:{CdnImages.Background(Line.ImagePath, 400)}")">
+        @if (Line.Start != default)
+        {
+            <span class="trip-tour__day"><small>@Line.Start.ToString("ddd").ToUpperInvariant()</small><b>@Line.Start.Day</b></span>
+        }
+    </span>
+    <div class="trip-tour__body">
+        <div class="trip-tour__top">
+            <b class="trip-tour__name">@(Line.TourName.Length > 0 ? Line.TourName : "Tour")</b>
+            @if (Line.UnitPrice > 0)
+            {
+                <span class="trip-price"><b>@Money.Usd(Line.Total)</b>@if (Line.Guests > 1) {<small>@Line.Guests × @Money.Usd(Line.UnitPrice)</small>}</span>
+            }
+        </div>
+        <ul class="trip-tour__facts">
+            @if (Line.Start != default)
+            {
+                <li><i class="far fa-clock" aria-hidden="true"></i>@Line.Start.ToString("dddd d MMMM · h:mm tt") · @Line.Guests guest@(Line.Guests == 1 ? "" : "s")</li>
+            }
+            @if (Line.Pickup is { } pickup)
+            {
+                <li><i class="fas fa-location-dot" aria-hidden="true"></i>Pick-up: @pickup</li>
+            }
+        </ul>
+        @if (Line.Problem is { } problem)
+        {
+            <span class="basket-line__problem"><i class="fas fa-circle-exclamation me-1" aria-hidden="true"></i>@problem</span>
+        }
+        <div class="trip-card__foot">
+            @if (Line.TourSlug.Length > 0)
+            {
+                <a href="@($"{Basket.TourLink(Line.TourSlug)}/{Line.DepartureId}/{Line.Guests}")">Change</a>
+            }
+            <button type="button" @onclick="() => OnRemove.InvokeAsync(Line.DepartureId)" aria-label="@($"Remove {Line.TourName}")">Remove</button>
+        </div>
+    </div>
+</article>
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+    [Parameter, EditorRequired] public BasketQuoteLine Line { get; set; } = null!;
+    [Parameter] public EventCallback<DefaultIdType> OnRemove { get; set; }
+}

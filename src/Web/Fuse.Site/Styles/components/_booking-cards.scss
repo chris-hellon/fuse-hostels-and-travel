@@ -1,0 +1,420 @@
+// The hostel page's booking (Components/Stay: the stay bar, rooms, tours, summary, the tour page's "Staying in …?") and
+// the tour booking card (Components/Booking/TourBookingCard, DepartureCalendar) as the basket's cards: a black border, a
+// coloured offset shadow, tiles for dates, ticket stubs for departures. Loaded after their own sheets, which they restyle.
+
+$bk-ink: #090511;
+$bk-purple: #ab3dff;
+$bk-pink: #eacfff;
+$bk-mustard: #d1ac00;
+$bk-red: rgb(255, 102, 102);
+$bk-mute: #6b6578;
+$bk-line: #e6e1ec;
+$bk-green: #1f9d55;
+
+// The cards' own offset outline gives way to the shadow.
+.stay-room, .stay-tour, .stay-summary, .stay-offer, .stay-room__frame, .stay-offer__frame, .tour-booking {
+  &.offcut-image-border::before { display: none; }
+}
+
+// A date as a tile: "Check in / Fri 11 Dec".
+.stay-tile {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 2px solid currentColor;
+  line-height: 1;
+  text-align: center;
+
+  small { display: block; opacity: .7; font-family: var(--mdb-font-din-2014-demi); font-size: .55rem; letter-spacing: .14em; text-transform: uppercase; }
+  b { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.35rem; text-transform: uppercase; }
+}
+
+// ---- The stay bar ---------------------------------------------------------------------------------------------
+
+.stay-booking__dates {
+  gap: 12px 14px;
+  padding: 18px 20px;
+  box-shadow: none;
+
+  span.tilted { background: $bk-purple; font-size: 1.15rem; }
+  > i { color: #a49db1; }
+}
+
+.stay-booking__nights { background: none; color: $bk-mustard; font-size: .68rem; letter-spacing: .14em; }
+.stay-booking__change { display: inline-flex; align-items: center; min-height: 44px; letter-spacing: .14em; }
+
+// Section labels as the basket's: an icon, the name, a rule.
+.stay-booking .trip-group { margin-top: 0; }
+.stay-booking__heading.trip-group { margin: 40px 0 14px; small { order: 3; color: $bk-mute; font-family: inherit; font-size: .62rem; letter-spacing: .1em; } }
+
+// ---- A room ----------------------------------------------------------------------------------------------------
+
+.stay-room {
+  position: relative;
+  margin-bottom: 24px;
+  border: 2px solid $bk-ink;
+  box-shadow: 6px 6px 0 0 $bk-mustard;
+
+  &.is-in { box-shadow: 6px 6px 0 0 $bk-purple; }
+}
+
+.stay-room__ribbon {
+  position: absolute;
+  top: -13px;
+  right: 16px;
+  z-index: 3;
+  padding: 4px 10px;
+  border: 2px solid $bk-ink;
+  background: $bk-green;
+  color: #fff;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .6rem;
+  letter-spacing: .13em;
+  rotate: 2deg;
+  text-transform: uppercase;
+}
+
+.stay-room__top { grid-template-columns: 210px minmax(0, 1fr); border-bottom: 2px solid $bk-ink; }
+.stay-room__frame { position: relative; align-self: stretch; margin: 0; border-right: 2px solid $bk-ink; }
+.stay-room__photo { min-height: 160px; }
+
+.stay-room__photos {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 0;
+  background: $bk-ink;
+  color: #fff;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .58rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.stay-room__info { padding: 16px 18px; }
+.stay-room__name { font-size: 1.45rem !important; line-height: 1; }
+
+.stay-room__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+
+  > span { display: inline-flex; align-items: center; padding: 3px 8px; border: 1.5px solid $bk-ink; color: $bk-ink; font-family: var(--mdb-font-din-2014-demi); font-size: .6rem; letter-spacing: .11em; text-transform: uppercase; }
+}
+
+.stay-room__few { border-color: $bk-ink !important; background: $bk-red; color: $bk-ink; font-weight: normal; }
+.stay-room__desc { color: #3b3548; font-size: .88rem; line-height: 1.55; }
+
+.stay-rate {
+  grid-template-columns: minmax(0, 1fr) auto 140px;
+  gap: 16px;
+  padding: 14px 18px;
+  border-top: 0;
+  border-bottom: 1px solid $bk-line;
+}
+
+.stay-rate__name { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.1rem; line-height: 1.1; text-transform: uppercase; }
+.stay-rate__off { border: 1.5px solid $bk-ink; background: $bk-red; color: $bk-ink; font-family: var(--mdb-font-din-2014-demi); font-weight: normal; font-size: .56rem; letter-spacing: .1em; }
+.stay-price b { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.55rem; }
+.stay-rate__controls { justify-content: flex-end; }
+.stay-add { width: 100%; min-height: 46px; }
+
+// The − / + number: bold boxes, + filled.
+.fuse-stepper {
+  display: inline-grid !important;
+  grid-auto-flow: column;
+  align-items: stretch;
+  gap: 0 !important;
+  border: 2px solid $bk-ink;
+  background: #fff;
+
+  button { display: grid; place-items: center; width: 44px !important; height: 44px !important; padding: 0; border: 0; border-radius: 0 !important; background: #fff; color: $bk-ink; }
+  button:last-child { background: $bk-ink; color: #fff; }
+  button:disabled { opacity: .35; }
+  > span { display: grid; place-items: center; min-width: 44px; border-inline: 2px solid $bk-ink; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.3rem; }
+  .fuse-stepper__caption { display: grid; place-items: center; padding: 0 8px; }
+}
+
+.stay-room__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+
+  .stay-link { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+  .stay-room__offers { margin-left: auto; }
+}
+
+.stay-unavailable { border: 2px dashed #b5aec2; }
+.stay-more { border-style: dashed !important; }
+
+// ---- A tour during the stay --------------------------------------------------------------------------------------
+
+.stay-tour { margin-bottom: 24px; border: 2px solid $bk-ink; box-shadow: 6px 6px 0 0 $bk-purple; }
+.stay-tour .stay-room__frame { margin: 0; }
+.stay-tour__body { display: flex; flex-direction: column; padding: 16px 18px 0; }
+.stay-tour .stay-room__name { font-size: 1.35rem !important; }
+.stay-tour__foot { margin-top: auto; padding: 10px 0 12px; border-top: 1px solid $bk-line; }
+.stay-add { min-width: 110px; }
+
+// A departure as a ticket stub: the day, a tear line, the time.
+.stay-day {
+  display: grid;
+  grid-template-columns: auto auto;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid $bk-ink;
+  line-height: 1;
+
+  small { grid-column: 1; grid-row: 1; padding: 5px 8px 0; color: $bk-ink; font-family: var(--mdb-font-din-2014-demi); font-size: .5rem; }
+  b { grid-column: 1; grid-row: 2; padding: 0 8px 5px; font-size: 1.2rem; }
+  span { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; padding: 0 9px; border-left: 2px dashed $bk-ink; font-family: var(--mdb-font-din-2014-demi); font-size: .66rem; }
+
+  &.is-on { border: 2px solid $bk-ink; background: $bk-purple; color: #fff; box-shadow: 3px 3px 0 0 $bk-ink; small { color: #fff; } }
+}
+
+// ---- The summary beside them ----------------------------------------------------------------------------------------
+
+@media (min-width: 992px) {
+  .stay-summary { overflow: visible; border: 2px solid $bk-ink; box-shadow: 8px 8px 0 0 $bk-ink; }
+  .stay-summary__head { padding: 0 18px; h5 { margin: -18px 0 6px; } span.tilted { background: $bk-mustard; color: $bk-ink; font-size: 1.15rem; } }
+  .stay-summary__line b { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1rem; text-transform: uppercase; }
+  .stay-summary__total { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.8rem; text-transform: uppercase; }
+  .stay-summary__go { display: flex !important; align-items: center; justify-content: center; min-height: 52px; }
+  .stay-summary .trip-group, .stay-summary .trip-events { margin-inline: 18px; }
+  .stay-summary .trip-events { padding-bottom: 16px; }
+}
+
+// ---- The tour page's "Staying in …?" -----------------------------------------------------------------------------
+
+.stay-offer {
+  position: relative;
+  margin-top: 40px;
+  padding: 0;
+  border: 2px solid $bk-ink;
+  box-shadow: 6px 6px 0 0 $bk-mustard;
+
+  > .btn, > .stay-offer__hint, > .stay-offer__hostels { margin-inline: 16px; }
+  > .btn { width: calc(100% - 32px) !important; margin-bottom: 16px; }
+}
+
+span.tilted.stay-offer__label { position: absolute; top: -18px; left: 14px; z-index: 3; background: $bk-mustard; color: $bk-ink; font-size: 1.05rem; }
+.stay-offer__top { grid-template-columns: 116px minmax(0, 1fr); gap: 0; border-bottom: 2px solid $bk-ink; > div:last-child { padding: 18px 14px 12px; } }
+.stay-offer__frame { align-self: stretch; margin: 0; border-right: 2px solid $bk-ink; }
+.stay-offer__photo { height: 100%; min-height: 100px; }
+
+.stay-offer__dates {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid $bk-line;
+  background: none;
+
+  .stay-tile b { font-size: 1.05rem; }
+  > i { color: $bk-mute; font-size: .7rem; }
+  em { color: $bk-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .58rem; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+  .stay-link { margin-left: auto; }
+}
+
+.stay-offer__hint { margin-top: 10px !important; }
+.stay-offer--kept { padding: 14px 18px; }
+
+// ---- The tour booking card ------------------------------------------------------------------------------------------
+
+.tbk {
+  position: relative;
+  padding: 0;
+  border: 2px solid $bk-ink;
+  background: #fff;
+  box-shadow: 8px 8px 0 0 $bk-purple;
+}
+
+span.tilted.tbk__label { position: absolute; top: -20px; left: 16px; z-index: 3; background: $bk-ink; color: #fff; font-size: 1.3rem; }
+
+.tbk__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 28px 18px 14px; border-bottom: 2px solid $bk-ink; }
+.tbk__from { line-height: 1;
+  small { display: block; color: $bk-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .56rem; letter-spacing: .14em; text-transform: uppercase; }
+  b { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 2.2rem; }
+  > span { margin-left: 4px; color: $bk-mute; font-size: .75rem; } }
+.tbk__prices { margin: 6px 0 0; padding: 0; color: $bk-mute; font-size: .74rem; list-style: none; line-height: 1.4; }
+.tbk__facts { display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+  span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1.5px solid $bk-ink; font-family: var(--mdb-font-din-2014-demi); font-size: .58rem; letter-spacing: .11em; text-transform: uppercase; } }
+
+.tbk__step { padding: 16px 18px; border-bottom: 1px solid $bk-line; transition: opacity .2s; &.is-waiting { opacity: .4; } }
+
+p.tbk__sh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .68rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+
+  > b { display: grid; place-items: center; width: 24px; height: 24px; background: $bk-ink; color: #fff; font-size: .66rem; }
+  &.is-done > b { background: $bk-green; }
+  em { margin-left: auto; color: $bk-purple; font-size: .6rem; font-style: normal; }
+  .is-waiting & { margin: 0; }
+}
+
+// The calendar: days as tiles.
+.tbk .departure-calendar { padding: 0; border: 0; background: none; box-shadow: none; }
+.tbk .departure-calendar__title { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.15rem; text-transform: uppercase; }
+.tbk .departure-calendar__nav { width: 38px; height: 38px; border: 1.5px solid $bk-ink; border-radius: 0; }
+.tbk .departure-calendar__grid { gap: 5px; }
+.tbk .departure-calendar__weekday { color: $bk-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .55rem; letter-spacing: .1em; text-transform: uppercase; }
+
+.tbk .departure-calendar__day {
+  position: relative;
+  height: 42px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #cfc8dc;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 1.05rem;
+
+  &.is-open { border: 1.5px solid $bk-ink; background: #fff; color: $bk-ink; }
+  &.is-open:hover { background: $bk-pink; }
+  &.is-sold-out { text-decoration: line-through; }
+  &.is-selected { border-color: $bk-ink; background: $bk-purple !important; color: #fff; box-shadow: 3px 3px 0 0 $bk-ink; }
+  &.is-few::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #e53e3e; }
+}
+
+// The times as ticket stubs: the time, a tear line, the price and places.
+.tbk .tour-booking__times { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+
+.tbk .tour-booking__time {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 0;
+  border: 2px solid $bk-ink;
+  border-radius: 0;
+  background: #fff;
+  color: $bk-ink;
+  text-align: left;
+
+  &.is-selected { border-color: $bk-ink; background: $bk-purple; color: #fff; box-shadow: 3px 3px 0 0 $bk-ink; small { color: #f1e6ff !important; } }
+  &:disabled { opacity: .45; }
+}
+
+.tbk .tour-booking__time-at { display: flex; flex-direction: column; justify-content: center; padding: 8px 10px; border-right: 2px dashed currentColor; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.35rem; line-height: 1;
+  small { font-family: var(--mdb-font-din-2014-demi); font-size: .55rem; letter-spacing: .12em; } }
+.tbk .tour-booking__time-meta { display: flex; flex-direction: column; justify-content: center; padding: 7px 10px; color: inherit; line-height: 1.25;
+  b { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1rem; }
+  small { color: $bk-mute; font-size: .7rem; &.is-few { color: #c0392b; } } }
+
+.tbk .tour-booking__guests { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .88rem; }
+
+.tbk .tour-booking__stepper {
+  display: inline-grid;
+  grid-template-columns: 44px 56px 44px;
+  gap: 0;
+  height: 48px;
+  border: 2px solid $bk-ink;
+
+  button { display: grid; place-items: center; width: auto; height: auto; padding: 0; border: 0; border-radius: 0; background: #fff; color: $bk-ink; }
+  button:last-child { background: $bk-ink; color: #fff; }
+  button:disabled { opacity: .35; }
+  > span { display: grid; place-items: center; border-inline: 2px solid $bk-ink; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.35rem; }
+}
+
+.tbk .tour-booking__pickup { font-size: .84rem; i { color: $bk-purple; } }
+
+.tbk .tour-booking__total {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 18px 4px;
+  border: 0;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 1.8rem;
+  text-transform: uppercase;
+
+  small { margin-right: auto; color: $bk-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .62rem; letter-spacing: .12em; }
+  strong { font-weight: normal; }
+}
+
+.tbk .tour-booking__added, .tbk .tour-booking__note { margin: 12px 18px 0; }
+
+.tbk__acts {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px 20px;
+
+  .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; margin: 0; }
+  .btn-outline-primary { background: #fff; }
+}
+
+// ---- Phones ----------------------------------------------------------------------------------------------------
+
+@media (max-width: 575px) {
+  .stay-booking__dates { padding: 16px; .stay-booking__change { width: 100%; justify-content: center; margin-left: 0; } }
+  .stay-tile b { font-size: 1.1rem; }
+  .stay-room__top, .stay-tour { grid-template-columns: 110px minmax(0, 1fr); }
+  .stay-room__frame { margin: 0; }
+  .stay-room__photo, .stay-tour__photo { min-height: 118px; }
+  .stay-room__info, .stay-tour__body { padding: 10px 12px; }
+  .stay-tour__body { padding-bottom: 0; }
+  .stay-room__name { font-size: 1.15rem !important; }
+  .stay-room__desc { display: none; }
+  .stay-rate { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px; }
+  .stay-rate__controls { grid-column: 1 / -1; .stay-add, .fuse-stepper { width: 100%; } .fuse-stepper { grid-template-columns: 44px 1fr 44px; } }
+  .stay-room__foot { padding: 0 12px; }
+  .stay-tour__buy { width: 100%; justify-content: space-between; margin-left: 0; }
+  .stay-tour__foot > .stay-link { display: none; }
+  .tbk__head { padding-inline: 14px; }
+  .tbk__step { padding: 14px; }
+  .tbk .departure-calendar__day { height: 40px; }
+}
+
+// The guest stepper's buttons fill their boxes (the old round ones had a fixed size); the total in ink.
+.tbk .tour-booking__stepper button { width: 100% !important; height: 100% !important; }
+.tbk .tour-booking__total > span { color: $bk-ink; }
+
+@media (max-width: 575px) {
+  .tbk__head { align-items: flex-start; }
+  .tbk__facts { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+}
+
+// The compact tours (the Added panel, the basket's Make a trip of it): the photo sits in a margin, without the
+// full card's dividing line, and the card is only as tall as its content.
+.trip-sheet, .trip-make {
+  .stay-tour .stay-room__frame { align-self: start; border-right: 0; }
+  .stay-tour { align-items: start; }
+}
+
+// The summary's lines in two rows: the name and price, then its details and Remove (a word, as the basket's).
+.stay-summary__line {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 10px 18px;
+
+  > span:first-child { display: contents; }
+  b { grid-column: 1; grid-row: 1; line-height: 1.15; }
+  small { grid-column: 1; grid-row: 2; }
+  > span:nth-child(2) { grid-column: 2; grid-row: 1; }
+}
+button.stay-summary__remove {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  min-height: 24px;
+  padding: 0;
+  color: $bk-mute;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .6rem;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}

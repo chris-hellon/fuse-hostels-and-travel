@@ -1,7 +1,42 @@
 @* Legacy Fuse _FooterPartial. *@
 
 <footer class="bg-black text-white" id="footer">
-    <div class="container py-4 p-lg-5 text-start">
+    @* Phones: the brand, the links in two columns, the socials, the legal links in a row and the credits (the tab bar
+       and menu do most of the getting about). *@
+    <div class="mfoot d-lg-none">
+        <div class="mfoot__brand">
+            <img src="@SiteHeader.Logo" alt="" width="58" height="58" />
+            <div><b>Sleep &amp; explore</b><small>FUSE Hostels &amp; Travel</small></div>
+        </div>
+        <nav class="mfoot__links" aria-label="Footer">
+            <a href="/hostels">Hostels<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="/tours">Tours<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="/events">Events<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="/blogs-and-tips">Travel guides<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="/our-story">Our story<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="/contact">Contact<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="/join-our-crew">Join our crew<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <AuthorizeView>
+                <Authorized><a href="/my-account/bookings">My account<i class="fas fa-arrow-right" aria-hidden="true"></i></a></Authorized>
+                <NotAuthorized><button type="button" @onclick="Dialogs.OpenSignIn">Sign in<i class="fas fa-arrow-right" aria-hidden="true"></i></button></NotAuthorized>
+            </AuthorizeView>
+        </nav>
+        <div class="mfoot__social">
+            <a href="https://www.instagram.com/fusehostels" target="_blank" rel="noopener" aria-label="Fuse Official Instagram page"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+            <a href="https://www.facebook.com/fusehostelsandtravel" target="_blank" rel="noopener" aria-label="Fuse Official Facebook page"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+            <span>Follow the crew</span>
+        </div>
+        <div class="mfoot__legal">
+            <a href="/terms-and-conditions">Terms &amp; Conditions</a>
+            <a href="/privacy-policy">Privacy Policy</a>
+            <a href="/cookie-policy">Cookie Policy</a>
+        </div>
+        <p class="mfoot__credit">
+            FUSE Hostels &amp; Travel © @DateTime.Today.Year · All rights reserved · Designed by
+            <a href="https://www.shuffledesign.co/" target="_blank" rel="noopener">Shuffle</a> &amp; <a href="https://chrishellon.com/" target="_blank" rel="noopener">CGH</a>
+        </p>
+    </div>
+    <div class="container py-4 p-lg-5 text-start d-none d-lg-block">
         <section class="">
             <div class="row">
                 <div class="col-lg-3 col-md-6 mb-4 mb-md-0 d-flex justify-content-start">
@@ -43,7 +78,7 @@
             </div>
         </section>
     </div>
-    <div class="container text-start">
+    <div class="container text-start d-none d-lg-block">
         <div class="row">
             <div class="col-lg-3">
                 <section class="mb-4">

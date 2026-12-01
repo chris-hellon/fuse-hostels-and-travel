@@ -40,7 +40,7 @@
                 <div class="tour-body__side">
                     <div id="book" class="tour-booking__sticky">
                         <TourBookingCard Tour="tour" DepartureId="DepartureId" Guests="Guests" StaffId="@(tour.StaffName is null ? null : StaffId)" @key="tour.Id"
-                                         DayChosen="day => _day = day" FirstDay="day => _firstDay = day" />
+                                         DayChosen="day => _day = day" FirstDay="day => _firstDay = day" Added="item => _added = item" />
                         @if (Chrome?.StayBooking == true && tour.StaffName is null)
                         {
                             <StayAddCard Hostels="tour.StayHostels" Location="@tour.LocationName" PickedDay="_day" FirstDay="_firstDay" OpenRooms="r => _rooms = r" />
@@ -58,6 +58,15 @@
     @* Outside the revealed columns above: a fade-in's transform would trap the lightbox inside them. *@
     <GalleryLightbox @bind-Open="_gallery" Start="_galleryStart" Images="tour.Images" Label="@tour.Name" />
     <StayRoomsModal Request="_rooms" Closed="() => _rooms = null" />
+    @* On a phone, the tour just added and a bed to go with it (the card above is out of sight under the booking). *@
+    <AddedSheet Open="_added is not null" Closed="() => _added = null" Title="@(_added?.TourName ?? "")"
+                Detail="@(_added is { } added ? $"{added.Start:ddd d MMM · h:mm tt} · {added.Guests} guest{(added.Guests == 1 ? "" : "s")} · {Money.Usd(added.Total)}" : "")"
+                Kicker="Make it a trip">
+        @if (Chrome?.StayBooking == true && tour.StaffName is null && tour.StayHostels.Count > 0 && _added is { } item)
+        {
+            <StayAddCard Hostels="tour.StayHostels" Location="@tour.LocationName" PickedDay="DateOnly.FromDateTime(item.Start)" OpenRooms="r => (_added, _rooms) = (null, r)" />
+        }
+    </AddedSheet>
     @if (tour.MoreTours.Count > 0)
     {
         <section class="tour-page__more">
@@ -102,6 +111,8 @@ else
     private int _galleryStart;
     /// <summary>The stay's rooms pop-up, when open.</summary>
     private StayRoomsRequest? _rooms;
+    /// <summary>The departure just added: the phone's Added panel.</summary>
+    private BasketItem? _added;
     // Legacy's links could carry anything here (old ones a date), and it still showed the tour: only a departure's id
     // and a number of guests are used; anything else just opens the tour.
     [Parameter] public string? Departure { get; set; }

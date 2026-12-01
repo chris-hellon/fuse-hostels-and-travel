@@ -1,0 +1,122 @@
+@* What's on while you're here (the basket, checkout and order confirmation): the events at the hostel on the days of the
+   stay (or the tours'), the every-day ones as a line of chips, the others as tickets with their day and time, View event
+   or Book (those sold as a tour), and Add to calendar where it's a list. Nothing when nothing's on. *@
+@inject IApi Api
+
+@if (_specials.Count > 0 || _daily.Count > 0)
+{
+    @if (Title is not null)
+    {
+        <div class="trip-group"><i class="fas fa-champagne-glasses is-event" aria-hidden="true"></i>@Title</div>
+    }
+    <div class="@($"trip-events trip-events--{Layout.ToString().ToLowerInvariant()}")">
+        @if (Layout == TripEventsLayout.Chips)
+        {
+            <div class="trip-events__daily">
+                @foreach (var o in _specials.Take(3))
+                {
+                    <a class="trip-events__chip" href="@EventDisplay.UrlOn(o)" style="@($"--c: {EventDisplay.Colour(o.Colour)}")"><em aria-hidden="true"></em>@o.Start.ToString("ddd") · @Name(o)</a>
+                }
+                @foreach (var chip in _daily.Take(2))
+                {
+                    <a class="trip-events__chip" href="@chip.Url" style="@($"--c: {EventDisplay.Colour(chip.Colour)}")"><em aria-hidden="true"></em>@Daily(chip.Name)</a>
+                }
+            </div>
+        }
+        else
+        {
+            @if (_daily.Count > 0)
+            {
+                <div class="trip-events__daily">
+                    @foreach (var chip in _daily)
+                    {
+                        <a class="trip-events__chip" href="@chip.Url" style="@($"--c: {EventDisplay.Colour(chip.Colour)}")">
+                            <em aria-hidden="true"></em>Every day · @EventDisplay.WithoutEmoji(EventDisplay.PlainLetters(chip.Name))@(chip.Times.Length > 0 ? $" {chip.Times}" : "")
+                        </a>
+                    }
+                </div>
+            }
+            <div class="trip-events__tickets">
+                @foreach (var o in _specials)
+                {
+                    <article class="trip-ticket" style="@($"--c: {EventDisplay.Colour(o.Colour)}; --on-c: {EventDisplay.OnColour(o.Colour)}")" @key="(o.EventId, o.Start)">
+                        <span class="trip-ticket__stub">
+                            <small>@o.Start.ToString("ddd").ToUpperInvariant()</small>
+                            <b>@o.Start.Day</b>
+                            <span>@(o.AllDay ? "ALL DAY" : (o.Start.Minute == 0 ? o.Start.ToString("htt") : o.Start.ToString("h:mmtt")).ToUpperInvariant())</span>
+                        </span>
+                        <span class="trip-ticket__body">
+                            <span>
+                                <a class="trip-ticket__name" href="@EventDisplay.UrlOn(o)">@Name(o)</a>
+                                @if (EventDisplay.WithoutEmoji(EventDisplay.Summary(o.ShortDescription, 60)) is { Length: > 0 } text)
+                                {
+                                    <small>@text</small>
+                                }
+                            </span>
+                            @if (Layout == TripEventsLayout.List)
+                            {
+                                @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
+                                <a class="trip-ticket__cal" href="@EventDisplay.CalendarLink(o)" target="_top" aria-label="@($"Add {Name(o)} to your calendar")"><i class="far fa-calendar-plus" aria-hidden="true"></i></a>
+                            }
+                            else if (EventDisplay.Bookable(o))
+                            {
+                                <EventBook Booking="o.Booking" Date="o.Date" Class="trip-ticket__book">Book</EventBook>
+                            }
+                            else
+                            {
+                                <a class="trip-ticket__link" href="@EventDisplay.UrlOn(o)">View event</a>
+                            }
+                        </span>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The hostel's events (null: every hostel's).</summary>
+    [Parameter] public DefaultIdType? HostelId { get; set; }
+    /// <summary>The first day, and the day after the last.</summary>
+    [Parameter, EditorRequired] public DateOnly From { get; set; }
+    [Parameter, EditorRequired] public DateOnly Until { get; set; }
+    [Parameter] public TripEventsLayout Layout { get; set; } = TripEventsLayout.Rail;
+    /// <summary>A heading over them, shown only when something's on.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    private (DefaultIdType?, DateOnly, DateOnly)? _for;
+    private IReadOnlyList<SiteEventOccurrence> _specials = [];
+    private IReadOnlyList<(string Name, string Times, string Url, string? Colour)> _daily = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = (HostelId, From, Until);
+        if (_for == key || Until <= From)
+            return;
+        _for = key;
+        // A week from the first day tells the every-day events apart (as the events page does); the trip's days are shown.
+        var end = Until > From.AddDays(7) ? Until : From.AddDays(7);
+        IReadOnlyList<SiteEventOccurrence> found;
+        try
+        {
+            found = await Api.Send(new ListSiteEventOccurrences(From.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue).AddSeconds(-1), HostelId));
+        }
+        catch (AppException)
+        {
+            found = [];
+        }
+        var daily = EventDisplay.Nightly(found);
+        var during = found.Where(o => DateOnly.FromDateTime(o.Start) >= From && DateOnly.FromDateTime(o.Start) < Until && o.Start >= EventDates.Now.AddHours(-1)).ToList();
+        _daily = EventDisplay.NightlyChips(during, daily);
+        _specials = [.. during.Where(o => !daily.Contains(o.EventId)).GroupBy(o => (o.EventId, o.Start.Date)).Select(g => g.First()).OrderBy(o => o.Start)];
+    }
+
+    /// <summary>"Free drinks daily"; "Daily happy hour" as it is.</summary>
+    private static string Daily(string name)
+    {
+        var plain = EventDisplay.WithoutEmoji(EventDisplay.PlainLetters(name));
+        return plain.Contains("daily", StringComparison.OrdinalIgnoreCase) ? plain : $"{plain} daily";
+    }
+
+    private static string Name(SiteEventOccurrence o) => EventDisplay.WithoutEmoji(EventDisplay.PlainLetters(o.Name));
+}

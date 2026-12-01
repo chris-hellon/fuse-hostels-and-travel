@@ -12,7 +12,8 @@
 
 @if (Details is { Event: var ev })
 {
-    var next = EventDates.Next(ev);
+    var asked = EventDates.On(ev, AskedDay);
+    var next = asked ?? EventDates.Next(ev);
     var name = EventDisplay.PlainLetters(ev.Name);
     var heading = EventDisplay.WithoutEmoji(name); // emoji take the name's purple shadow
     <SeoHead PageName="@name" Parent="@(("Events", "/events"))" ImageUrl="@ev.ImagePath" MetaDescription="@PlainText(ev.ShortDescription ?? Details.Description)" />
@@ -63,7 +64,7 @@
                 @* Admit one: the next date, with what to do about it. *@
                 <div class="event-ticket">
                     <div class="event-ticket__head">
-                        <small>ADMIT ONE  ·  @(next is null ? "NOTHING COMING UP" : "NEXT UP")</small>
+                        <small>ADMIT ONE  ·  @(next is null ? "NOTHING COMING UP" : asked is not null ? "YOUR DATE" : "NEXT UP")</small>
                         <b>@(next is null ? "CHECK BACK SOON" : NextDay(next))</b>
                     </div>
                     <div class="event-ticket__body">
@@ -154,6 +155,11 @@ else
 }
 
 @code {
+    /// <summary>The day a listing linked from (?date=2026-12-17): the page shows that date rather than the next.</summary>
+    [SupplyParameterFromQuery(Name = "date")] public string? DateQuery { get; set; }
+
+    private DateOnly? AskedDay => DateOnly.TryParseExact(DateQuery, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+
     private const string DefaultBanner = "https://travaloudcdn.azureedge.net/fuse/assets/images/26885dcf-2138-4b69-8540-5203a35e65dd.jpg";
 
     [Parameter] public string Slug { get; set; } = "";

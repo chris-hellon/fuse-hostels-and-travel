@@ -87,6 +87,9 @@ public static partial class EventDisplay
         EventDates.PriceText(o.Booking, o.Date) is { } price ? $"Book · {price}" : "Book";
 
     /// <summary>The iCal feed for one event (a server route: link to it with target="_top").</summary>
+    /// <summary>The event's page on this occurrence's day (the page shows that date, not just the next).</summary>
+    public static string UrlOn(SiteEventOccurrence o) => $"{o.Url}?date={o.Start:yyyy-MM-dd}";
+
     public static string CalendarLink(SiteEventOccurrence o) => $"/events/calendar.ics?eventId={o.EventId}";
 
     /// <summary>A night at a hostel: the server route that hands over to its booking engine (link to it with target="_top").</summary>

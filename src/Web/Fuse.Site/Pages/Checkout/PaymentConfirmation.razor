@@ -35,6 +35,16 @@
                             </p>
                         </div>
                         <OrderDetails Order="order" Reference="_result.Reference" BookingDate="_result.BookingDate" />
+                        @if (order.Tours.Count > 0)
+                        {
+                            @* What's on around the tours' days, to add to their calendar. *@
+                            var from = DateOnly.FromDateTime(order.Tours.Min(t => t.Start));
+                            var until = DateOnly.FromDateTime(order.Tours.Max(t => t.Start)).AddDays(1);
+                            <div class="trip-confirm-events">
+                                <div class="trip-confirm-events__head"><span class="tilted">While you're here</span><small>@from.ToString("d MMM")@(until.AddDays(-1) > from ? $" – {until.AddDays(-1):d MMM}" : "")</small></div>
+                                <TripEvents From="from" Until="until" Layout="TripEventsLayout.List" />
+                            </div>
+                        }
                     }
                     else if (_result.Confirmed)
                     {

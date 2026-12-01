@@ -9,6 +9,8 @@ public sealed record SiteLink
     public DefaultIdType Id { get; init; }
     public string Name { get; init; } = "";
     public string Slug { get; init; } = "";
+    /// <summary>Its photo, where there's one to show (the phone menu's hostels and tours).</summary>
+    public string? ImagePath { get; init; }
 }
 
 /// <summary>The site-wide SEO defaults (legacy <c>FuseSettings.MetaData</c> and the <c>Seo</c> row).</summary>

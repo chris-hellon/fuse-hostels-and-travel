@@ -21,14 +21,15 @@
     else
     {
         <div class="stay-offer offcut-image-border">
+            <span class="tilted stay-offer__label">Staying in @(Location ?? Hostel.Name)?</span>
             <div class="stay-offer__top">
                 <div class="offcut-image-border stay-offer__frame">
                     <div class="stay-offer__photo" style="@(CdnImages.Sized(Hostel.ImagePath, 400) is { } photo ? $"background-image:url('{photo}')" : "")"></div>
                 </div>
                 <div>
-                    <h5>Staying in @(Location ?? Hostel.Name)?</h5>
+                    <h5>FUSE @Hostel.Name</h5>
                     <p>
-                        Add a bed at FUSE @Hostel.Name to the same booking@(_from is null ? "." : "")
+                        Add a bed to the same booking@(_from is null ? "." : "")
                         @if (_from is { } price)
                         {
                             <span> — from <b>@Money.Usd(price)</b> a night.</span>
@@ -47,7 +48,10 @@
                 </div>
             }
             <div class="stay-offer__dates">
-                <span>Check in <b>@CheckIn.ToString("ddd d MMM")</b> → check out <b>@CheckOut.ToString("ddd d MMM")</b> · @Nights night@(Nights == 1 ? "" : "s")</span>
+                <span class="stay-tile"><small>In</small><b>@CheckIn.ToString("ddd d MMM")</b></span>
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                <span class="stay-tile"><small>Out</small><b>@CheckOut.ToString("ddd d MMM")</b></span>
+                <em>@Nights night@(Nights == 1 ? "" : "s")</em>
                 <button type="button" class="stay-link" @onclick="ChangeDates">CHANGE</button>
             </div>
             @if (_picked is null && _own is null)

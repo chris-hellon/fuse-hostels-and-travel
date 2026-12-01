@@ -11,24 +11,59 @@
 
 <SeoHead PageName="Checkout" />
 
-<section class="bg-light">
-    <div class="container py-5">
-        <div class="card basket-card">
-            <div class="row g-0">
-                <div class="col-lg-8">
-                    <div class="p-4 p-lg-5">
-                        <h1 class="fw-bold mb-4 text-black display-3">Check Out</h1>
-                        @if (!Basket.Loaded || (Basket.Count > 0 && _quote is null))
+<section class="trip-page">
+    <div class="container">
+        <ol class="trip-steps" aria-label="Booking steps">
+            <li class="is-done"><b><i class="fas fa-check" aria-hidden="true"></i></b><a href="/basket">Basket</a></li>
+            <li class="is-on" aria-current="step"><b>2</b>Your details</li>
+            <li><b>3</b>Pay</li>
+        </ol>
+        <div class="trip-page__grid">
+            <div>
+                <div class="trip-page__head"><div><span class="tilted">Nearly there</span><h1>Checkout</h1></div></div>
+                @if (!Basket.Loaded || (Basket.Count > 0 && _quote is null))
+                {
+                    <LoadingMessage Text="Loading your basket…" />
+                }
+                else if (Basket.Count == 0)
+                {
+                    <div class="trip-empty"><p>Your basket is empty.</p><a class="btn btn-primary" href="/tours">Find a tour</a></div>
+                }
+                else
+                {
+                    @* Phones: the order folded into a line (the summary card is beside the form on a wide screen). *@
+                    <div class="trip-fold d-lg-none">
+                        <button type="button" class="trip-fold__bar" aria-expanded="@(_summaryOpen ? "true" : "false")" @onclick="() => _summaryOpen = !_summaryOpen">
+                            <span class="trip-dock__stack" aria-hidden="true">
+                                @if (_quote!.Stay is not null) { <span class="is-stay"><i class="fas fa-bed"></i></span> }
+                                @if (_quote.Lines.Count > 0) { <span class="is-tour"><i class="fas fa-person-hiking"></i></span> }
+                            </span>
+                            <span class="trip-dock__what"><small>Your order · @($"{Basket.Count} item{(Basket.Count == 1 ? "" : "s")}")</small><b>@Money.Usd(_quote.Total)</b></span>
+                            <span class="trip-fold__show">@(_summaryOpen ? "Hide" : "Show") <i class="@($"fas fa-chevron-{(_summaryOpen ? "up" : "down")} ms-1")" aria-hidden="true"></i></span>
+                        </button>
+                        @if (_summaryOpen)
                         {
-                            <LoadingMessage Text="Loading your basket…" />
+                            <div class="trip-fold__body">
+                                @OrderLines
+                                @Events
+                            </div>
                         }
-                        else if (Basket.Count == 0)
-                        {
-                            <p>Your basket is empty. <a href="/tours">Find a tour</a></p>
-                        }
-                        else
-                        {
-                            <h4 class="checkout__heading">Contact information</h4>
+                    </div>
+                    @if (!PaymentAvailable)
+                    {
+                        <p class="trip-stay-note">
+                            <i class="fas fa-circle-info" aria-hidden="true"></i>
+                            <span>
+                                Booking a stay online is coming soon. Your basket is saved — you can book the beds with us directly in the meantime.
+                                <a href="/contact">Contact us</a>@(_quote?.Lines.Count > 0 ? "" : ".")
+                                @if (_quote?.Lines.Count > 0)
+                                {
+                                    <span> · To book your tours now, <a href="/basket">remove the stay from your basket</a>.</span>
+                                }
+                            </span>
+                        </p>
+                    }
+                    <div class="trip-sec"><h3>Who's booking?</h3>
                             @if (_signedIn)
                             {
                                 <p class="mb-4">Welcome back, @_contact.FirstName @_contact.LastName</p>
@@ -90,10 +125,11 @@
                                 }
                             }
 
+                    </div>
                             @if (_quote!.Lines.Any(l => l.Guests > 1))
                             {
-                                <h4 class="checkout__heading mt-5">Additional Guests</h4>
-                                <p>Please add all guests details and assign them to a Tour.</p>
+                                <div class="trip-sec"><h3>Who's coming?</h3>
+                                <p class="trip-sec__hint">Add everyone else's details and pick their tours.</p>
                                 @foreach (var line in _quote.Lines.Where(l => l.Guests > 1))
                                 {
                                     var keys = Assigned(line.DepartureId);
@@ -133,62 +169,49 @@
                                         }
                                     </div>
                                 }
+                                </div>
                             }
-
-                            <h4 class="checkout__heading mt-5">Anything we should know?</h4>
+                    <div class="trip-sec"><h3>Anything we should know?</h3>
                             <div class="form-outline">
                                 <textarea class="@($"form-control{(string.IsNullOrEmpty(_notes) ? "" : " active")}")" id="Checkout_Notes" rows="3" @bind="_notes" @bind:event="oninput"></textarea>
                                 <label class="form-label" for="Checkout_Notes">Dietary needs, questions… (optional)</label>
                                 <FormNotch />
                             </div>
 
-                            @if (_error is not null)
-                            {
-                                <p class="text-danger mt-4 mb-0" role="alert">@_error</p>
-                            }
-                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-5">
-                                <a href="/basket" class="text-body"><i class="fas fa-long-arrow-alt-left me-2"></i>Back to Basket</a>
-                                <button type="button" class="btn btn-primary btn-lg" disabled="@(!Complete || _busy || !PaymentAvailable)" @onclick="PayAsync">
-                                    @(_busy ? "Just a moment…" : "Proceed to Payment")
-                                </button>
-                            </div>
-                            @if (!PaymentAvailable)
-                            {
-                                <p class="checkout__stay-note mt-3 mb-0">
-                                    Booking a stay online is coming soon. Your basket is saved — you can book the beds with us directly in the meantime.
-                                    <a href="/contact">Contact us</a>@(_quote?.Lines.Count > 0 ? "" : ".")
-                                    @if (_quote?.Lines.Count > 0)
-                                    {
-                                        <span> · To book your tours now, <a href="/basket">remove the stay from your basket</a>.</span>
-                                    }
-                                </p>
-                            }
-                            else if (!Complete)
-                            {
-                                <p class="small text-muted text-end mt-2 mb-0">Add every guest's details to continue.</p>
-                            }
-                        }
                     </div>
-                </div>
-                <div class="col-lg-4 basket-card__summary">
-                    <div class="p-4 p-lg-5 checkout__summary">
-                        <h3 class="fw-bold mb-1 mt-2 pt-1">Order Summary</h3>
-                        <p class="text-muted mb-4">@($"{Basket.Count} item{(Basket.Count == 1 ? "" : "s")}")</p>
-                        @if (_quote is not null)
-                        {
-                            @if (_quote.Stay is { } stay)
-                            {
-                                <StayLines Stay="stay" />
-                            }
-                            <BasketLines Lines="_quote.Lines" Compact="true" />
-                        }
-                        <div class="d-flex justify-content-between mt-4">
-                            <h5 class="text-uppercase">Total</h5>
-                            <h5>@Money.Usd(_quote?.Total ?? 0)</h5>
-                        </div>
-                    </div>
-                </div>
+                    @if (_error is not null)
+                    {
+                        <p class="text-danger mt-2 mb-3" role="alert">@_error</p>
+                    }
+                    @if (PaymentAvailable && !Complete)
+                    {
+                        <p class="small text-muted mb-3">Add every guest's details to continue.</p>
+                    }
+                    <a href="/basket" class="trip-back"><i class="fas fa-arrow-left me-2" aria-hidden="true"></i>Back to basket</a>
+                }
             </div>
+            @if (Basket.Count > 0 && _quote is not null)
+            {
+                <aside class="trip-side d-none d-lg-block">
+                    <span class="tilted">Your order</span>
+                    @OrderLines
+                    <button type="button" class="btn btn-primary trip-side__go" disabled="@(!Complete || _busy || !PaymentAvailable)" @onclick="PayAsync">
+                        @(_busy ? "Just a moment…" : "Continue to payment") <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i>
+                    </button>
+                    <p class="trip-side__lock"><i class="fas fa-lock me-1" aria-hidden="true"></i>Secure payment by card</p>
+                    @Events
+                </aside>
+                <div class="trip-paybar d-lg-none">
+                    <div>
+                        <small>Total</small>
+                        <b>@Money.Usd(_quote.Total)</b>
+                        <small class="is-save"><i class="fas fa-lock me-1" aria-hidden="true"></i>Secure payment</small>
+                    </div>
+                    <button type="button" class="btn btn-primary" disabled="@(!Complete || _busy || !PaymentAvailable)" @onclick="PayAsync">
+                        @(_busy ? "Just a moment…" : "Pay") <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
         </div>
     </div>
 </section>
@@ -229,6 +252,8 @@
     private static readonly IReadOnlyList<FuseSelect.SelectOption> Nationalities = [.. Countries.All.Select(c => new FuseSelect.SelectOption(c.Name, c.Name))];
 
     private BasketQuote? _quote;
+    /// <summary>Phones: the order unfolded.</summary>
+    private bool _summaryOpen;
     private CheckoutContact _contact = new();
     private readonly List<CheckoutGuest> _guests = [];
     /// <summary>Each tour's other guests (keys into <see cref="_guests"/>).</summary>
@@ -396,6 +421,51 @@
     private static string? Blank(string value) => string.IsNullOrEmpty(value) ? null : value;
     private static string? Date(DateTime? date) => date?.ToString("yyyy-MM-dd");
     private static DateTime? ParseDate(string? text) => DateTime.TryParse(text, out var date) ? date.Date : null;
+
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+
+    /// <summary>The order: the stay's rooms and the tours, each with its photo, then the total and the booking-direct saving.</summary>
+    private RenderFragment OrderLines => __builder =>
+    {
+        if (_quote is null)
+            return;
+        <ul class="trip-mini">
+            @if (_quote.Stay is { } stay)
+            {
+                var photo = Chrome?.Hostels.FirstOrDefault(h => h.Id == stay.HostelId)?.ImagePath;
+                @foreach (var room in stay.Rooms)
+                {
+                    <li @key="(room.RoomTypeId, room.RateId)">
+                        <span class="trip-mini__photo" style="@(photo is null ? null : $"background-image:{CdnImages.Background(photo, 200)}")"></span>
+                        <span><b>@(room.Quantity > 1 ? $"{room.Quantity} × " : "")@room.RoomTypeName</b><small>@stay.HostelName · @stay.CheckIn.ToString("ddd d") → @stay.CheckOut.ToString("ddd d MMM")</small></span>
+                        <strong>@Money.Usd(room.Total)</strong>
+                    </li>
+                }
+            }
+            @foreach (var line in _quote.Lines)
+            {
+                <li @key="line.DepartureId">
+                    <span class="trip-mini__photo" style="@(line.ImagePath is null ? null : $"background-image:{CdnImages.Background(line.ImagePath, 200)}")"></span>
+                    <span><b>@line.TourName</b><small>@line.Start.ToString("ddd d MMM · h:mm tt") · @line.Guests guest@(line.Guests == 1 ? "" : "s")</small></span>
+                    <strong>@Money.Usd(line.Total)</strong>
+                </li>
+            }
+        </ul>
+        <div class="trip-side__total"><span>Total</span><span>@Money.Usd(_quote.Total)</span></div>
+        @if (_quote.Stay?.Saving > 0)
+        {
+            <p class="trip-side__save">You save @Money.Usd(_quote.Stay.Saving) booking direct</p>
+        }
+    };
+
+    /// <summary>What's on while they're here, in a few chips.</summary>
+    private RenderFragment Events => __builder =>
+    {
+        if (Basket.TripDays() is not { } trip)
+            return;
+        <div class="trip-group trip-group--small"><i class="fas fa-champagne-glasses is-event" aria-hidden="true"></i>While you're here</div>
+        <TripEvents HostelId="trip.HostelId" From="trip.From" Until="trip.Until" Layout="TripEventsLayout.Chips" />
+    };
 
     public void Dispose() => Basket.Changed -= Refresh;
 }

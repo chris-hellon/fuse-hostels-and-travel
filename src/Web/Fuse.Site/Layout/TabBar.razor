@@ -1,0 +1,65 @@
+@* The phone's tab bar, always in thumb reach: Stay (the hostel, when there's one), Tours, Book (on a tour's or hostel's
+   page its booking; elsewhere Book Now), What's on, and Menu (MobileMenu). *@
+@implements IAsyncDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<nav class="tabbar d-lg-none" aria-label="Main">
+    <a class="@Tab("/hostels")" href="@StayHref" aria-current="@Here("/hostels")"><i class="fas fa-bed" aria-hidden="true"></i>Stay</a>
+    <a class="@Tab("/tours")" href="/tours" aria-current="@Here("/tours")"><i class="fas fa-person-hiking" aria-hidden="true"></i>Tours</a>
+    <button type="button" class="tabbar__tab tabbar__book" @onclick="BookAsync"><span>Book</span></button>
+    <a class="@Tab("/events")" href="/events" aria-current="@Here("/events")"><i class="fas fa-champagne-glasses" aria-hidden="true"></i>What's on</a>
+    <button type="button" class="tabbar__tab" aria-expanded="@(_menu ? "true" : "false")" @onclick="() => SetMenuAsync(true)"><i class="fas fa-bars" aria-hidden="true"></i>Menu</button>
+</nav>
+<MobileMenu Chrome="Chrome" Open="_menu" Closed="() => SetMenuAsync(false)" />
+
+@code {
+    [CascadingParameter] private ISiteDialogs Dialogs { get; set; } = null!;
+    [Parameter, EditorRequired] public SiteChrome Chrome { get; set; } = null!;
+
+    private bool _menu;
+    private FuseJs? _js;
+    private FuseJs Js => _js ??= new FuseJs(JS);
+
+    private string Path => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+
+    private bool Current(string href) =>
+        Path.Equals(href, StringComparison.OrdinalIgnoreCase) || Path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+
+    private string Tab(string href) => Current(href) ? "tabbar__tab is-current" : "tabbar__tab";
+
+    private string? Here(string href) => Current(href) ? "page" : null;
+
+    /// <summary>The one hostel's page; the hostels when there are several.</summary>
+    private string StayHref => Chrome.Hostels is [var only] ? $"/hostels/{only.Slug}" : "/hostels";
+
+    protected override void OnInitialized() => Navigation.LocationChanged += Moved;
+
+    private void Moved(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(() => SetMenuAsync(false));
+
+    private async Task SetMenuAsync(bool open)
+    {
+        if (_menu == open)
+        {
+            StateHasChanged();
+            return;
+        }
+        _menu = open;
+        StateHasChanged();
+        await Js.InvokeVoidAsync("lockScroll", open);
+    }
+
+    /// <summary>A tour's or hostel's page: to its booking. Anywhere else: Book Now.</summary>
+    private async Task BookAsync()
+    {
+        if (!await Js.InvokeAsync<bool>("scrollToBook"))
+            Dialogs.OpenBookNow();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Navigation.LocationChanged -= Moved;
+        if (_js is not null)
+            await _js.DisposeAsync();
+    }
+}

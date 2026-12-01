@@ -6,6 +6,18 @@
 <header>
     <nav class="@NavClass">
         <div class="container">
+            @* Phones: the logo, where you are and the basket (the menu is the tab bar's, TabBar). *@
+            <div class="@($"mhead d-lg-none{(Light ? " is-light" : "")}")">
+                <a class="mhead__logo" href="/"><img src="@Logo" alt="Fuse Hostels &amp; Travel home" width="44" height="44" /></a>
+                <span class="mhead__where">@Where</span>
+                <a class="mhead__basket" href="/basket" rel="nofollow" aria-label="@($"Basket{(Basket.Count > 0 ? $", {Basket.Count} item{(Basket.Count == 1 ? "" : "s")}" : "")}")">
+                    <i class="fas fa-basket-shopping" aria-hidden="true"></i>
+                    @if (Basket.Count > 0)
+                    {
+                        <em>@Basket.Count</em>
+                    }
+                </a>
+            </div>
             <a class="navbar-brand navbar-brand-mobile nav-link d-flex d-lg-none" href="/">
                 <img src="@Logo" alt="Fuse Hostels &amp; Travel Brand Logo" height="85" />
             </a>
@@ -137,6 +149,24 @@
     private string IconColour => Light ? "background: #090511;" : "background: #FFFFFF;";
 
     private string LinkClass => _menuOpen ? "nav-link text-white" : "nav-link";
+
+    /// <summary>The phone header's "where you are": the hostel's or tour's name, else the section's.</summary>
+    private string Where => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Split('/', StringSplitOptions.RemoveEmptyEntries) switch
+    {
+        ["hostels", var slug, ..] => Chrome.Hostels.FirstOrDefault(h => h.Slug == slug)?.Name ?? "Hostels",
+        ["tours", "staff-booking", var slug, ..] => Chrome.Tours.FirstOrDefault(t => t.Slug == slug)?.Name ?? "Tours",
+        ["tours", var slug, ..] => Chrome.Tours.FirstOrDefault(t => t.Slug == slug)?.Name ?? "Tours",
+        ["hostels"] => "Hostels",
+        ["tours"] => "Tours",
+        ["events", ..] => "What's on",
+        ["our-story"] => "Our story",
+        ["blogs-and-tips", ..] => "Blogs & tips",
+        ["contact"] => "Contact",
+        ["basket"] => "Basket",
+        ["checkout"] => "Checkout",
+        ["my-account", ..] => "My account",
+        _ => "",
+    };
 
     /// <summary>A top-level link, highlighted on its own page (legacy "active").</summary>
     private string Link(string href) => IsCurrent(href) ? $"{LinkClass} active" : LinkClass;

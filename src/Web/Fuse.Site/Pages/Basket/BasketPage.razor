@@ -7,65 +7,178 @@
 
 <SeoHead PageName="Basket" />
 
-<section class="bg-light">
-    <div class="container py-5">
-        <div class="card basket-card">
-            <div class="row g-0">
-                <div class="col-lg-8">
-                    <div class="p-4 p-lg-5">
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-                            <h1 class="fw-bold mb-0 text-black display-3">Basket</h1>
-                            <h6 class="mb-0 text-muted">@($"{Basket.Count} item{(Basket.Count == 1 ? "" : "s")}")</h6>
-                        </div>
-                        <hr class="my-4" />
-                        @if (!Basket.Loaded || (Basket.Count > 0 && _quote is null))
-                        {
-                            <LoadingMessage Text="Loading your basket…" />
-                        }
-                        else if (Basket.Count == 0)
-                        {
-                            <p>Your basket is empty.</p>
-                        }
-                        else
-                        {
-                            @if (_quote!.Stay is { } stay)
+@if (Basket.Loaded && Basket.Count == 0)
+{
+    @* Nothing in it yet: where to start (a bed, a tour) and what's on tonight. *@
+    <section class="trip-empty-hero">
+        <div class="container">
+            <span class="tilted">Your trip</span>
+            <h1>Nothing here<span>yet</span></h1>
+            <p>Find a bed, add a tour or two, and it all goes in one booking, at our best price.</p>
+        </div>
+    </section>
+    <section class="trip-page trip-page--empty">
+        <div class="container">
+            <div class="trip-start">
+                <article class="trip-start__card is-stay">
+                    <span class="tilted">Stay with us</span>
+                    @if (_hostels is [var only])
+                    {
+                        <span class="trip-start__photo" style="@(only.ImagePath is null ? null : $"background-image:{CdnImages.Background(only.ImagePath, 800)}")"></span>
+                        <div class="trip-start__body">
+                            <h2>FUSE @only.Name</h2>
+                            @if (EventDisplay.Summary(only.ShortDescription, 140) is { Length: > 0 } about)
                             {
-                                <StayLines Stay="stay" Editable="true" OnRemove="RemoveStayAsync" />
+                                <p>@about</p>
                             }
-                            <BasketLines Lines="_quote.Lines" Editable="true" OnRemove="RemoveAsync" />
-                        }
-                        <div class="pt-4">
-                            <a href="/tours" class="text-body"><i class="fas fa-long-arrow-alt-left me-2"></i>Continue Exploring</a>
+                            <a class="btn btn-primary" href="@($"/hostels/{only.Slug}#book")"><i class="far fa-calendar me-2" aria-hidden="true"></i>Pick your dates</a>
                         </div>
-                    </div>
-                </div>
-                <div class="col-lg-4 basket-card__summary">
-                    <div class="p-4 p-lg-5">
-                        <h3 class="fw-bold mb-5 mt-2 pt-1">Summary</h3>
-                        <div class="d-flex justify-content-between mb-4">
-                            <h5 class="text-uppercase">Total</h5>
-                            <h5>@Money.Usd(_quote?.Total ?? 0)</h5>
+                    }
+                    else
+                    {
+                        <div class="trip-start__body">
+                            <h2>Our hostels</h2>
+                            <ul class="trip-start__list">
+                                @foreach (var hostel in _hostels ?? [])
+                                {
+                                    <li><a href="@($"/hostels/{hostel.Slug}#book")">FUSE @hostel.Name<i class="fas fa-arrow-right" aria-hidden="true"></i></a></li>
+                                }
+                            </ul>
                         </div>
-                        @if (_quote is { Bookable: false } && Basket.Count > 0)
-                        {
-                            <p class="small text-danger">Some of your basket can't be booked as it is. Change or remove it to continue.</p>
-                        }
-                        <hr class="my-4" />
-                        @if (Basket.Count > 0)
-                        {
-                            <a role="button" href="/checkout" class="@($"btn btn-primary btn-block btn-lg{(_quote?.Bookable == true ? "" : " disabled")}")">Proceed To Checkout</a>
-                        }
+                    }
+                </article>
+                <article class="trip-start__card is-tour">
+                    <span class="tilted">Tours from the hostel</span>
+                    <div class="trip-start__body">
+                        <div class="trip-start__tours">
+                            @foreach (var tour in (_tours ?? []).Take(2))
+                            {
+                                <a class="trip-start__tour" href="@($"/tours/{tour.Slug}")" @key="tour.Id">
+                                    <span class="trip-start__tour-photo" style="@(tour.ImagePath is null ? null : $"background-image:{CdnImages.Background(tour.ImagePath, 500)}")"></span>
+                                    <b>@EventDisplay.WithoutEmoji(EventDisplay.PlainLetters(tour.Name))</b>
+                                </a>
+                            }
+                        </div>
+                        <a class="btn btn-outline-primary trip-start__all" href="/tours">See all @(_tours?.Count ?? 0) tours <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
                     </div>
-                </div>
+                </article>
             </div>
+            <TripEvents From="Today" Until="Today.AddDays(1)" Title="Tonight at FUSE" />
+        </div>
+    </section>
+}
+else
+{
+<section class="trip-page">
+    <div class="container">
+        <div class="trip-page__grid">
+            <div>
+                <div class="trip-page__head">
+                    <div><span class="tilted">Your trip</span><h1>Basket</h1></div>
+                    @if (Basket.Count > 0)
+                    {
+                        <small>@($"{Basket.Count} item{(Basket.Count == 1 ? "" : "s")}")</small>
+                    }
+                </div>
+                @if (!Basket.Loaded || (Basket.Count > 0 && _quote is null))
+                {
+                    <LoadingMessage Text="Loading your basket…" />
+                }
+                else
+                {
+                    @if (_quote!.Stay is { } stay)
+                    {
+                        <div class="trip-group"><i class="fas fa-bed is-stay" aria-hidden="true"></i>Your stay</div>
+                        <TripStayCard Stay="stay" Photo="@HostelPhoto(stay.HostelId)" OnRemove="RemoveStayAsync" />
+                    }
+                    @if (_quote.Lines.Count > 0)
+                    {
+                        <div class="trip-group"><i class="fas fa-person-hiking is-tour" aria-hidden="true"></i>Your tours</div>
+                        @foreach (var line in _quote.Lines)
+                        {
+                            <TripTourCard Line="line" OnRemove="RemoveAsync" @key="line.DepartureId" />
+                        }
+                    }
+                    @if (Basket.Stay is { } kept && Basket.Items.Count == 0 && _stayTours.Count > 0)
+                    {
+                        @* A stay and no tours: the tours during it, added from here. *@
+                        <div class="trip-group"><i class="fas fa-person-hiking is-tour" aria-hidden="true"></i>Make a trip of it<small>Tours during your stay</small></div>
+                        <div class="trip-make">
+                            <StayTours Tours="_stayTours" Loading="false" Guests="@Math.Max(1, kept.Guests)" Pickup="@kept.HostelName" />
+                        </div>
+                    }
+                    else if (Basket.Stay is null && Chrome?.StayBooking == true && Basket.StaffId is null
+                             && Basket.Items.OrderBy(i => i.Start).FirstOrDefault(i => i.StayHostels.Count > 0) is { } first)
+                    {
+                        @* Tours and no stay: a bed for the first tour's night. *@
+                        <div class="trip-make">
+                            <StayAddCard Hostels="first.StayHostels" PickedDay="DateOnly.FromDateTime(first.Start)" OpenRooms="r => _rooms = r" />
+                        </div>
+                    }
+                    @if (Basket.TripDays() is { } trip)
+                    {
+                        <TripEvents HostelId="trip.HostelId" From="trip.From" Until="trip.Until" Title="What's on while you're here" />
+                    }
+                }
+            </div>
+            @if (Basket.Count > 0 && _quote is not null)
+            {
+                <aside class="trip-side">
+                    <span class="tilted">Summary</span>
+                    @if (_quote.Stay is { } summaryStay)
+                    {
+                        <div class="trip-side__line"><span>Stay · @summaryStay.Nights night@(summaryStay.Nights == 1 ? "" : "s")</span><span>@Money.Usd(summaryStay.Total)</span></div>
+                    }
+                    @if (_quote.Lines.Count > 0)
+                    {
+                        <div class="trip-side__line"><span>Tours · @_quote.Lines.Count</span><span>@Money.Usd(_quote.Lines.Where(l => l.Problem is null).Sum(l => l.Total))</span></div>
+                    }
+                    <div class="trip-side__total"><span>Total</span><span>@Money.Usd(_quote.Total)</span></div>
+                    @if (_quote.Stay?.Saving > 0)
+                    {
+                        <p class="trip-side__save">You save @Money.Usd(_quote.Stay.Saving) booking direct</p>
+                    }
+                    @if (!_quote.Bookable)
+                    {
+                        <p class="trip-side__problem">Some of your basket can't be booked as it is. Change or remove it to continue.</p>
+                    }
+                    <a href="/checkout" class="@($"btn btn-primary trip-side__go{(_quote.Bookable ? "" : " disabled")}")">Checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
+                    <a href="/tours" class="trip-side__keep">Keep exploring</a>
+                </aside>
+                @* Phones: the total and Checkout above the tab bar. *@
+                <div class="trip-paybar d-lg-none">
+                    <div>
+                        <small>Total · @($"{Basket.Count} item{(Basket.Count == 1 ? "" : "s")}")</small>
+                        <b>@Money.Usd(_quote.Total)</b>
+                        @if (_quote.Stay?.Saving > 0)
+                        {
+                            <small class="is-save">You save @Money.Usd(_quote.Stay.Saving) booking direct</small>
+                        }
+                    </div>
+                    <a href="/checkout" class="@($"btn btn-primary{(_quote.Bookable ? "" : " disabled")}")">Checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
+                </div>
+            }
         </div>
     </div>
 </section>
+}
+<StayRoomsModal Request="_rooms" Closed="() => _rooms = null" />
 
 @code {
     [CascadingParameter] private Basket Basket { get; set; } = null!;
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+
+    private string? HostelPhoto(DefaultIdType hostelId) => Chrome?.Hostels.FirstOrDefault(h => h.Id == hostelId)?.ImagePath;
 
     private BasketQuote? _quote;
+    /// <summary>For an empty basket: the hostels and tours to start from.</summary>
+    private IReadOnlyList<SiteCard>? _hostels, _tours;
+    /// <summary>A stay and no tours: the tours during it.</summary>
+    private IReadOnlyList<SiteStayTour> _stayTours = [];
+    private (DefaultIdType, DateOnly, DateOnly)? _stayToursFor;
+    private StayRoomsRequest? _rooms;
+
+    private static DateOnly Today => DateOnly.FromDateTime(EventDates.Now);
 
     protected override async Task OnInitializedAsync()
     {
@@ -80,10 +193,30 @@
         StateHasChanged();
     });
 
-    private async Task QuoteAsync() =>
+    private async Task QuoteAsync()
+    {
         _quote = Basket.Count == 0 ? new BasketQuote([])
             : await Api.Send(new QuoteBasket([.. Basket.Items.Select(i => new BasketLineRequest(i.DepartureId, i.Guests, i.Pickup))], Basket.StaffId,
                 Basket.StayRequest()));
+        if (Basket.Count == 0 && _hostels is null)
+        {
+            var hostels = Api.Send(new ListSiteHostels()).AsTask();
+            var tours = Api.Send(new ListSiteTours()).AsTask();
+            (_hostels, _tours) = (await hostels, await tours);
+        }
+        if (Basket.Stay is { } stay && Basket.Items.Count == 0 && _stayToursFor != (stay.HostelId, stay.CheckIn, stay.CheckOut))
+        {
+            _stayToursFor = (stay.HostelId, stay.CheckIn, stay.CheckOut);
+            try
+            {
+                _stayTours = await Api.Send(new ListSiteStayTours(stay.HostelId, stay.CheckIn, stay.CheckOut));
+            }
+            catch (AppException)
+            {
+                _stayTours = [];
+            }
+        }
+    }
 
     private Task RemoveStayAsync((string RoomTypeId, string RateId) room) =>
         Basket.Stay?.Rooms.FirstOrDefault(r => r.RoomTypeId == room.RoomTypeId && r.RateId == room.RateId) is { } line

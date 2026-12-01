@@ -1,0 +1,102 @@
+@* The phone's menu (the tab bar's Menu): full screen on black, the sections as big numbered rows (the current one
+   marked), hostels and tours as rows of photos to go straight to one, then Sign in (or My account) and Book now, and
+   the socials. Closes on any link. *@
+@inject NavigationManager Navigation
+
+@if (Open)
+{
+    <div class="mmenu d-lg-none" role="dialog" aria-modal="true" aria-label="Menu">
+        <div class="mmenu__top">
+            <span class="tilted mmenu__label">Menu</span>
+            <button type="button" class="mmenu__close" aria-label="Close menu" @onclick="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <ol class="mmenu__list">
+            <li>
+                @Row(1, "Hostels", "/hostels", Chrome.Hostels.Count > 1 ? $"{Chrome.Hostels.Count} hostels" : null)
+                @Rail(Chrome.Hostels.Select(h => (h.Name, $"/hostels/{h.Slug}", h.ImagePath)), wide: true)
+            </li>
+            <li>
+                @Row(2, "Tours", "/tours", Chrome.Tours.Count > 0 ? $"{Chrome.Tours.Count} tour{(Chrome.Tours.Count == 1 ? "" : "s")}" : null)
+                @Rail(Chrome.Tours.Select(t => (t.Name, $"/tours/{t.Slug}", t.ImagePath)), wide: false)
+            </li>
+            <li>@Row(3, "What's on", "/events", null)</li>
+            <li>@Row(4, "Our story", "/our-story", null)</li>
+            <li>@Row(5, "Blogs & tips", "/blogs-and-tips", null)</li>
+            <li>@Row(6, "Contact", "/contact", null)</li>
+        </ol>
+        <div class="mmenu__foot">
+            <AuthorizeView>
+                <Authorized>
+                    <a class="btn btn-outline-light mmenu__btn" href="/my-account/bookings"><i class="far fa-user me-2" aria-hidden="true"></i>My account</a>
+                </Authorized>
+                <NotAuthorized>
+                    <button type="button" class="btn btn-outline-light mmenu__btn" @onclick="SignIn"><i class="far fa-user me-2" aria-hidden="true"></i>Sign in</button>
+                </NotAuthorized>
+            </AuthorizeView>
+            <button type="button" class="btn btn-primary mmenu__btn mmenu__book" @onclick="Book">Book now</button>
+            <div class="mmenu__social">
+                <span>Follow the crew</span>
+                <span>
+                    <a href="https://www.instagram.com/fusehostels" target="_blank" rel="noopener" aria-label="Fuse on Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+                    <a href="https://www.facebook.com/fusehostelsandtravel" target="_blank" rel="noopener" aria-label="Fuse on Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+                </span>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private ISiteDialogs Dialogs { get; set; } = null!;
+    [Parameter, EditorRequired] public SiteChrome Chrome { get; set; } = null!;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private static readonly string[] Colours = ["#d1ac00", "#ab3dff", "rgb(255, 102, 102)", "rgb(251, 98, 246)"];
+
+    private string Path => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+
+    private bool Current(string href) =>
+        Path.Equals(href, StringComparison.OrdinalIgnoreCase) || Path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+
+    private RenderFragment Row(int number, string title, string href, string? note) =>
+        @<a class="@($"mmenu__row{(Current(href) ? " is-current" : "")}")" href="@href" aria-current="@(Current(href) ? "page" : null)" @onclick="Close">
+            <span class="mmenu__no" aria-hidden="true">@number.ToString("00")</span>
+            <b>@title</b>
+            @if (note is not null)
+            {
+                <small>@note</small>
+            }
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </a>;
+
+    private RenderFragment Rail(IEnumerable<(string Name, string Href, string? Photo)> items, bool wide) => __builder =>
+    {
+        var list = items.ToList();
+        if (list.Count == 0)
+            return;
+        <div class="mmenu__rail">
+            @for (var i = 0; i < list.Count; i++)
+            {
+                var (name, href, photo) = list[i];
+                <a class="@($"mmenu__card{(wide ? " is-wide" : "")}")" href="@href" style="@($"--c: {Colours[(wide ? i : i + 1) % Colours.Length]}")" @onclick="Close">
+                    <span class="mmenu__photo" style="@(photo is null ? null : $"background-image:{CdnImages.Background(photo, 400)}")"></span>
+                    <span class="mmenu__name">@EventDisplay.WithoutEmoji(EventDisplay.PlainLetters(name))</span>
+                </a>
+            }
+        </div>
+    };
+
+    private Task Close() => Closed.InvokeAsync();
+
+    private async Task SignIn()
+    {
+        await Close();
+        Dialogs.OpenSignIn();
+    }
+
+    private async Task Book()
+    {
+        await Close();
+        Dialogs.OpenBookNow();
+    }
+}

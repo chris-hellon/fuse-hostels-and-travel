@@ -115,6 +115,21 @@ public sealed class Basket
 
     public BasketItem? Find(DefaultIdType departureId) => _items.FirstOrDefault(i => i.DepartureId == departureId);
 
+    /// <summary>
+    /// The trip's hostel and days, for what's on while they're here: the stay's nights; else the tours' days (at a hostel
+    /// where the first one is, when known). Null when the basket's empty.
+    /// </summary>
+    public (DefaultIdType? HostelId, DateOnly From, DateOnly Until)? TripDays()
+    {
+        if (Stay is { } stay)
+            return (stay.HostelId, stay.CheckIn, stay.CheckOut);
+        if (_items.Count == 0)
+            return null;
+        var first = _items.MinBy(i => i.Start)!;
+        var last = _items.Max(i => i.Start);
+        return (first.StayHostels.FirstOrDefault()?.Id, DateOnly.FromDateTime(first.Start), DateOnly.FromDateTime(last).AddDays(1));
+    }
+
     /// <summary>A tour's page, through the staff booking link while the basket has one (a tour shown only by QR code
     /// has no public page).</summary>
     public string TourLink(string slug) => StaffId is { } staff ? $"/tours/staff-booking/{slug}/{staff}" : $"/tours/{slug}";
@@ -145,6 +160,8 @@ public sealed record BasketItem
     public decimal UnitPrice { get; init; }
     public int Guests { get; init; }
     public string? Pickup { get; init; }
+    /// <summary>The hostels in the tour's location a stay can be booked at (Your trip's "Add a bed"); none in older baskets.</summary>
+    public IReadOnlyList<SiteStayHostel> StayHostels { get; init; } = [];
 
     public decimal Total => UnitPrice * Guests;
 }

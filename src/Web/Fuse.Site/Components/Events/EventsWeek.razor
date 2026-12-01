@@ -68,7 +68,7 @@
                         @foreach (var row in rows)
                         {
                             <li class="evweek__row" style="@($"--accent: {EventDisplay.Colour(row.First.Colour)}")" @key="row.First.EventId">
-                                <a class="evweek__pic" href="@row.First.Url" tabindex="-1" aria-hidden="true"
+                                <a class="evweek__pic" href="@EventDisplay.UrlOn(row.First)" tabindex="-1" aria-hidden="true"
                                    style="@(row.First.ImagePath is { } photo ? $"background-image:{CdnImages.Background(photo, 500)}" : null)"></a>
                                 <span class="evweek__time" style="@EventDisplay.TileStyle(row.First.Colour)">
                                     <b>@StartTime(row.First)</b>
@@ -76,14 +76,14 @@
                                 </span>
                                 <div class="evweek__what">
                                     <span class="evweek__cat">@(string.Join("  ·  ", new[] { row.First.CategoryName, EventDisplay.Where(row.First) }.Where(t => !string.IsNullOrEmpty(t))).ToUpperInvariant())</span>
-                                    <a class="evweek__name" href="@row.First.Url">@EventDisplay.PlainLetters(row.First.Name)</a>
+                                    <a class="evweek__name" href="@EventDisplay.UrlOn(row.First)">@EventDisplay.PlainLetters(row.First.Name)</a>
                                     <span class="evweek__meta">@row.Times@(EventDisplay.Summary(row.First.ShortDescription, 120) is { Length: > 0 } text ? $"  ·  {text}" : "")</span>
                                     <div class="evweek__actions">
                                         @if (EventDisplay.Bookable(row.First))
                                         {
                                             <EventBook Booking="row.First.Booking" Date="row.First.Date" Class="btn btn-primary">@EventDisplay.BookText(row.First)</EventBook>
                                         }
-                                        <a class="btn btn-outline-primary" href="@row.First.Url">View event</a>
+                                        <a class="btn btn-outline-primary" href="@EventDisplay.UrlOn(row.First)">View event</a>
                                         @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
                                         <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(row.First)" target="_top"><i class="far fa-calendar-plus me-2" aria-hidden="true"></i>Add to calendar</a>
                                     </div>
@@ -109,18 +109,18 @@
                                         <span class="evweek__tile-label">@o.Start.ToString("ddd").ToUpperInvariant()</span>
                                         <span class="evweek__tile-day">@o.Start.Day</span>
                                     </span>
-                                    <a class="evweek__big-name" href="@o.Url">@EventDisplay.PlainLetters(o.Name)</a>
+                                    <a class="evweek__big-name" href="@EventDisplay.UrlOn(o)">@EventDisplay.PlainLetters(o.Name)</a>
                                 </div>
                                 <p class="evweek__big-text">@BigText(o)</p>
                                 <div class="evweek__actions">
                                     @if (EventDisplay.Bookable(o))
                                     {
                                         <EventBook Booking="o.Booking" Date="o.Date" Class="btn btn-primary">@EventDisplay.BookText(o)</EventBook>
-                                        <a class="btn btn-outline-primary" href="@o.Url">View event</a>
+                                        <a class="btn btn-outline-primary" href="@EventDisplay.UrlOn(o)">View event</a>
                                     }
                                     else
                                     {
-                                        <a class="btn btn-outline-primary" href="@o.Url">View event</a>
+                                        <a class="btn btn-outline-primary" href="@EventDisplay.UrlOn(o)">View event</a>
                                         <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(o)" target="_top">Add to calendar</a>
                                     }
                                 </div>

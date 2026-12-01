@@ -1,0 +1,45 @@
+@* "Added to your trip": slides up (a phone) or pops up (a wide screen) when something goes in the basket, with what was
+   added, what goes well with it (the page's content: a room for a tour, the tours during a stay), Keep browsing and
+   Checkout. *@
+@inject NavigationManager Navigation
+
+@if (Open)
+{
+    <div class="trip-sheet-backdrop" @onclick="Close"></div>
+    <div class="trip-sheet trip-sheet--pop" role="dialog" aria-modal="true" aria-label="Added to your trip">
+        @* The top stays put while what goes with it scrolls beneath. *@
+        <div class="trip-sheet__top">
+            <span class="trip-sheet__handle d-lg-none" aria-hidden="true"></span>
+            <button type="button" class="trip-dock__close trip-sheet__x d-none d-lg-grid" aria-label="Close" @onclick="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <div class="trip-added">
+                <span class="trip-added__tick" aria-hidden="true"><i class="fas fa-check"></i></span>
+                <div>
+                    <small>Added to your trip</small>
+                    <b>@Title</b>
+                    <span>@Detail</span>
+                </div>
+            </div>
+        </div>
+        @if (ChildContent is not null)
+        {
+            <span class="tilted trip-sheet__kicker">@Kicker</span>
+            @ChildContent
+        }
+        <div class="trip-sheet__pair">
+            <button type="button" class="btn btn-outline-dark" @onclick="Close">Keep browsing</button>
+            <a class="btn btn-primary" href="/checkout">Checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Detail { get; set; } = "";
+    /// <summary>The tilted label over what goes with it ("Staying in Hoi An?").</summary>
+    [Parameter] public string Kicker { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private Task Close() => Closed.InvokeAsync();
+}

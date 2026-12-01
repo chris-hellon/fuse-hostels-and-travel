@@ -16,6 +16,7 @@ export function watchScroll(dotnet) {
     let last = null;
     const report = () => {
         const y = window.scrollY;
+        bars(y);
         const state = `${y > 86}|${y > 20}`;
         if (state !== last) {
             last = state;
@@ -49,7 +50,36 @@ export function unwatchScroll() {
 }
 
 /** Pad under the header, size circles and cards, and reveal what's in view (legacy did all this on load). */
-function settle() { padMain(); sizeCircles(); sizeLightboxCards(); staggerCards(); reveal(); }
+function settle() { padMain(); sizeCircles(); sizeLightboxCards(); staggerCards(); reveal(); bars(window.scrollY); }
+
+/** A page's booking: the tour's or hostel's (#book), or a hostel's without online stays (#book-now). */
+const booking = () => document.getElementById('book') ?? document.getElementById('book-now');
+
+let lastY = 0;
+
+/**
+ * Phones, on a page with a booking: the header tucks away while scrolling down and is back on scrolling up
+ * (body.nav-tucked), and the booking bar hides while the booking's on screen (body.book-in-view).
+ */
+function bars(y) {
+    const book = booking();
+    const body = document.body;
+    const dy = y - lastY;
+    lastY = y;
+    if (!book || !mobile() || y < 200) body.classList.remove('nav-tucked');
+    else if (dy > 4) body.classList.add('nav-tucked');
+    else if (dy < -4) body.classList.remove('nav-tucked');
+    const box = book?.getBoundingClientRect();
+    body.classList.toggle('book-in-view', !!box && box.top < window.innerHeight * .8 && box.bottom > 120);
+}
+
+/** The tab bar's and booking bar's Book: to the page's booking, if it has one (false: it hasn't). */
+export function scrollToBook() {
+    const book = booking();
+    if (!book) return false;
+    scrollToSection(book.id);
+    return true;
+}
 
 /** After moving to another page. The header re-rendering for it, and the page appearing once its data loads, are
  *  DOM changes, which settle again (watchScroll). */
@@ -90,13 +120,13 @@ export function scrollToSection(id) {
     window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - (nav?.offsetHeight ?? 0), behavior: 'smooth' });
 }
 
-/** Scrolls to a section only when its top is out of sight (below the top 60% of the screen, or above it): on a phone,
- *  what a tap changed further down the page comes into view; on a wide screen, where it's already in view, nothing moves. */
-export function revealSection(id) {
+/** Scrolls to a section only when its top is out of sight (below the top part of the screen, 60% unless given, or above
+ *  it): on a phone, what a tap changed further down the page comes into view; where it's already in view, nothing moves. */
+export function revealSection(id, within = .6) {
     const target = document.getElementById(id);
     if (!target) return;
     const top = target.getBoundingClientRect().top;
-    if (top > window.innerHeight * .6 || top < 0)
+    if (top > window.innerHeight * within || top < 0)
         scrollToSection(id);
 }
 

@@ -1,0 +1,250 @@
+@* Your trip, on every page while a booking's being built: what's in the basket and its total, with what's missing
+   (a bed for a tour's night, or the tours during the stay), opening to the whole trip and checkout. Above the tab bar on
+   a phone, bottom right on a wide screen (not on the hostel page there, which has its own summary beside the rooms).
+   With nothing in the basket, a tour's or hostel's page has a bar (phones) to its booking instead, hidden while that's
+   in view. Not on the basket and checkout pages. *@
+@implements IAsyncDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IApi Api
+
+@if (Hidden)
+{
+    @* The basket and checkout show the trip themselves. *@
+}
+else if (Basket.Count > 0)
+{
+    <aside class="@($"trip-dock{(_open ? " is-open" : "")}")" aria-label="Your trip">
+        @if (_open)
+        {
+            <div class="trip-sheet-backdrop" @onclick="() => SetOpenAsync(false)"></div>
+            <div class="trip-sheet trip-dock__sheet" role="dialog" aria-modal="true" aria-label="Your trip">
+                <div class="trip-sheet__top">
+                    <span class="trip-sheet__handle d-lg-none" aria-hidden="true"></span>
+                    <div class="trip-dock__head">
+                        <span class="tilted">Your trip</span>
+                        <button type="button" class="trip-dock__close" aria-label="Close" @onclick="() => SetOpenAsync(false)"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <ul class="trip-lines">
+                    @if (Basket.Stay is { } stay)
+                    {
+                        @foreach (var room in stay.Rooms)
+                        {
+                            <li class="trip-line" @key="(room.RoomTypeId, room.RateId)">
+                                <i class="fas fa-bed is-stay" aria-hidden="true"></i>
+                                <div>
+                                    <b>@(room.Quantity > 1 ? $"{room.Quantity} × " : "")@room.RoomTypeName</b>
+                                    <small>@stay.HostelName · @StayDates(stay.CheckIn, stay.CheckOut) · @Nights(stay.Nights)</small>
+                                </div>
+                                <strong>@Money.Usd(room.Total)</strong>
+                            </li>
+                        }
+                    }
+                    @foreach (var item in Basket.Items)
+                    {
+                        <li class="trip-line" @key="item.DepartureId">
+                            <i class="fas fa-person-hiking is-tour" aria-hidden="true"></i>
+                            <div>
+                                <b>@item.TourName</b>
+                                <small>@item.Start.ToString("ddd d MMM · h:mm tt") · @item.Guests guest@(item.Guests == 1 ? "" : "s")</small>
+                            </div>
+                            <strong>@Money.Usd(item.Total)</strong>
+                        </li>
+                    }
+                </ul>
+                <div class="trip-dock__total"><span>Total</span><span>@Money.Usd(Basket.Total)</span></div>
+                @if (Saving > 0)
+                {
+                    <p class="trip-dock__save">You save @Money.Usd(Saving) booking direct</p>
+                }
+                @if (BedFor is { } bed)
+                {
+                    <button type="button" class="trip-offer" @onclick="() => OpenRoomsAsync(bed)">
+                        <span class="trip-offer__photo" style="@(bed.Hostel.ImagePath is { } photo ? $"background-image:{CdnImages.Background(photo, 200)}" : null)"></span>
+                        <span><b>Add a bed at @bed.Hostel.Name</b><small>@StayDates(bed.CheckIn, bed.CheckOut) · @Nights(bed.CheckOut.DayNumber - bed.CheckIn.DayNumber) · same booking</small></span>
+                        <i class="fas fa-plus" aria-hidden="true"></i>
+                    </button>
+                }
+                else if (Basket.Stay is { } kept && Basket.Items.Count == 0 && _stayTours.Count > 0)
+                {
+                    <p class="trip-sheet__why">Tours leaving from the hostel during your stay:</p>
+                    <StayTours Tours="_stayTours" Loading="false" Guests="@Math.Max(1, kept.Guests)" Pickup="@kept.HostelName" />
+                }
+                <div class="trip-sheet__pair">
+                    <a class="btn btn-outline-dark" href="/basket">View basket</a>
+                    <a class="btn btn-primary" href="/checkout">Checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
+                </div>
+            </div>
+        }
+        <div class="trip-dock__bar">
+            <div class="trip-dock__main">
+                <span class="trip-dock__stack" aria-hidden="true">
+                    @if (Basket.Stay is not null)
+                    {
+                        <span class="is-stay"><i class="fas fa-bed"></i></span>
+                    }
+                    @if (Basket.Items.Count > 0)
+                    {
+                        <span class="is-tour"><i class="fas fa-person-hiking"></i></span>
+                    }
+                </span>
+                <span class="trip-dock__what"><small>Your trip · @Summary</small><b>@Money.Usd(Basket.Total)</b></span>
+                <button type="button" class="btn btn-primary trip-dock__view" aria-expanded="@(_open ? "true" : "false")" @onclick="() => SetOpenAsync(!_open)">
+                    View <i class="@($"fas {(_open ? "fa-chevron-down" : "fa-chevron-up")} ms-1")" aria-hidden="true"></i>
+                </button>
+            </div>
+            @if (BedFor is { } nudgeBed)
+            {
+                <button type="button" class="trip-dock__nudge" @onclick="() => OpenRoomsAsync(nudgeBed)">
+                    <i class="fas fa-bed" aria-hidden="true"></i>Add a bed for @nudgeBed.CheckIn.ToString("ddd d MMM")<i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            }
+            else if (Basket.Stay is not null && Basket.Items.Count == 0 && _stayTours.Count > 0)
+            {
+                <button type="button" class="trip-dock__nudge" @onclick="() => SetOpenAsync(true)">
+                    <i class="fas fa-person-hiking" aria-hidden="true"></i>@_stayTours.Count tour@(_stayTours.Count == 1 ? " runs" : "s run") during your stay<i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            }
+        </div>
+    </aside>
+    <StayRoomsModal Request="_rooms" Closed="() => _rooms = null" />
+}
+else if (BookingPage is { } bookingPage)
+{
+    <div class="trip-bar d-lg-none">
+        <span class="trip-dock__what"><small>@bookingPage.Name</small><b>@bookingPage.Prompt</b></span>
+        <button type="button" class="btn btn-primary" @onclick="ToBookingAsync">Book</button>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+    [Parameter, EditorRequired] public SiteChrome Chrome { get; set; } = null!;
+
+    private bool _open;
+    private StayRoomsRequest? _rooms;
+    private IReadOnlyList<SiteStayTour> _stayTours = [];
+    private (DefaultIdType, DateOnly, DateOnly)? _stayToursFor;
+    private FuseJs? _js;
+    private FuseJs Js => _js ??= new FuseJs(JS);
+
+    private static DateOnly Today => DateOnly.FromDateTime(EventDates.Now);
+
+    private string[] Segments => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The basket and checkout have the trip on the page; a hostel's own booking page is a form.</summary>
+    private bool Hidden => Segments is ["basket", ..] or ["checkout", ..] or ["order-failed", ..] or ["payment-confirmation", ..]
+        or ["travaloud-payment-confirmation", ..] or ["hostels", _, "book", ..];
+
+    /// <summary>A tour's or hostel's page: its name and what its booking asks first.</summary>
+    private (string Name, string Prompt)? BookingPage => Segments switch
+    {
+        ["tours", "staff-booking", var slug, ..] => (Chrome.Tours.FirstOrDefault(t => t.Slug == slug)?.Name ?? "This tour", "Pick a date"),
+        ["tours", var slug] => (Chrome.Tours.FirstOrDefault(t => t.Slug == slug)?.Name ?? "This tour", "Pick a date"),
+        ["hostels", var slug] => (Chrome.Hostels.FirstOrDefault(h => h.Slug == slug)?.Name ?? "This hostel", "Pick your dates"),
+        _ => null,
+    };
+
+    private string Summary
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (Basket.Stay is { } stay)
+                parts.Add(stay.Rooms.Count == 1 ? "1 room" : $"{stay.Rooms.Count} rooms");
+            if (Basket.Items.Count > 0)
+                parts.Add(Basket.Items.Count == 1 ? "1 tour" : $"{Basket.Items.Count} tours");
+            return string.Join(" · ", parts);
+        }
+    }
+
+    /// <summary>
+    /// Tours and no stay: a bed at a hostel where the first tour is (the night before it, not before tonight, to the day after).
+    /// </summary>
+    private StayRoomsRequest? BedFor
+    {
+        get
+        {
+            if (!Chrome.StayBooking || Basket.Stay is not null || Basket.StaffId is not null)
+                return null;
+            if (Basket.Items.OrderBy(i => i.Start).FirstOrDefault(i => i.StayHostels.Count > 0) is not { } first)
+                return null;
+            var day = DateOnly.FromDateTime(first.Start);
+            var checkIn = day.AddDays(-1) < Today ? Today : day.AddDays(-1);
+            var checkOut = day.AddDays(1) > checkIn ? day.AddDays(1) : checkIn.AddDays(1);
+            return new StayRoomsRequest(first.StayHostels[0], checkIn, checkOut);
+        }
+    }
+
+    private decimal Saving => Basket.Stay?.Rooms.Where(r => r.StandardUnitPrice is not null).Sum(r => (r.StandardUnitPrice!.Value - r.UnitPrice) * r.Quantity) ?? 0;
+
+    protected override void OnInitialized()
+    {
+        Basket.Changed += Refresh;
+        Navigation.LocationChanged += Moved;
+    }
+
+    private void Refresh() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await LoadStayToursAsync();
+    });
+
+    private void Moved(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        await SetOpenAsync(false);
+        StateHasChanged(); // another page: shown or not, the bar or the trip
+    });
+
+    /// <summary>A stay and no tours: the tours during it (once for each stay), for "tours run during your stay".</summary>
+    private async Task LoadStayToursAsync()
+    {
+        if (Basket.Stay is not { } stay || Basket.Items.Count > 0)
+            return;
+        var key = (stay.HostelId, stay.CheckIn, stay.CheckOut);
+        if (_stayToursFor == key)
+            return;
+        _stayToursFor = key;
+        try
+        {
+            _stayTours = await Api.Send(new ListSiteStayTours(stay.HostelId, stay.CheckIn, stay.CheckOut));
+        }
+        catch (AppException)
+        {
+            _stayTours = [];
+        }
+        StateHasChanged();
+    }
+
+    private async Task SetOpenAsync(bool open)
+    {
+        if (_open == open)
+            return;
+        _open = open;
+        StateHasChanged();
+        await Js.InvokeVoidAsync("lockScroll", open);
+    }
+
+    /// <summary>The rooms pop-up, over the page (the trip's sheet closes for it).</summary>
+    private async Task OpenRoomsAsync(StayRoomsRequest request)
+    {
+        await SetOpenAsync(false);
+        _rooms = request;
+    }
+
+    private async Task ToBookingAsync() => await Js.InvokeAsync<bool>("scrollToBook");
+
+    private static string StayDates(DateOnly checkIn, DateOnly checkOut) =>
+        $"{checkIn.ToString(checkIn.Month == checkOut.Month ? "ddd d" : "ddd d MMM")} → {checkOut:ddd d MMM}";
+
+    private static string Nights(int nights) => nights == 1 ? "1 night" : $"{nights} nights";
+
+    public async ValueTask DisposeAsync()
+    {
+        Basket.Changed -= Refresh;
+        Navigation.LocationChanged -= Moved;
+        if (_js is not null)
+            await _js.DisposeAsync();
+    }
+}

@@ -68,11 +68,11 @@
                             @if (EventDisplay.Bookable(shown.First))
                             {
                                 <EventBook Booking="shown.First.Booking" Date="shown.First.Date" Class="btn btn-primary">@EventDisplay.BookText(shown.First).ToUpperInvariant()</EventBook>
-                                <a class="btn btn-outline-light" href="@shown.First.Url">VIEW EVENT</a>
+                                <a class="btn btn-outline-light" href="@EventDisplay.UrlOn(shown.First)">VIEW EVENT</a>
                             }
                             else
                             {
-                                <a class="btn btn-primary" href="@shown.First.Url">VIEW EVENT</a>
+                                <a class="btn btn-primary" href="@EventDisplay.UrlOn(shown.First)">VIEW EVENT</a>
                                 @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
                                 <a class="btn btn-outline-light" href="@EventDisplay.CalendarLink(shown.First)" target="_top"><i class="far fa-calendar-plus me-2" aria-hidden="true"></i>ADD TO CALENDAR</a>
                             }

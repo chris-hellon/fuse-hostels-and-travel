@@ -1,0 +1,588 @@
+// The phone's app shell (Layout/SiteHeader's .mhead, Layout/TabBar, Layout/MobileMenu) and Your trip (Layout/TripDock,
+// Components/Sections/AddedSheet), plus the tap sizes and button contrast the phone audit asked for.
+
+$app-ink: #090511;
+$app-purple: #ab3dff;
+$app-mustard: #d1ac00;
+$app-red: rgb(255, 102, 102);
+$app-mute: #6b6578;
+$app-green: #1f9d55;
+$tabbar-height: 66px;
+$safe-bottom: env(safe-area-inset-bottom, 0px);
+
+// White on the brand purple is 4.34:1; buttons a shade deeper reach 4.74:1 (WCAG 1.4.3 asks 4.5).
+.btn-primary { --mdb-btn-bg: #a336f7; --mdb-btn-border-color: #a336f7; }
+
+// ---- Phones: the slim header, the tab bar's room, tap sizes ---------------------------------------------------
+
+.mhead { display: none; }
+
+@media (max-width: 991px) {
+  nav.navbar { padding-top: 6px !important; padding-bottom: 6px !important; transition: transform .25s ease, background-color .2s; }
+  body.nav-tucked nav.navbar { transform: translateY(-100%); }
+  #navbarToggler, .navbar-brand-mobile, nav.navbar .navbar-collapse { display: none !important; }
+
+  .mhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    color: #fff;
+    &.is-light { color: $app-ink; }
+  }
+
+  .mhead__logo { display: block; flex: 0 0 auto; img { display: block; width: 44px; height: 44px; } }
+
+  .mhead__where {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--mdb-font-din-2014-demi);
+    font-size: .72rem;
+    letter-spacing: .16em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: .75;
+  }
+
+  .mhead__basket {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: inherit;
+    font-size: 1.15rem;
+    &:hover, &:focus { color: inherit; }
+
+    em {
+      position: absolute;
+      top: 3px;
+      right: 0;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 9px;
+      background: $app-red;
+      color: $app-ink;
+      font: 700 .68rem / 18px sans-serif;
+      font-style: normal;
+      text-align: center;
+    }
+  }
+
+  body:has(nav.navbar.always-shadow) main { padding-top: 56px !important; }
+
+  // Room under the page for the tab bar (and the trip's bar above it).
+  body { padding-bottom: calc(#{$tabbar-height} + #{$safe-bottom}); }
+  body:has(.trip-dock), body:has(.trip-bar) { padding-bottom: calc(#{$tabbar-height} + 96px + #{$safe-bottom}); }
+
+  // The tab bar is the way around now; the old floating back-to-top and the hostel page's own bar make way.
+  #btn-back-to-top { display: none !important; }
+  .stay-bar { display: none !important; }
+
+  // Tap sizes (WCAG 2.5.8; 44px as Apple and Google advise): the footer's links, the booking's text links and Add.
+  .stay-link { min-height: 44px; }
+  .stay-rate__controls .btn { min-height: 44px; }
+}
+
+// ---- The tab bar -----------------------------------------------------------------------------------------
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1045;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  height: calc(#{$tabbar-height} + #{$safe-bottom});
+  padding-bottom: $safe-bottom;
+  background: $app-ink;
+}
+
+.tabbar__tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: $tabbar-height;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a49db1;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .62rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  i { font-size: 1.2rem; }
+  &:hover, &:focus { color: #fff; }
+  &.is-current { color: #fff; &::before { content: ""; position: absolute; top: 0; width: 28px; height: 4px; background: $app-mustard; } }
+}
+
+.tabbar__book span {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-top: -30px;
+  border: 2px solid $app-ink;
+  background: $app-purple;
+  box-shadow: 5px 5px 0 0 $app-mustard;
+  color: #fff;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 1.15rem;
+  letter-spacing: .02em;
+  rotate: -4deg;
+  transition: rotate .2s;
+}
+
+.tabbar__book:active span { rotate: 0deg; }
+
+// ---- The menu --------------------------------------------------------------------------------------------
+
+.mmenu {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: max(16px, env(safe-area-inset-top, 0px));
+  background: $app-ink;
+  color: #fff;
+  animation: mmenu-in .22s ease-out;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 110px;
+    right: -90px;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(ellipse at center, #fff 0 30%, transparent 30%) 0 0 / 18px 18px;
+    opacity: .08;
+    pointer-events: none;
+  }
+}
+
+@keyframes mmenu-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .mmenu { animation: none; } }
+
+.mmenu__top { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 18px; }
+span.tilted.mmenu__label { background: $app-purple; font-size: 1.3rem; }
+
+.mmenu__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #fff;
+  background: none;
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+.mmenu__list {
+  position: relative;
+  flex: 1;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+
+  > li { border-top: 1px solid rgba(255, 255, 255, .12); }
+}
+
+.mmenu__row {
+  display: grid;
+  grid-template-columns: 38px auto 1fr 24px;
+  align-items: center;
+  min-height: 54px;
+  padding: 0 18px;
+  color: #fff;
+
+  &:hover, &:focus { color: #fff; }
+  b { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 2rem; line-height: 1; text-transform: uppercase; }
+  small { margin-left: 8px; color: $app-mustard; font-family: var(--mdb-font-din-2014-demi); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; }
+  > i { grid-column: 4; justify-self: end; color: #a49db1; font-size: .95rem; }
+  &.is-current b { padding: 0 .06em; background: linear-gradient(transparent 60%, $app-purple 60%); }
+}
+
+.mmenu__no { color: transparent; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.05rem; -webkit-text-stroke: 1px #a49db1; }
+
+.mmenu__rail {
+  display: flex;
+  gap: 12px;
+  padding: 0 18px 14px 56px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+.mmenu__card {
+  flex: 0 0 auto;
+  width: 116px;
+  scroll-snap-align: start;
+  color: #fff;
+  &.is-wide { width: 200px; }
+  &:hover, &:focus { color: #fff; }
+}
+
+.mmenu__photo {
+  display: block;
+  height: 66px;
+  border: 2px solid #fff;
+  background: #1b1622 center / cover no-repeat;
+  box-shadow: 4px 4px 0 0 var(--c, #{$app-purple});
+  .is-wide & { height: 76px; }
+}
+
+.mmenu__name {
+  display: -webkit-box;
+  margin-top: 9px;
+  overflow: hidden;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: .95rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mmenu__foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px 18px calc(18px + #{$safe-bottom});
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.mmenu__btn { display: flex; align-items: center; justify-content: center; min-height: 50px; }
+
+.mmenu__social {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  color: #a49db1;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .66rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+
+  > span:last-child { display: flex; gap: 10px; }
+  a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, .3); color: #fff; font-size: 1.1rem; }
+}
+
+// ---- Your trip: the bar, the dock and its sheet ------------------------------------------------------------------
+
+.trip-dock, .trip-bar { position: fixed; left: 10px; right: 10px; bottom: calc(#{$tabbar-height} + 10px + #{$safe-bottom}); z-index: 1040; }
+
+.trip-dock__bar, .trip-bar { border: 2px solid $app-ink; background: #fff; box-shadow: 5px 5px 0 0 $app-ink; }
+
+.trip-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  transition: transform .25s ease, opacity .25s;
+
+  .btn { flex: 0 0 auto; min-height: 46px; }
+}
+
+body.book-in-view .trip-bar { opacity: 0; pointer-events: none; transform: translateY(20px); }
+
+.trip-dock__main { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 10px; }
+
+.trip-dock__stack {
+  display: flex;
+  flex: 0 0 auto;
+
+  span {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 2px solid $app-ink;
+    font-size: .85rem;
+    &.is-stay { background: $app-mustard; color: $app-ink; }
+    &.is-tour { background: $app-purple; color: #fff; }
+    & + span { margin-left: -8px; margin-top: 10px; }
+  }
+}
+
+.trip-dock__what {
+  flex: 1;
+  min-width: 0;
+
+  small { display: block; overflow: hidden; color: $app-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .6rem; letter-spacing: .15em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+  b { display: block; overflow: hidden; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.3rem; line-height: 1.05; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+}
+
+.trip-dock__view { flex: 0 0 auto; min-height: 46px; padding-inline: 16px !important; box-shadow: none !important; }
+
+.trip-dock__nudge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 2px solid $app-ink;
+  background: $app-mustard;
+  color: $app-ink;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .7rem;
+  letter-spacing: .11em;
+  text-align: left;
+  text-transform: uppercase;
+
+  i:last-child { margin-left: auto; }
+}
+
+// The sheet: from the bottom on a phone (the trip, and Added), over the dock on a wide screen.
+.trip-sheet-backdrop { position: fixed; inset: 0; z-index: 1068; background: rgba($app-ink, .6); }
+
+.trip-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1070;
+  max-height: 88vh;
+  padding: 10px 16px calc(22px + #{$safe-bottom});
+  overflow-y: auto;
+  border-top: 3px solid $app-ink;
+  background: #fff;
+  color: $app-ink;
+  text-align: left;
+  animation: trip-sheet-in .25s ease-out;
+  overscroll-behavior: contain;
+}
+
+@keyframes trip-sheet-in { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .trip-sheet, .mmenu { animation: none; } }
+
+.trip-sheet__handle { display: block; width: 44px; height: 5px; margin: 0 auto 14px; background: #cfc8dc; }
+span.tilted.trip-sheet__kicker { display: inline-block; margin: 18px 0 12px; background: $app-purple; font-size: 1.1rem; }
+p.trip-sheet__why { margin: -2px 0 12px; color: $app-mute; font-size: .85rem; }
+
+.trip-sheet__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 50px; }
+}
+
+.trip-added {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e6e1ec;
+
+  small { display: block; color: $app-green; font-family: var(--mdb-font-din-2014-demi); font-size: .62rem; letter-spacing: .15em; text-transform: uppercase; }
+  b { display: block; margin: 2px 0; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.35rem; line-height: 1.05; text-transform: uppercase; }
+  span { color: $app-mute; font-size: .85rem; }
+}
+
+.trip-added__tick {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid $app-ink;
+  background: $app-green;
+  color: #fff !important;
+  font-size: 1.05rem !important;
+  rotate: -4deg;
+}
+
+// The room card inside the Added sheet keeps its own look, without the page's spacing above it.
+.trip-sheet .stay-offer { margin-top: 0; }
+
+.trip-dock__head { display: flex; align-items: center; justify-content: space-between; span.tilted { background: $app-ink; font-size: 1.15rem; } }
+
+.trip-dock__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid $app-ink;
+  background: none;
+  color: $app-ink;
+}
+
+.trip-lines { margin: 14px 0 0; padding: 0; border-top: 2px solid $app-ink; list-style: none; }
+
+.trip-line {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e6e1ec;
+
+  > i { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid $app-ink; font-size: .8rem;
+    &.is-stay { background: $app-mustard; } &.is-tour { background: $app-purple; color: #fff; } }
+  b { display: block; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.05rem; line-height: 1.05; text-transform: uppercase; }
+  small { display: block; margin-top: 2px; color: $app-mute; font-size: .78rem; }
+  strong { font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.15rem; }
+}
+
+.trip-dock__total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 4px; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.6rem; text-transform: uppercase; }
+p.trip-dock__save { margin: 0 0 12px; color: $app-green; font-size: .8rem; }
+
+.trip-offer {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 6px 0 4px;
+  padding: 10px;
+  border: 2px solid $app-ink;
+  background: $app-mustard;
+  color: $app-ink;
+  text-align: left;
+
+  b { display: block; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.05rem; line-height: 1.05; text-transform: uppercase; }
+  small { display: block; margin-top: 2px; font-size: .76rem; }
+  > i { display: grid; place-items: center; width: 44px; height: 44px; background: $app-ink; color: #fff; }
+}
+
+.trip-offer__photo { height: 54px; border: 2px solid $app-ink; background: #1b1622 center / cover no-repeat; }
+
+// A wide screen: the dock bottom right; its sheet opens above it. The hostel page has its own summary there.
+@media (min-width: 992px) {
+  .trip-dock { left: auto; right: 24px; bottom: 24px; width: 360px; }
+  body:has(.stay-summary) .trip-dock { display: none; }
+  .trip-dock .trip-sheet-backdrop { background: rgba($app-ink, .25); }
+  .trip-dock .trip-sheet { position: absolute; inset: auto 0 calc(100% + 14px); width: 420px; left: auto; max-height: 70vh; border: 2px solid $app-ink; box-shadow: 6px 6px 0 0 $app-ink; }
+}
+
+// The trip's sheet above the tab bar: the dock's box would otherwise keep it under the bar.
+.trip-dock.is-open { z-index: 1071; }
+
+// The tours during a stay, compact inside a sheet (and the basket's Make a trip of it): a small photo beside each, no details toggle.
+.trip-sheet, .trip-make {
+  .stay-tour { grid-template-columns: 92px minmax(0, 1fr); margin-bottom: 12px; }
+  .stay-tour .stay-room__frame { margin: 10px 0 10px 10px; }
+  .stay-tour__photo { min-height: 92px; height: 92px; }
+  .stay-tour__body { padding: 10px 12px; }
+  .stay-tour .stay-room__name { font-size: 1.1rem; }
+  .stay-tour__days { margin: 6px 0 8px; }
+  .stay-tour__foot > .stay-link { display: none; }
+  .stay-more { display: none; }
+}
+
+
+// A wide screen: the back-to-top button sits above Your trip rather than on it.
+@media (min-width: 992px) {
+  body:has(.trip-dock) #btn-back-to-top { bottom: 132px !important; }
+}
+
+// A sheet's buttons stay at its foot while what's above them scrolls (they're always its last part).
+.trip-sheet { padding-bottom: 0; }
+.trip-sheet__pair {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 16px -16px 0;
+  padding: 12px 16px calc(14px + #{$safe-bottom});
+  border-top: 1px solid #e6e1ec;
+  background: #fff;
+}
+
+// ---- The phone's footer (Layout/SiteFooter .mfoot) -------------------------------------------------------------
+
+.mfoot {
+  position: relative;
+  overflow: hidden;
+  padding: 32px 18px 28px;
+  color: #fff;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 20px;
+    right: -80px;
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(ellipse at center, #fff 0 30%, transparent 30%) 0 0 / 18px 18px;
+    opacity: .08;
+    pointer-events: none;
+  }
+
+  > * { position: relative; }
+  a { color: inherit; }
+}
+
+.mfoot__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  img { width: 58px; height: 58px; }
+  b { display: block; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.6rem; line-height: .95; text-transform: uppercase; }
+  small { display: block; margin-top: 4px; color: #a49db1; font-family: var(--mdb-font-din-2014-demi); font-size: .62rem; letter-spacing: .15em; text-transform: uppercase; }
+}
+
+.mfoot__links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+
+  a, button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 4px;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .14);
+    background: none;
+    color: #fff;
+    font-family: var(--mdb-font-din-2014-demi);
+    font-size: .78rem;
+    letter-spacing: .12em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  > :nth-child(odd) { padding-right: 12px; border-right: 1px solid rgba(255, 255, 255, .14); }
+  > :nth-child(even) { padding-left: 14px; }
+  i { color: #a49db1; font-size: .7rem; }
+}
+
+.mfoot__social {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+
+  a { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; font-size: 1.1rem; }
+  span { margin-left: 6px; color: #a49db1; font-family: var(--mdb-font-din-2014-demi); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; }
+}
+
+.mfoot__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 16px;
+
+  a { display: inline-flex; align-items: center; min-height: 44px; color: #cfc8dc; font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; }
+}
+
+p.mfoot__credit { margin: 6px 0 0; color: #a49db1; font-size: .72rem; line-height: 1.5; a { text-decoration: underline; } }

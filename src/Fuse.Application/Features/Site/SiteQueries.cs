@@ -106,20 +106,20 @@ internal sealed class GetSiteChromeHandler(IAppDbContext db, SiteCache cache, IO
             var hostels = await db.Properties.AsNoTracking()
                 .Where(p => p.PublishToSite == true)
                 .OrderBy(p => p.Name)
-                .Select(p => new { p.Id, p.Name, p.UrlSlug, Bookable = p.CloudbedsKey != null })
+                .Select(p => new { p.Id, p.Name, p.UrlSlug, p.ImagePath, Bookable = p.CloudbedsKey != null })
                 .ToListAsync(cancellationToken);
             var tours = await db.Tours.AsNoTracking()
                 .Where(t => t.PublishToSite == true)
                 .OrderBy(t => t.Name)
-                .Select(t => new { t.Id, t.Name, t.UrlSlug })
+                .Select(t => new { t.Id, t.Name, t.UrlSlug, t.ImagePath })
                 .ToListAsync(cancellationToken);
             var seo = await db.Seo.AsNoTracking().Select(s => new { s.Breadcrumbs, s.SearchAction }).FirstOrDefaultAsync(cancellationToken);
             var site = options.Value;
 
             return new SiteChrome
             {
-                Hostels = [.. hostels.Select(h => new SiteLink { Id = h.Id, Name = h.Name, Slug = SiteCache.Slug(h.UrlSlug, h.Name) })],
-                Tours = [.. tours.Select(t => new SiteLink { Id = t.Id, Name = t.Name, Slug = SiteCache.Slug(t.UrlSlug, t.Name) })],
+                Hostels = [.. hostels.Select(h => new SiteLink { Id = h.Id, Name = h.Name, Slug = SiteCache.Slug(h.UrlSlug, h.Name), ImagePath = h.ImagePath })],
+                Tours = [.. tours.Select(t => new SiteLink { Id = t.Id, Name = t.Name, Slug = SiteCache.Slug(t.UrlSlug, t.Name), ImagePath = t.ImagePath })],
                 BookableHostels = [.. hostels.Where(h => h.Bookable).Select(h => new SiteLink { Id = h.Id, Name = h.Name, Slug = SiteCache.Slug(h.UrlSlug, h.Name) })],
                 CaptchaSiteKey = captcha.Value.SiteKey,
                 HostelBookingConversion = site.Analytics.HostelBookingConversion,

@@ -5,7 +5,7 @@
 
 <aside class="@($"stay-summary offcut-image-border{(_open ? " is-open" : "")}")" aria-label="Your booking">
     <div class="stay-summary__head">
-        <h5>Your booking</h5>
+        <h5><span class="tilted">Your trip</span></h5>
         <button type="button" class="stay-summary__close" aria-label="Close" @onclick="() => _open = false"><i class="fa fa-xmark" aria-hidden="true"></i></button>
     </div>
     @if (Basket.Count == 0)
@@ -26,7 +26,7 @@
                         <small>@room.RateName@(room.Private ? $" · {room.Guests} guest{(room.Guests == 1 ? "" : "s")} a room" : "")</small>
                     </span>
                     <span>@Money.Usd(room.Total)</span>
-                    <button type="button" aria-label="@($"Remove {room.RoomTypeName}")" @onclick="() => Basket.SetStayRoomAsync(stay, room with { Quantity = 0 })"><i class="fa fa-xmark" aria-hidden="true"></i></button>
+                    <button type="button" aria-label="@($"Remove {room.RoomTypeName}")" class="stay-summary__remove" @onclick="() => Basket.SetStayRoomAsync(stay, room with { Quantity = 0 })">Remove</button>
                 </div>
             }
         }
@@ -41,7 +41,7 @@
                         <small>@tour.Start.ToString("ddd d MMM · HH:mm") · @tour.Guests guest@(tour.Guests == 1 ? "" : "s")</small>
                     </span>
                     <span>@Money.Usd(tour.Total)</span>
-                    <button type="button" aria-label="@($"Remove {tour.TourName}")" @onclick="() => Basket.RemoveAsync(tour.DepartureId)"><i class="fa fa-xmark" aria-hidden="true"></i></button>
+                    <button type="button" aria-label="@($"Remove {tour.TourName}")" class="stay-summary__remove" @onclick="() => Basket.RemoveAsync(tour.DepartureId)">Remove</button>
                 </div>
             }
         }
@@ -50,7 +50,20 @@
         {
             <p class="stay-summary__save">You save @Money.Usd(Saving) booking direct</p>
         }
-        <a class="btn btn-primary stay-summary__go" href="/checkout">GO TO CHECKOUT</a>
+        <a class="btn btn-primary stay-summary__go" href="/checkout">Checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
+        @if (Basket.Stay is not null && Basket.Items.Count == 0 && ToursDuring > 0)
+        {
+            <button type="button" class="trip-dock__nudge stay-summary__nudge" @onclick="ToToursAsync">
+                <i class="fas fa-person-hiking" aria-hidden="true"></i>
+                <span><b>Make a trip of it</b>@ToursDuring tour@(ToursDuring == 1 ? " runs" : "s run") during your stay</span>
+                <i class="fas fa-arrow-down" aria-hidden="true"></i>
+            </button>
+        }
+        @if (Basket.TripDays() is { } trip)
+        {
+            <div class="trip-group trip-group--small"><i class="fas fa-champagne-glasses is-event" aria-hidden="true"></i>While you're here</div>
+            <TripEvents HostelId="trip.HostelId" From="trip.From" Until="trip.Until" Layout="TripEventsLayout.Chips" />
+        }
     }
 </aside>
 
@@ -65,6 +78,16 @@
 
 @code {
     [CascadingParameter] private Basket Basket { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    /// <summary>How many tours leave during the stay (the page's list below): the nudge to them.</summary>
+    [Parameter] public int ToursDuring { get; set; }
+
+    private async Task ToToursAsync()
+    {
+        await using var js = new FuseJs(JS);
+        await js.InvokeVoidAsync("scrollToSection", "stay-tours");
+    }
 
     /// <summary>Opened from the phone's bar.</summary>
     private bool _open;

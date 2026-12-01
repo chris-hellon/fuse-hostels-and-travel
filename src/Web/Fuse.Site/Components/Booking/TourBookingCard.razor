@@ -2,34 +2,45 @@
    price and places left), the number of guests and where to be picked up; the total shows as you go. Adds the
    departure to the basket, or adds it and goes to checkout. The basket is re-priced at checkout. A tour that can't be
    booked online (no web prices, or no open dates) offers Enquire Now instead, as legacy. *@
+@inherits JsComponent
 @inject IApi Api
 @inject NavigationManager Navigation
 
-<div class="tour-booking bg-white p-5 p-lg-6 offcut-image-border">
-    <div class="text-center">
-        <h4 class="tilted mt-n7 mb-4 display-6">BOOK YOUR TOUR</h4>
-    </div>
-    <div class="d-flex justify-content-between align-items-start gap-3">
-        <div>
-            @if (!string.IsNullOrEmpty(Tour.Duration))
-            {
-                <p><i class="fa-solid fa-clock me-2"></i> @Tour.Duration</p>
-            }
-            @foreach (var price in Tour.Prices)
-            {
-                <p><i class="fa-solid fa-circle-dollar-to-slot me-2"></i> @Money.Usd(price.Price) @(Tour.Prices.Count > 1 ? price.Title : "")</p>
-            }
-        </div>
+<div class="tour-booking tbk">
+    <span class="tilted tbk__label">Book your tour</span>
+    <div class="tbk__head">
         @if (Tour.Prices.Count > 0)
         {
-            <span class="@($"badge rounded-pill {(Ready ? "badge-success" : "badge-primary")}")">@Feedback</span>
+            <div class="tbk__from">
+                <small>@(Tour.Prices.Count > 1 ? "From" : "Price")</small>
+                <b>@Money.Usd(Tour.Prices.Min(p => p.Price))</b><span>a person</span>
+                @if (Tour.Prices.Count > 1)
+                {
+                    <ul class="tbk__prices">
+                        @foreach (var price in Tour.Prices)
+                        {
+                            <li>@price.Title · @Money.Usd(price.Price)</li>
+                        }
+                    </ul>
+                }
+            </div>
         }
+        <div class="tbk__facts">
+            @if (!string.IsNullOrEmpty(Tour.Duration))
+            {
+                <span><i class="fa-regular fa-clock" aria-hidden="true"></i>@Tour.Duration</span>
+            }
+            @if (Tour.Pickups.Count == 1)
+            {
+                <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Pick-up from @Tour.Pickups[0]</span>
+            }
+        </div>
     </div>
 
     @if (Tour.Prices.Count == 0 || _departures is { Count: 0 } || _departures?.All(d => d.AvailableSpaces == 0) == true)
     {
         <p class="tour-booking__note">@(Tour.Prices.Count == 0 ? "This tour is booked on request." : "No dates are open for booking just now.") Send us an enquiry and we'll sort it out for you.</p>
-        <div class="text-center mb-n7 mt-4">
+        <div class="tbk__acts">
             <button type="button" class="btn btn-primary" @onclick="() => Dialogs.OpenTourEnquiry(Tour.Id, Tour.Name)">Enquire Now</button>
         </div>
     }
@@ -39,62 +50,94 @@
     }
     else
     {
-        <p class="tour-booking__step">1. Choose a date</p>
-        <DepartureCalendar Departures="_departures" Selected="_day" SelectedChanged="PickDay" />
+        @* The steps in turn: each ticks off once done; the ones still to come wait, greyed. *@
+        <div class="tbk__step">
+            <p class="@($"tbk__sh{(_day is null ? "" : " is-done")}")">@Number(1, _day is not null)Choose a date<em>@_day?.ToString("ddd d MMM")</em></p>
+            <DepartureCalendar Departures="_departures" Selected="_day" SelectedChanged="PickDay" />
+        </div>
 
-        @if (_day is { } day)
-        {
-            <p class="tour-booking__step">2. Choose a time</p>
-            <div class="tour-booking__times">
-                @foreach (var departure in _departures.Where(d => DateOnly.FromDateTime(d.Start) == day))
+        <div class="@($"tbk__step{(_day is null ? " is-waiting" : "")}")">
+            <p id="tour-times" class="@($"tbk__sh{(_departure is null ? "" : " is-done")}")">@Number(2, _departure is not null)Choose a time</p>
+            @if (_day is { } day)
+            {
+                <div class="tour-booking__times">
+                    @foreach (var departure in _departures.Where(d => DateOnly.FromDateTime(d.Start) == day))
+                    {
+                        <button type="button" class="@($"tour-booking__time{(departure.Id == _departure?.Id ? " is-selected" : "")}")" @key="departure.Id"
+                                disabled="@(departure.AvailableSpaces == 0)" aria-pressed="@(departure.Id == _departure?.Id ? "true" : "false")" @onclick="() => PickTime(departure)">
+                            <span class="tour-booking__time-at">@departure.Start.ToString("h:mm")<small>@departure.Start.ToString("tt")</small></span>
+                            <span class="tour-booking__time-meta">
+                                <b>@Money.Usd(departure.Price)@(Tour.Prices.Count > 1 ? $" {departure.PriceTitle}" : "")</b>
+                                <small class="@(departure.AvailableSpaces is > 0 and <= 5 ? "is-few" : null)">@(departure.AvailableSpaces == 0 ? "Sold out" : departure.AvailableSpaces <= 5 ? $"{departure.AvailableSpaces} left" : "Available")</small>
+                            </span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="@($"tbk__step{(_departure is null ? " is-waiting" : "")}")">
+            <p id="tour-guests" class="tbk__sh">@Number(3, false)Guests@(Tour.Pickups.Count > 1 ? " & pick-up" : "")</p>
+            @if (_departure is { } chosen)
+            {
+                <div class="tour-booking__guests">
+                    <span>How many of you?</span>
+                    <div class="tour-booking__stepper">
+                        <button type="button" aria-label="One fewer guest" disabled="@(_guests <= 1)" @onclick="() => SetGuestsAsync(_guests - 1)"><i class="fas fa-minus"></i></button>
+                        <span aria-live="polite">@_guests</span>
+                        <button type="button" aria-label="One more guest" disabled="@(_guests >= chosen.AvailableSpaces)" @onclick="() => SetGuestsAsync(_guests + 1)"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+                @if (Tour.Pickups.Count > 1)
                 {
-                    <button type="button" class="@($"tour-booking__time{(departure.Id == _departure?.Id ? " is-selected" : "")}")" @key="departure.Id"
-                            disabled="@(departure.AvailableSpaces == 0)" aria-pressed="@(departure.Id == _departure?.Id ? "true" : "false")" @onclick="() => PickDeparture(departure)">
-                        <span class="tour-booking__time-at">@departure.Start.ToString("h:mm tt")</span>
-                        <span class="tour-booking__time-meta">
-                            @Money.Usd(departure.Price)@(Tour.Prices.Count > 1 ? $" {departure.PriceTitle}" : "")
-                            · @(departure.AvailableSpaces == 0 ? "Sold out" : departure.AvailableSpaces <= 5 ? $"{departure.AvailableSpaces} left" : "Available")
-                        </span>
-                    </button>
+                    <div class="mt-3" style="min-height:47px;">
+                        <FuseSelect Label="Pick up Location" Options="Pickups" Class="bg-white" Value="@_pickup" ValueChanged="PickupAsync" />
+                    </div>
                 }
-            </div>
-        }
+                else if (Tour.Pickups.Count == 1)
+                {
+                    <p class="tour-booking__pickup"><i class="fa-solid fa-location-dot me-2"></i>Pick-up from @Tour.Pickups[0]</p>
+                }
+            }
+        </div>
 
-        @if (_departure is { } chosen)
+        @if (_departure is { } priced)
         {
-            <p class="tour-booking__step">3. Guests@(Tour.Pickups.Count > 1 ? " & pick-up" : "")</p>
-            <div class="tour-booking__guests">
-                <span>No. of guests</span>
-                <div class="tour-booking__stepper">
-                    <button type="button" aria-label="One fewer guest" disabled="@(_guests <= 1)" @onclick="() => _guests--"><i class="fas fa-minus"></i></button>
-                    <span aria-live="polite">@_guests</span>
-                    <button type="button" aria-label="One more guest" disabled="@(_guests >= chosen.AvailableSpaces)" @onclick="() => _guests++"><i class="fas fa-plus"></i></button>
-                </div>
-            </div>
-            @if (Tour.Pickups.Count > 1)
-            {
-                <div class="mt-3" style="min-height:47px;">
-                    <FuseSelect Label="Pick up Location" Options="Pickups" Class="bg-white" @bind-Value="_pickup" />
-                </div>
-            }
-            else if (Tour.Pickups.Count == 1)
-            {
-                <p class="tour-booking__pickup"><i class="fa-solid fa-location-dot me-2"></i>Pick-up from @Tour.Pickups[0]</p>
-            }
             <div class="tour-booking__total">
-                <span>@_guests × @Money.Usd(chosen.Price)</span>
-                <strong>@Money.Usd(_guests * chosen.Price)</strong>
+                <span>Total</span>
+                <small>@_guests × @Money.Usd(priced.Price)</small>
+                <strong>@Money.Usd(_guests * priced.Price)</strong>
             </div>
         }
 
-        @if (_added)
+        @* Picked is booked: once there's a time (and a pick-up), it's in the basket; changes update it. *@
+        @if (Basket.Find(_inBasket ?? default) is { } line)
         {
-            <p class="tour-booking__added"><i class="fas fa-check me-2"></i>Added to your basket. <a href="/basket">View basket</a></p>
+            <p class="tour-booking__added"><i class="fas fa-check me-2" aria-hidden="true"></i>In your trip: @line.Start.ToString("ddd d MMM · h:mm tt") · @line.Guests guest@(line.Guests == 1 ? "" : "s")</p>
         }
 
-        <div class="text-center mb-n7 mt-4">
-            <button type="button" class="btn btn-primary me-2" disabled="@(!Ready)" @onclick="AddAsync">@(_editing ? "Update Basket" : "Add To Basket")</button>
-            <button type="button" class="btn btn-outline-primary" disabled="@(!Ready && Basket.Count == 0)" @onclick="CheckoutAsync">Proceed To Checkout</button>
+        <div class="tbk__acts">
+            @if (_inBasket is not null && Basket.Find(_inBasket.Value) is not null)
+            {
+                <a class="btn btn-primary" href="/checkout">Checkout <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
+                <a class="btn btn-outline-primary" href="/basket">View basket</a>
+            }
+            else
+            {
+                @if (Ready)
+                {
+                    @* Chosen before they came (an event's Book): one tap to add it. *@
+                    <button type="button" class="btn btn-primary" @onclick="SyncAsync">Add To Basket</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-primary" disabled>@(_day is null ? "Pick a date" : _departure is null ? "Pick a time" : "Pick a pick-up")</button>
+                }
+                @if (Basket.Count > 0)
+                {
+                    <a class="btn btn-outline-primary" href="/checkout">Proceed To Checkout</a>
+                }
+            }
         </div>
     }
 </div>
@@ -111,6 +154,8 @@
     [Parameter] public DefaultIdType? StaffId { get; set; }
     /// <summary>The day picked (the tour page's stay follows it).</summary>
     [Parameter] public EventCallback<DateOnly> DayChosen { get; set; }
+    /// <summary>A departure added to the basket (the page's Added panel).</summary>
+    [Parameter] public EventCallback<BasketItem> Added { get; set; }
     /// <summary>The first day with places, once the departures load.</summary>
     [Parameter] public EventCallback<DateOnly> FirstDay { get; set; }
 
@@ -119,22 +164,24 @@
     private SiteDeparture? _departure;
     private int _guests = 1;
     private string? _pickup;
-    private bool _added, _editing;
+    private bool _editing;
+    /// <summary>The departure this card has in the basket (picking another moves it).</summary>
+    private DefaultIdType? _inBasket;
+    /// <summary>The step a pick leads to, scrolled to after the render that draws it.</summary>
+    private string? _reveal;
 
     private IReadOnlyList<FuseSelect.SelectOption> Pickups => [.. Tour.Pickups.Select(p => new FuseSelect.SelectOption(p, p))];
 
     private bool Ready => _departure is { AvailableSpaces: > 0 } && _guests >= 1 && (Tour.Pickups.Count <= 1 || !string.IsNullOrEmpty(_pickup));
 
-    /// <summary>Legacy's status pill, guiding each step.</summary>
-    private string Feedback =>
-        _departure is null ? (_day is null ? "Select a Date" : "Select a Time")
-        : Tour.Pickups.Count > 1 && string.IsNullOrEmpty(_pickup) ? "Select a Pickup Location"
-        : _departure.AvailableSpaces <= 5 ? $"{_departure.AvailableSpaces} spaces available"
-        : "Ready to book";
-
     // Departures are live (places change), so fetched in the browser rather than while prerendering.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_reveal is { } step)
+        {
+            _reveal = null;
+            await Js.InvokeVoidAsync("revealSection", step, .3);
+        }
         if (!firstRender || Tour.Prices.Count == 0)
             return;
         _departures = await Api.Send(new ListSiteTourDepartures(Tour.Id, StaffId));
@@ -149,27 +196,74 @@
             _pickup = Basket.Find(id)?.Pickup ?? _pickup;
             // Legacy's basket "edit" link, or a date chosen elsewhere (an event's Book): only the first updates the basket.
             _editing = Basket.Find(id) is not null;
+            if (_editing)
+                _inBasket = id;
         }
         StateHasChanged();
     }
 
-    private void PickDay(DateOnly day)
+    /// <summary>A step's number, or a tick once it's done.</summary>
+    private static RenderFragment Number(int step, bool done) =>
+        @<b aria-hidden="true">@if (done) {<i class="fas fa-check"></i>} else {@step}</b>;
+
+    private async Task PickDay(DateOnly day)
     {
         _day = day;
         _ = DayChosen.InvokeAsync(day);
-        _added = false;
         // One departure that day: choose it straight away.
         var open = _departures!.Where(d => DateOnly.FromDateTime(d.Start) == day && d.AvailableSpaces > 0).ToList();
         _departure = open.Count == 1 ? open[0] : null;
         ClampGuests();
+        // The next step, brought into view once it's drawn when it's below the screen (on a phone, under the calendar).
+        _reveal = "tour-times";
+        await SyncAsync();
     }
+
+    /// <summary>A time picked: then the guests, brought into view once drawn when they're below the screen.</summary>
+    private async Task PickTime(SiteDeparture departure)
+    {
+        PickDeparture(departure);
+        _reveal = "tour-guests";
+        await SyncAsync();
+    }
+
+    private async Task SetGuestsAsync(int guests)
+    {
+        _guests = guests;
+        ClampGuests();
+        await SyncAsync();
+    }
+
+    private async Task PickupAsync(string? pickup)
+    {
+        _pickup = pickup;
+        await SyncAsync();
+    }
+
+    /// <summary>
+    /// Picked is booked: once a time (and pick-up) is chosen it goes in the basket, and later changes update it there
+    /// (another time replaces it). The first time, the page shows Added (with a bed to go with it).
+    /// </summary>
+    private async Task SyncAsync()
+    {
+        if (!Ready)
+            return;
+        if (_inBasket is { } kept && kept != _departure!.Id)
+            await Basket.RemoveAsync(kept);
+        var first = _inBasket is null;
+        var item = await AddToBasketAsync();
+        _inBasket = item.DepartureId;
+        if (first && !_editing)
+            await Added.InvokeAsync(item);
+    }
+
+
 
     private void PickDeparture(SiteDeparture departure)
     {
         _day = DateOnly.FromDateTime(departure.Start);
         _ = DayChosen.InvokeAsync(_day.Value);
         _departure = departure;
-        _added = false;
         ClampGuests();
     }
 
@@ -179,8 +273,9 @@
             _guests = Math.Clamp(_guests, 1, Math.Max(1, d.AvailableSpaces));
     }
 
-    private Task AddToBasketAsync() =>
-        Basket.AddAsync(new BasketItem
+    private async Task<BasketItem> AddToBasketAsync()
+    {
+        var item = new BasketItem
         {
             TourId = Tour.Id,
             TourName = Tour.Name,
@@ -193,22 +288,10 @@
             UnitPrice = _departure.Price,
             Guests = _guests,
             Pickup = _pickup,
-        }, StaffId);
-
-    private async Task AddAsync()
-    {
-        if (!Ready)
-            return;
-        await AddToBasketAsync();
-        _added = true;
-        if (!_editing)
-            (_day, _departure, _guests) = (null, null, 1); // as legacy: ready for another date
+            StayHostels = StaffId is null ? Tour.StayHostels : [],
+        };
+        await Basket.AddAsync(item, StaffId);
+        return item;
     }
 
-    private async Task CheckoutAsync()
-    {
-        if (Ready)
-            await AddToBasketAsync();
-        Navigation.NavigateTo("/checkout");
-    }
 }

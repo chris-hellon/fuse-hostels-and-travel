@@ -20,31 +20,36 @@ else
     @foreach (var room in Options.Rooms.Where(r => r.Rates.Count > 0))
     {
         var open = _open.Contains(room.RoomTypeId) || InBasket(room).Any(l => l.RateId != room.Rates.FirstOrDefault()?.RateId);
-        <article @key="room.RoomTypeId" class="stay-room offcut-image-border">
+        var inTrip = InBasket(room).Any();
+        <article @key="room.RoomTypeId" class="@($"stay-room offcut-image-border{(inTrip ? " is-in" : "")}")">
+            @if (inTrip)
+            {
+                <span class="stay-room__ribbon"><i class="fas fa-check me-1" aria-hidden="true"></i>In your trip</span>
+            }
             <div class="stay-room__top">
                 <div class="stay-room__frame offcut-image-border">
                     <div class="stay-room__photo" style="@(room.Photo is { } photo ? $"background-image:url('{photo}')" : "")"></div>
+                    @if (DetailsOf(room) is not null)
+                    {
+                        <button type="button" class="stay-room__photos" aria-label="@($"{room.Name}: details and photos")" @onclick="() => (_details, _photo) = (room.RoomTypeId, 0)"><i class="fas fa-images me-1" aria-hidden="true"></i>Photos</button>
+                    }
                 </div>
                 <div class="stay-room__info">
                     <h3 class="stay-room__name">@room.Name</h3>
                     <div class="stay-room__meta">
-                        @(room.Private ? $"Private · sleeps {room.MaxGuests}" : "Dorm · a bed") ·
+                        <span><i class="fas fa-bed me-1" aria-hidden="true"></i>@(room.Private ? $"Private · sleeps {room.MaxGuests}" : "Dorm · a bed")</span>
                         @if (room.Left <= FewLeft)
                         {
                             <span class="stay-room__few">Only @room.Left left</span>
                         }
                         else
                         {
-                            @($"{room.Left} {(room.Private ? "rooms" : "beds")} left")
+                            <span>@($"{room.Left} {(room.Private ? "rooms" : "beds")} left")</span>
                         }
                     </div>
                     @if (room.Description is { } description)
                     {
                         <p class="stay-room__desc">@description</p>
-                    }
-                    @if (DetailsOf(room) is not null)
-                    {
-                        <button type="button" class="stay-link" @onclick="() => (_details, _photo) = (room.RoomTypeId, 0)">ROOM DETAILS &amp; PHOTOS</button>
                     }
                 </div>
             </div>
@@ -55,7 +60,7 @@ else
                     <div @key="rate.RateId" class="stay-rate">
                         <div class="stay-rate__name">
                             @rate.Name
-                            @if (rate.PercentOff is { } off)
+                            @if (rate.PercentOff is { } off && !rate.Name.Contains('%')) // the rate's name may say it already
                             {
                                 <span class="stay-rate__off">@off% OFF</span>
                             }
@@ -86,13 +91,19 @@ else
                         </div>
                     </div>
                 }
-                @if (room.Rates.Count > 1)
-                {
-                    <button type="button" class="stay-link stay-room__offers" @onclick="() => Toggle(room.RoomTypeId)">
-                        @(open ? "Fewer rates" : $"{room.Rates.Count - 1} more rate{(room.Rates.Count == 2 ? "" : "s")}")
-                        <i class="@($"fa-solid fa-chevron-{(open ? "up" : "down")} ms-1")" aria-hidden="true"></i>
-                    </button>
-                }
+                <div class="stay-room__foot">
+                    @if (DetailsOf(room) is not null)
+                    {
+                        <button type="button" class="stay-link" @onclick="() => (_details, _photo) = (room.RoomTypeId, 0)">ROOM DETAILS &amp; PHOTOS</button>
+                    }
+                    @if (room.Rates.Count > 1)
+                    {
+                        <button type="button" class="stay-link stay-room__offers" @onclick="() => Toggle(room.RoomTypeId)">
+                            @(open ? "Fewer rates" : $"{room.Rates.Count - 1} more rate{(room.Rates.Count == 2 ? "" : "s")}")
+                            <i class="@($"fa-solid fa-chevron-{(open ? "up" : "down")} ms-1")" aria-hidden="true"></i>
+                        </button>
+                    }
+                </div>
             }
         </article>
     }

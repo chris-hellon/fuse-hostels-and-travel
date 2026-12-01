@@ -1,0 +1,56 @@
+@* The basket's stay as a card (as the server priced it): the hostel's photo and name, check in and out, each room type
+   at its rate (the discount tagged, the standard price crossed out) with Remove, any problem, and a link back to the
+   hostel's rooms to change the dates or rooms. *@
+
+<article class="trip-stay">
+    <div class="trip-stay__top">
+        <span class="trip-stay__photo" style="@(Photo is null ? null : $"background-image:{CdnImages.Background(Photo, 400)}")"></span>
+        <div>
+            <b class="trip-stay__name">FUSE @Stay.HostelName</b>
+            <div class="trip-stay__dates">
+                <span><small>Check in</small><b>@Stay.CheckIn.ToString("ddd d MMM")</b></span>
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                <span><small>Check out</small><b>@Stay.CheckOut.ToString("ddd d MMM")</b></span>
+                <em>@Stay.Nights night@(Stay.Nights == 1 ? "" : "s")</em>
+            </div>
+            @if (Stay.Problem is { } problem)
+            {
+                <span class="basket-line__problem"><i class="fas fa-circle-exclamation me-1" aria-hidden="true"></i>@problem</span>
+            }
+        </div>
+    </div>
+    @foreach (var room in Stay.Rooms)
+    {
+        <div class="trip-stay__room" @key="(room.RoomTypeId, room.RateId)">
+            <div>
+                <b>@room.Quantity × @room.RoomTypeName</b>
+                <small>@(room.RateName)@(room.Private ? $" · {room.Guests} guest{(room.Guests == 1 ? "" : "s")} a room" : "")</small>
+                @if (room.StandardUnitPrice is { } standard && standard > room.UnitPrice && !room.RateName.Contains('%')) // the rate's name may say it already
+                {
+                    <span class="trip-stay__tag">@Math.Round((1 - room.UnitPrice / standard) * 100)% off · book direct</span>
+                }
+                @if (room.Problem is { } roomProblem && Stay.Problem is null)
+                {
+                    <span class="basket-line__problem"><i class="fas fa-circle-exclamation me-1" aria-hidden="true"></i>@roomProblem</span>
+                }
+            </div>
+            <span class="trip-price">
+                @if (room.StandardUnitPrice is { } was && was > room.UnitPrice)
+                {
+                    <s>@Money.Usd(was * room.Quantity)</s>
+                }
+                <b>@Money.Usd(room.Total)</b>
+            </span>
+            <button type="button" class="trip-remove" aria-label="@($"Remove {room.RoomTypeName}")" @onclick="() => OnRemove.InvokeAsync((room.RoomTypeId, room.RateId))">Remove</button>
+        </div>
+    }
+    <a class="trip-card__foot" href="@($"/hostels/{Stay.HostelSlug}?checkin={Stay.CheckIn:yyyy-MM-dd}&checkout={Stay.CheckOut:yyyy-MM-dd}#book")">
+        <span>Change dates or rooms</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
+    </a>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public BasketStayQuote Stay { get; set; } = null!;
+    [Parameter] public string? Photo { get; set; }
+    [Parameter] public EventCallback<(string RoomTypeId, string RateId)> OnRemove { get; set; }
+}

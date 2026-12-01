@@ -15,7 +15,7 @@ else
     @foreach (var tour in Tours.Where((t, i) => i < Shown || InBasket(t) is not null || _more))
     {
         var line = InBasket(tour);
-        var chosen = line is not null ? tour.Departures.FirstOrDefault(d => d.Id == line.DepartureId) : tour.Departures.FirstOrDefault(d => d.Id == _chosen.GetValueOrDefault(tour.TourId));
+        var chosen = line is not null ? tour.Departures.FirstOrDefault(d => d.Id == line.DepartureId) : tour.Departures.FirstOrDefault(d => d.Id == _chosen.GetValueOrDefault(tour.TourId)) ?? (tour.Departures is [var only] ? only : null); // one departure: it's the one
         <article @key="tour.TourId" class="stay-tour offcut-image-border">
             <div class="stay-room__frame offcut-image-border">
                 <div class="stay-tour__photo" style="@(CdnImages.Sized(tour.ImagePath, 500) is { } photo ? $"background-image:url('{photo}')" : "")"></div>
@@ -58,7 +58,7 @@ else
                     @if (line is null)
                     {
                         <button type="button" class="btn btn-primary btn-sm stay-add" disabled="@(chosen is null)" title="@(chosen is null ? "Choose a departure first" : null)"
-                                @onclick="() => AddAsync(tour, chosen!)">Add</button>
+                                @onclick="() => AddAsync(tour, chosen!)">@(chosen is null ? "Pick a day" : "Add")</button>
                     }
                     else
                     {
@@ -105,10 +105,13 @@ else
     /// <summary>The basket's departure of this tour during the stay, if any.</summary>
     private BasketItem? InBasket(SiteStayTour tour) => Basket.Items.FirstOrDefault(i => tour.Departures.Any(d => d.Id == i.DepartureId));
 
+    /// <summary>A departure picked goes straight in the basket (another of the same tour's moves it there).</summary>
     private async Task ChooseAsync(SiteStayTour tour, SiteDeparture departure, BasketItem? line)
     {
         _chosen[tour.TourId] = departure.Id;
-        if (line is not null && line.DepartureId != departure.Id)
+        if (line is null)
+            await AddAsync(tour, departure);
+        else if (line.DepartureId != departure.Id)
         {
             await Basket.RemoveAsync(line.DepartureId);
             await AddAsync(tour, departure, line.Guests);

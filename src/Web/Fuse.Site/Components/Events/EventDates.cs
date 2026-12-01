@@ -12,6 +12,20 @@ public static class EventDates
     public static SiteEventDate? Next(SiteEvent item) =>
         item.Upcoming.FirstOrDefault(d => (d.End > d.Start ? d.End : d.Start) >= Now);
 
+    /// <summary>
+    /// The date asked for (a link from a day's listing, ?date=…): from the dates loaded with the event, else that day at
+    /// the event's usual time (the next date's). Null when none is asked for, it's past, or the event has no dates.
+    /// </summary>
+    public static SiteEventDate? On(SiteEvent item, DateOnly? day)
+    {
+        if (day is not { } on || on < DateOnly.FromDateTime(Now) || Next(item) is not { } next)
+            return null;
+        if (item.Upcoming.FirstOrDefault(d => DateOnly.FromDateTime(d.Start) == on) is { } listed)
+            return listed;
+        var start = on.ToDateTime(TimeOnly.FromDateTime(next.Start));
+        return new SiteEventDate(start, start + (next.End - next.Start));
+    }
+
     /// <summary>On every day (happy hour, free drinks): "Every day", or a date on each of the next 7 days.</summary>
     public static bool EveryDay(SiteEvent item) =>
         string.Equals(item.Repeats, "Every day", StringComparison.OrdinalIgnoreCase)
