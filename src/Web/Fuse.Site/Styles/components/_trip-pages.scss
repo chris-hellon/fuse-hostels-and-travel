@@ -518,3 +518,50 @@ p.trip-sec__hint { margin: 0 0 14px; color: $trip-mute; font-size: .88rem; }
 }
 .trip-sheet--pop .trip-sheet__top { padding-top: 22px; }
 .trip-sheet__top + * { margin-top: 14px; }
+
+// ---- Swipe to delete (phones; Components/Booking/TripStayCard, TripTourCard, checkout's order, fuse.js watchSwipes) ----
+
+.swipe { position: relative; }
+.swipe__delete { display: none; }
+p.trip-swipe-hint { display: none; }
+
+@media (max-width: 991px) {
+  .swipe { overflow: hidden; }
+  .swipe__front { position: relative; z-index: 1; background: #fff; touch-action: pan-y; transition: transform .2s ease; }
+  .swipe.is-open > .swipe__front { transform: translateX(-96px); }
+
+  .swipe__delete {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 96px;
+    border: 0;
+    background: #e53e3e;
+    color: #fff;
+    font-family: var(--mdb-font-din-2014-demi);
+    font-size: .62rem;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+
+    i { font-size: 1.05rem; }
+  }
+
+  // A whole card: room for its offset shadow inside the clip, and Delete as tall as the card.
+  .swipe--card { margin-bottom: 16px; padding: 0 6px 6px 0; .swipe__delete { bottom: 6px; right: 6px; } .trip-tour { margin-bottom: 0; } }
+
+  // The words go: swiping does it.
+  .trip-remove, .trip-tour .trip-card__foot button { display: none; }
+  .trip-stay__room { grid-template-columns: minmax(0, 1fr) auto !important; }
+
+  p.trip-swipe-hint { display: block; margin: -6px 0 6px; color: $trip-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .6rem; letter-spacing: .13em; text-transform: uppercase; }
+}
+
+// Checkout's order rows (the swipe wraps them).
+.trip-mini li { display: block; padding: 0; border-bottom: 1px solid $trip-line; }
+.trip-mini__row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 0; }

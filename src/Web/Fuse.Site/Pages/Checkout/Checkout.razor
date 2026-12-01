@@ -44,6 +44,7 @@
                         @if (_summaryOpen)
                         {
                             <div class="trip-fold__body">
+                                <p class="trip-swipe-hint"><i class="fas fa-hand-pointer me-1" aria-hidden="true"></i>Swipe left to delete</p>
                                 @OrderLines
                                 @Events
                             </div>
@@ -435,19 +436,25 @@
                 var photo = Chrome?.Hostels.FirstOrDefault(h => h.Id == stay.HostelId)?.ImagePath;
                 @foreach (var room in stay.Rooms)
                 {
-                    <li @key="(room.RoomTypeId, room.RateId)">
-                        <span class="trip-mini__photo" style="@(photo is null ? null : $"background-image:{CdnImages.Background(photo, 200)}")"></span>
-                        <span><b>@(room.Quantity > 1 ? $"{room.Quantity} × " : "")@room.RoomTypeName</b><small>@stay.HostelName · @stay.CheckIn.ToString("ddd d") → @stay.CheckOut.ToString("ddd d MMM")</small></span>
-                        <strong>@Money.Usd(room.Total)</strong>
+                    <li class="swipe" data-swipe @key="(room.RoomTypeId, room.RateId)">
+                        <button type="button" class="swipe__delete" aria-label="@($"Delete {room.RoomTypeName}")" @onclick="() => RemoveRoomAsync(room.RoomTypeId, room.RateId)"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete</button>
+                        <div class="trip-mini__row swipe__front">
+                            <span class="trip-mini__photo" style="@(photo is null ? null : $"background-image:{CdnImages.Background(photo, 200)}")"></span>
+                            <span><b>@(room.Quantity > 1 ? $"{room.Quantity} × " : "")@room.RoomTypeName</b><small>@stay.HostelName · @stay.CheckIn.ToString("ddd d") → @stay.CheckOut.ToString("ddd d MMM")</small></span>
+                            <strong>@Money.Usd(room.Total)</strong>
+                        </div>
                     </li>
                 }
             }
             @foreach (var line in _quote.Lines)
             {
-                <li @key="line.DepartureId">
-                    <span class="trip-mini__photo" style="@(line.ImagePath is null ? null : $"background-image:{CdnImages.Background(line.ImagePath, 200)}")"></span>
-                    <span><b>@line.TourName</b><small>@line.Start.ToString("ddd d MMM · h:mm tt") · @line.Guests guest@(line.Guests == 1 ? "" : "s")</small></span>
-                    <strong>@Money.Usd(line.Total)</strong>
+                <li class="swipe" data-swipe @key="line.DepartureId">
+                    <button type="button" class="swipe__delete" aria-label="@($"Delete {line.TourName}")" @onclick="() => Basket.RemoveAsync(line.DepartureId)"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete</button>
+                    <div class="trip-mini__row swipe__front">
+                        <span class="trip-mini__photo" style="@(line.ImagePath is null ? null : $"background-image:{CdnImages.Background(line.ImagePath, 200)}")"></span>
+                        <span><b>@line.TourName</b><small>@line.Start.ToString("ddd d MMM · h:mm tt") · @line.Guests guest@(line.Guests == 1 ? "" : "s")</small></span>
+                        <strong>@Money.Usd(line.Total)</strong>
+                    </div>
                 </li>
             }
         </ul>
@@ -457,6 +464,12 @@
             <p class="trip-side__save">You save @Money.Usd(_quote.Stay.Saving) booking direct</p>
         }
     };
+
+    /// <summary>A room swiped away (phones).</summary>
+    private Task RemoveRoomAsync(string roomTypeId, string rateId) =>
+        Basket.Stay is { } stay && stay.Rooms.FirstOrDefault(r => r.RoomTypeId == roomTypeId && r.RateId == rateId) is { } room
+            ? Basket.SetStayRoomAsync(stay, room with { Quantity = 0 })
+            : Task.CompletedTask;
 
     /// <summary>What's on while they're here, in a few chips.</summary>
     private RenderFragment Events => __builder =>

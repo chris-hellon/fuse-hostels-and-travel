@@ -21,7 +21,9 @@
     </div>
     @foreach (var room in Stay.Rooms)
     {
-        <div class="trip-stay__room" @key="(room.RoomTypeId, room.RateId)">
+        <div class="swipe" data-swipe @key="(room.RoomTypeId, room.RateId)">
+        <button type="button" class="swipe__delete" aria-label="@($"Delete {room.RoomTypeName}")" @onclick="() => OnRemove.InvokeAsync((room.RoomTypeId, room.RateId))"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete</button>
+        <div class="trip-stay__room swipe__front">
             <div>
                 <b>@room.Quantity × @room.RoomTypeName</b>
                 <small>@(room.RateName)@(room.Private ? $" · {room.Guests} guest{(room.Guests == 1 ? "" : "s")} a room" : "")</small>
@@ -42,6 +44,7 @@
                 <b>@Money.Usd(room.Total)</b>
             </span>
             <button type="button" class="trip-remove" aria-label="@($"Remove {room.RoomTypeName}")" @onclick="() => OnRemove.InvokeAsync((room.RoomTypeId, room.RateId))">Remove</button>
+        </div>
         </div>
     }
     <a class="trip-card__foot" href="@($"/hostels/{Stay.HostelSlug}?checkin={Stay.CheckIn:yyyy-MM-dd}&checkout={Stay.CheckOut:yyyy-MM-dd}#book")">

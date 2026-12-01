@@ -494,3 +494,44 @@ export function trackConversion(sendTo) {
     if (typeof window.gtag === 'function')
         window.gtag('event', 'conversion', { send_to: sendTo });
 }
+
+// ---- Swipe to delete (phones: the basket's and checkout's items) --------------------------------------------------
+
+/**
+ * An item in [data-swipe] slides left under the finger to show its Delete behind it (its .swipe__front moves): past half
+ * way it stays open (.is-open), else it springs back. Up and down is still the page's scroll (touch-action: pan-y), and
+ * a touch anywhere else closes an open one. Set up once, for the whole page, on the document.
+ */
+function watchSwipes() {
+    const width = 96;
+    let drag = null;
+    const closeAll = except => document.querySelectorAll('[data-swipe].is-open').forEach(s => { if (s !== except) s.classList.remove('is-open'); });
+    document.addEventListener('touchstart', e => {
+        const front = e.target.closest?.('[data-swipe] > .swipe__front');
+        const swipe = e.target.closest?.('[data-swipe]');
+        closeAll(swipe);
+        if (!front) return;
+        const t = e.touches[0];
+        drag = { swipe, front, x: t.clientX, y: t.clientY, from: swipe.classList.contains('is-open') ? -width : 0, dx: 0, axis: null };
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+        if (!drag) return;
+        const t = e.touches[0];
+        const dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+        if (!drag.axis && Math.abs(dx) + Math.abs(dy) > 8) drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (drag.axis !== 'x') return;
+        drag.dx = dx;
+        drag.front.style.transition = 'none';
+        drag.front.style.transform = `translateX(${Math.max(-width, Math.min(0, drag.from + dx))}px)`;
+    }, { passive: true });
+    document.addEventListener('touchend', () => {
+        if (!drag) return;
+        if (drag.axis === 'x') {
+            drag.front.style.transition = drag.front.style.transform = '';
+            drag.swipe.classList.toggle('is-open', drag.from + drag.dx < -width / 2);
+        }
+        drag = null;
+    }, { passive: true });
+}
+
+if (typeof document !== 'undefined') watchSwipes();

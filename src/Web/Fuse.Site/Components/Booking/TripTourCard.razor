@@ -1,7 +1,10 @@
 @* A tour in the basket as a card (as the server priced it): its photo with the day, the tour, when, guests and pick-up,
    the price, any problem, then Change (back to the tour with this departure) and Remove. *@
 
-<article class="trip-tour">
+@* Phones: swipe it left for Delete (data-swipe, fuse.js); Remove is below on a wide screen. *@
+<div class="swipe swipe--card" data-swipe>
+<button type="button" class="swipe__delete" aria-label="@($"Delete {Line.TourName}")" @onclick="() => OnRemove.InvokeAsync(Line.DepartureId)"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete</button>
+<article class="trip-tour swipe__front">
     <span class="trip-tour__photo" style="@(Line.ImagePath is null ? null : $"background-image:{CdnImages.Background(Line.ImagePath, 400)}")">
         @if (Line.Start != default)
         {
@@ -39,6 +42,7 @@
         </div>
     </div>
 </article>
+</div>
 
 @code {
     [CascadingParameter] private Basket Basket { get; set; } = null!;

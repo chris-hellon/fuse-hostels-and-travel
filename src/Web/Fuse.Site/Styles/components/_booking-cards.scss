@@ -418,3 +418,19 @@ button.stay-summary__remove {
   letter-spacing: .13em;
   text-transform: uppercase;
 }
+
+// Phones: the stay bar's dates line up, check in → check out side by side under the heading, the nights and Change
+// beneath (as a row they wrapped part way, the check-out tile under the check-in one's arrow).
+@media (max-width: 767px) {
+  .stay-booking__dates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 10px;
+
+    > span.tilted { grid-column: 1 / -1; justify-self: start; }
+    .stay-tile { text-align: center; }
+    .stay-booking__nights { grid-column: 1 / -1; }
+    .stay-booking__change { grid-column: 1 / -1; width: 100%; justify-content: center; margin-left: 0; }
+  }
+}
