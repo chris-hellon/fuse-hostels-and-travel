@@ -3,7 +3,7 @@
 
 @* Create / edit a property. Every step edits a PropertyDraft; Save sends it all in one transaction. *@
 
-<ModalWizard TModel="PropertyDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
+<ModalWizard Help="hostels/add-or-edit-a-hostel" TModel="PropertyDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Property" : "Edit Property")
@@ -17,16 +17,21 @@
             <WizardStep TModel="PropertyDraft" Title="Content" OnLeaveAsync="_ => Task.FromResult(ContentIsValid())">
                 <ContentSections @ref="_content" Sections="_sections" />
             </WizardStep>
-            <WizardStep TModel="PropertyDraft" Title="Rooms" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Rooms"])">
-                <PropertyRoomsStep Draft="_draft" />
-            </WizardStep>
-            <WizardStep TModel="PropertyDraft" Title="Directions" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Directions"])">
+            @* A hostel on Cloudbeds shows Cloudbeds' room types on the website, so its rooms aren't edited here (any saved
+               ones stay, as the fallback when Cloudbeds doesn't answer). *@
+            @if (string.IsNullOrWhiteSpace(_draft.Cloudbeds.PropertyId))
+            {
+                <WizardStep TModel="PropertyDraft" Title="Rooms" Help="hostels/rooms-and-accommodation" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Rooms"])">
+                    <PropertyRoomsStep Draft="_draft" />
+                </WizardStep>
+            }
+            <WizardStep TModel="PropertyDraft" Title="Directions" Help="hostels/photos-directions-and-seo" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Directions"])">
                 <PropertyDirectionsStep Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="PropertyDraft" Title="SEO">
+            <WizardStep TModel="PropertyDraft" Title="SEO" Help="hostels/photos-directions-and-seo">
                 <SeoFieldsEditor Seo="_draft.Details" SlugExample="this-hostel" />
             </WizardStep>
-            <WizardStep TModel="PropertyDraft" Title="Media" OnLeaveAsync="_ => Task.FromResult(_media?.Validate() ?? true)">
+            <WizardStep TModel="PropertyDraft" Title="Media" Help="hostels/photos-directions-and-seo" OnLeaveAsync="_ => Task.FromResult(_media?.Validate() ?? true)">
                 <PropertyMediaStep @ref="_media" Draft="_draft" />
             </WizardStep>
         }

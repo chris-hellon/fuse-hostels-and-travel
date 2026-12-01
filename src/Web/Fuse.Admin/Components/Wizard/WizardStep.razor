@@ -6,6 +6,8 @@
     [CascadingParameter] public Wizard<TModel>? Wizard { get; set; }
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";
+    /// <summary>The help guide for this step ("tours/tour-dates"), over the wizard's own (ModalWizard's ?).</summary>
+    [Parameter] public string? Help { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>

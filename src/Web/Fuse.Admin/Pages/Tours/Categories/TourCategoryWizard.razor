@@ -2,7 +2,7 @@
 
 @* Create / edit a tour category: name, content and image, all saved together on Save. *@
 
-<ModalWizard TModel="CategoryModel" Model="_model!" Loading="_model is null" OnSave="SaveAsync">
+<ModalWizard Help="tours/tour-categories" TModel="CategoryModel" Model="_model!" Loading="_model is null" OnSave="SaveAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Tour Category" : "Edit Tour Category")

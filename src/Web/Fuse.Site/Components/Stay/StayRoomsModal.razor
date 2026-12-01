@@ -1,0 +1,30 @@
+@* A hostel's rooms for a stay in a pop-up (the tour page's "Staying in …?"): the hostel and dates, the rooms
+   (StayRoomPicker) and Done. Drawn at page level, outside any animated column. *@
+
+<FuseModal Open="Request is not null" OpenChanged="open => { if (!open) Closed.InvokeAsync(); }" Label="@($"Rooms at {Request?.Hostel.Name}")"
+           ModalClass="stay-add-modal" DialogClass="modal-lg" ContentClass="rounded-0 bg-light" BodyClass="p-0 text-start">
+    @if (Request is { } shown)
+    {
+        <div class="stay-add-modal__head">
+            <b>FUSE @shown.Hostel.Name</b>
+            <span class="stay-booking__nights">@StayDates(shown.CheckIn, shown.CheckOut) · @(shown.CheckOut.DayNumber - shown.CheckIn.DayNumber) NIGHTS</span>
+            <button type="button" class="stay-booking__change" @onclick="() => Closed.InvokeAsync()">CLOSE</button>
+        </div>
+        <div class="stay-add-modal__body">
+            <StayRoomPicker HostelId="shown.Hostel.Id" HostelName="@shown.Hostel.Name" HostelSlug="@shown.Hostel.Slug" CheckIn="shown.CheckIn" CheckOut="shown.CheckOut" />
+        </div>
+        <div class="stay-add-modal__foot">
+            <span>Rooms go in the same booking as your tours.</span>
+            <button type="button" class="btn btn-primary" @onclick="() => Closed.InvokeAsync()">Done</button>
+        </div>
+    }
+</FuseModal>
+
+@code {
+    /// <summary>The hostel and dates to show; null closes it.</summary>
+    [Parameter] public StayRoomsRequest? Request { get; set; }
+    [Parameter, EditorRequired] public EventCallback Closed { get; set; }
+
+    private static string StayDates(DateOnly checkIn, DateOnly checkOut) =>
+        $"{checkIn.ToString(checkIn.Month == checkOut.Month ? "%d" : "d MMM")}–{checkOut:d MMM}";
+}

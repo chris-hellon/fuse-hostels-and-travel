@@ -27,6 +27,8 @@ internal sealed class TourChangeSet(IAppDbContext db, IFileStore files, Tour tou
         await ApplyDatesAsync(changes, prices, removedPrices, capacityChange, cancellationToken);
         ApplyBanner(changes);
         await ApplyGalleryAsync(changes.Gallery, cancellationToken);
+        if (changes.Itineraries is { } itineraries)
+            await new TourItineraries(db, files, tour.Id, IsNew).ApplyAsync(itineraries, cancellationToken);
         await SyncPageAsync(changes.NewBanner, cancellationToken);
     }
 

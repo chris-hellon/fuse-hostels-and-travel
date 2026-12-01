@@ -1,0 +1,154 @@
+@* The help side panel: the guide for the page you're on (the top bar's ?), or the one a dialog's ? names, over the page so
+   you keep your place. Drawn at the layout's root, outside the top bar, so it opens over dialogs too. Links to other
+   guides open in the panel; "Open in Help" goes to the full Help pages. *@
+@using Fuse.Admin.Help
+@inject Fuse.UI.HelpRequests HelpRequests
+@implements IAsyncDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+
+@if (_open && _user is { } user)
+{
+    <div class="help-panel__backdrop" @onclick="Close"></div>
+    <aside class="help-panel" role="dialog" aria-label="Help" @ref="_panel">
+        <header class="help-panel__head">
+            <span class="help-panel__title">Help</span>
+            <a class="help-panel__full" href="@(_guide?.Url ?? "/admin/help")" @onclick="Close">Open in Help</a>
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="Close help" OnClick="Close" />
+        </header>
+        <div class="help-panel__body">
+            @if (_guide is { } guide && HelpLibrary.Area(guide.Area) is { } area)
+            {
+                <div class="help-crumb">@area.Title</div>
+                <h2 class="help-panel__guide">@guide.Title</h2>
+                <div class="help-chips">
+                    @if (guide.Minutes is { } minutes)
+                    {
+                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Outlined.Timer" Size="Size.Small" />@minutes minute@(minutes == 1 ? "" : "s")</span>
+                    }
+                    @if (guide.Release is not null && guide.Release == HelpLibrary.CurrentRelease)
+                    {
+                        <span class="help-chip help-chip--new">New in this release</span>
+                    }
+                </div>
+                <div class="help-body">@((MarkupString)guide.Html)</div>
+                var others = HelpLibrary.InArea(user, area.Key).Where(g => g.Slug != guide.Slug).ToList();
+                @if (others.Count > 0)
+                {
+                    <div class="help-panel__more">
+                        <b>More in @area.Title</b>
+                        @foreach (var other in others)
+                        {
+                            <a href="@other.Url">@other.Title</a>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <p>There's no guide for this page yet. Pick an area:</p>
+                <div class="help-panel__more">
+                    @foreach (var each in HelpLibrary.Areas.Where(a => HelpLibrary.CanSee(user, a)))
+                    {
+                        if (HelpLibrary.InArea(user, each.Key).FirstOrDefault() is { } first)
+                        {
+                            <a href="@first.Url">@each.Title</a>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </aside>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _open;
+    private System.Security.Claims.ClaimsPrincipal? _user;
+    private HelpGuide? _guide;
+    private ElementReference _panel;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _attached;
+    private DotNetObjectReference<HelpPanel>? _self;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        HelpRequests.Opened += OnRequested;
+    }
+
+    /// <summary>Shows <paramref name="guide"/> ("tours/tour-dates") when the user can see it, else the page's guide.</summary>
+    private async Task OpenAsync(string? guide)
+    {
+        _user = AuthState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthState).User;
+        _guide = guide?.Split('/') is [var area, var slug] && HelpLibrary.Guide(area, slug) is { } asked && HelpLibrary.CanSee(_user, asked) ? asked : null;
+        if (_guide is null)
+        {
+            var url = HelpLibrary.For(_user, "/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+            _guide = url.Split('/', StringSplitOptions.RemoveEmptyEntries) is ["admin", "help", var pageArea, var pageSlug] ? HelpLibrary.Guide(pageArea, pageSlug) : null;
+        }
+        _open = true;
+    }
+
+    /// <summary>A dialog's ? (see <see cref="Fuse.UI.HelpRequests"/>).</summary>
+    private void OnRequested(string? guide) => _ = InvokeAsync(async () =>
+    {
+        await OpenAsync(guide);
+        StateHasChanged();
+    });
+
+    /// <summary>A link to another guide, clicked in the panel.</summary>
+    [JSInvokable]
+    public void Show(string area, string slug)
+    {
+        if (HelpLibrary.Guide(area, slug) is { } guide && _user is { } user && HelpLibrary.CanSee(user, guide))
+        {
+            _guide = guide;
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public void Close()
+    {
+        if (!_open)
+            return;
+        _open = false;
+        _ = DetachAsync();
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_open && _attached is null)
+        {
+            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fuse.Admin/help-panel.js");
+            _self ??= DotNetObjectReference.Create(this);
+            _attached = await _module.InvokeAsync<IJSObjectReference>("attach", _panel, _self);
+        }
+    }
+
+    private async Task DetachAsync()
+    {
+        if (_attached is { } attached)
+        {
+            _attached = null;
+            try { await attached.InvokeVoidAsync("detach"); await attached.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
+
+    // Following a link to an admin page (e.g. from a guide) closes the panel.
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(Close);
+
+    public async ValueTask DisposeAsync()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        HelpRequests.Opened -= OnRequested;
+        await DetachAsync();
+        _self?.Dispose();
+        if (_module is not null)
+            try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }
+    }
+}

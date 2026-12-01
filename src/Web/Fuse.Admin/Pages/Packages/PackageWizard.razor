@@ -3,7 +3,7 @@
 
 @* Create / edit a package: details, content and tours with prices, all saved together on Save. *@
 
-<ModalWizard TModel="PackageDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
+<ModalWizard Help="packages/create-a-package" TModel="PackageDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Package" : "Edit Package")

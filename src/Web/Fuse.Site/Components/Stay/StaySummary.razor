@@ -1,0 +1,79 @@
+@* The booking summary beside the rooms and tours: the whole basket (the stay, then every tour in it, from this page or
+   others), each with ✕, the total and what booking direct saves, and Go to checkout. Sticky on the right; on a phone a
+   bar at the bottom that opens it. Prices as shown on the pages (checkout prices everything again). *@
+@implements IDisposable
+
+<aside class="@($"stay-summary offcut-image-border{(_open ? " is-open" : "")}")" aria-label="Your booking">
+    <div class="stay-summary__head">
+        <h5>Your booking</h5>
+        <button type="button" class="stay-summary__close" aria-label="Close" @onclick="() => _open = false"><i class="fa fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    @if (Basket.Count == 0)
+    {
+        <p class="stay-summary__empty">Add a room or a tour to start your booking.</p>
+    }
+    else
+    {
+        @if (Basket.Stay is { } stay)
+        {
+            <div class="stay-summary__kind">Stay · @stay.HostelName</div>
+            <div class="stay-summary__dates">@stay.CheckIn.ToString("ddd d MMM") → @stay.CheckOut.ToString("ddd d MMM") · @stay.Nights night@(stay.Nights == 1 ? "" : "s")</div>
+            @foreach (var room in stay.Rooms)
+            {
+                <div class="stay-summary__line">
+                    <span>
+                        <b>@room.Quantity × @room.RoomTypeName</b>
+                        <small>@room.RateName@(room.Private ? $" · {room.Guests} guest{(room.Guests == 1 ? "" : "s")} a room" : "")</small>
+                    </span>
+                    <span>@Money.Usd(room.Total)</span>
+                    <button type="button" aria-label="@($"Remove {room.RoomTypeName}")" @onclick="() => Basket.SetStayRoomAsync(stay, room with { Quantity = 0 })"><i class="fa fa-xmark" aria-hidden="true"></i></button>
+                </div>
+            }
+        }
+        @if (Basket.Items.Count > 0)
+        {
+            <div class="stay-summary__kind">Tours</div>
+            @foreach (var tour in Basket.Items.OrderBy(i => i.Start))
+            {
+                <div class="stay-summary__line">
+                    <span>
+                        <b>@tour.TourName</b>
+                        <small>@tour.Start.ToString("ddd d MMM · HH:mm") · @tour.Guests guest@(tour.Guests == 1 ? "" : "s")</small>
+                    </span>
+                    <span>@Money.Usd(tour.Total)</span>
+                    <button type="button" aria-label="@($"Remove {tour.TourName}")" @onclick="() => Basket.RemoveAsync(tour.DepartureId)"><i class="fa fa-xmark" aria-hidden="true"></i></button>
+                </div>
+            }
+        }
+        <div class="stay-summary__total"><span>Total</span><span>@Money.Usd(Basket.Total)</span></div>
+        @if (Saving > 0)
+        {
+            <p class="stay-summary__save">You save @Money.Usd(Saving) booking direct</p>
+        }
+        <a class="btn btn-primary stay-summary__go" href="/checkout">GO TO CHECKOUT</a>
+    }
+</aside>
+
+@if (Basket.Count > 0)
+{
+    <div class="stay-bar">
+        <span>@Basket.Count item@(Basket.Count == 1 ? "" : "s")</span>
+        <b>@Money.Usd(Basket.Total)</b>
+        <button type="button" class="btn btn-primary btn-sm" @onclick="() => _open = true">VIEW BOOKING</button>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+
+    /// <summary>Opened from the phone's bar.</summary>
+    private bool _open;
+
+    private decimal Saving => Basket.Stay?.Rooms.Where(r => r.StandardUnitPrice is not null).Sum(r => (r.StandardUnitPrice!.Value - r.UnitPrice) * r.Quantity) ?? 0;
+
+    protected override void OnInitialized() => Basket.Changed += Refresh;
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Basket.Changed -= Refresh;
+}

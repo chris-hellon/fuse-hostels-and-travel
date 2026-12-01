@@ -22,6 +22,8 @@ The **ACCOMMODATION** section on a hostel's website page now comes from the host
 The admin's rooms show if the hostel has no Cloudbeds property id or API key, or if Cloudbeds doesn't answer. The website then asks Cloudbeds again a couple of minutes later.
 
 ## Add or edit a backup room
+The **Rooms** step only shows for a hostel without a Cloudbeds property id. A hostel on Cloudbeds takes its rooms from Cloudbeds, so its rooms aren't edited here (any rooms already saved stay as the backup).
+
 1. Go to **Management › Properties** and edit the hostel.
 2. Go to the **Rooms** step and click **Add room**, or click the pencil on a room to edit it.
   ![The Add room dialog, with a name, an image and the description sections.](hostels-room-dialog.png)

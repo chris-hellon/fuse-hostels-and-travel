@@ -1,0 +1,127 @@
+@* The tours departing during the stay: three, then View more tours for the rest (a tour in the basket always shows).
+   Each: photo, name, a tile per departure (day, date, time), the price a person, ADD (then − / + guests). Guests start
+   at everyone staying. Pick-up is the hostel, when the tour picks up there (checkout lets them change it). *@
+
+@if (Loading)
+{
+    <LoadingMessage Text="Finding tours for your dates…" />
+}
+else if (Tours.Count == 0)
+{
+    <p class="stay-rooms__problem">No tours depart during these dates.</p>
+}
+else
+{
+    @foreach (var tour in Tours.Where((t, i) => i < Shown || InBasket(t) is not null || _more))
+    {
+        var line = InBasket(tour);
+        var chosen = line is not null ? tour.Departures.FirstOrDefault(d => d.Id == line.DepartureId) : tour.Departures.FirstOrDefault(d => d.Id == _chosen.GetValueOrDefault(tour.TourId));
+        <article @key="tour.TourId" class="stay-tour offcut-image-border">
+            <div class="stay-room__frame offcut-image-border">
+                <div class="stay-tour__photo" style="@(CdnImages.Sized(tour.ImagePath, 500) is { } photo ? $"background-image:url('{photo}')" : "")"></div>
+            </div>
+            <div class="stay-tour__body">
+                <h3 class="stay-room__name">@tour.Name</h3>
+                <div class="stay-tour__days" role="radiogroup" aria-label="@($"{tour.Name}: choose a departure")">
+                    @foreach (var departure in tour.Departures)
+                    {
+                        var on = departure.Id == chosen?.Id;
+                        <button type="button" role="radio" aria-checked="@(on ? "true" : "false")" class="@($"stay-day{(on ? " is-on" : "")}")"
+                                @onclick="() => ChooseAsync(tour, departure, line)">
+                            <small>@departure.Start.ToString("ddd")</small><b>@departure.Start.Day</b><span>@departure.Start.ToString("HH:mm")</span>
+                        </button>
+                    }
+                </div>
+                @if (_details.Contains(tour.TourId))
+                {
+                    <div class="stay-tour__details">
+                        @if (tour.Duration is { } duration)
+                        {
+                            <p class="mb-1"><i class="fa-solid fa-hourglass-half me-2" aria-hidden="true"></i>@duration</p>
+                        }
+                        @if (tour.ShortDescription is { } description)
+                        {
+                            <div class="stay-tour__text">@((MarkupString)description)</div>
+                        }
+                        <a class="stay-link" href="@Basket.TourLink(tour.Slug)" target="_blank" rel="noopener">FULL TOUR PAGE <i class="fa-solid fa-arrow-up-right-from-square ms-1" aria-hidden="true"></i></a>
+                    </div>
+                }
+                <div class="stay-tour__foot">
+                    <button type="button" class="stay-link" aria-expanded="@(_details.Contains(tour.TourId) ? "true" : "false")" @onclick="() => ToggleDetails(tour.TourId)">
+                        TOUR DETAILS <i class="@($"fa-solid fa-chevron-{(_details.Contains(tour.TourId) ? "up" : "down")} ms-1")" aria-hidden="true"></i>
+                    </button>
+                    <div class="stay-tour__buy">
+                    <div class="stay-price">
+                        <b>@Money.Usd(chosen?.Price ?? tour.Departures.Min(d => d.Price))</b>
+                        <small>a person</small>
+                    </div>
+                    @if (line is null)
+                    {
+                        <button type="button" class="btn btn-primary btn-sm stay-add" disabled="@(chosen is null)" title="@(chosen is null ? "Choose a departure first" : null)"
+                                @onclick="() => AddAsync(tour, chosen!)">Add</button>
+                    }
+                    else
+                    {
+                        <Stepper Value="line.Guests" Max="@(chosen?.AvailableSpaces ?? line.Guests)" Label="Guests" Changed="g => GuestsAsync(line, g)" />
+                    }
+                    </div>
+                </div>
+            </div>
+        </article>
+    }
+    @if (Tours.Count > Shown)
+    {
+        <button type="button" class="btn btn-outline-primary stay-more" @onclick="() => _more = !_more">
+            @(_more ? "SHOW FEWER TOURS" : $"VIEW MORE TOURS ({Tours.Count - Shown})")
+        </button>
+    }
+}
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+
+    [Parameter] public IReadOnlyList<SiteStayTour> Tours { get; set; } = [];
+    [Parameter] public bool Loading { get; set; }
+    /// <summary>Guests a tour starts at (everyone staying).</summary>
+    [Parameter] public int Guests { get; set; } = 1;
+    /// <summary>The hostel's name: the pick-up when the tour picks up there.</summary>
+    [Parameter] public string? Pickup { get; set; }
+
+    /// <summary>Tours shown before View more tours.</summary>
+    private const int Shown = 3;
+
+    private bool _more;
+    /// <summary>Tours with their details open (shown here, so the stay chosen isn't lost).</summary>
+    private readonly HashSet<DefaultIdType> _details = [];
+
+    private void ToggleDetails(DefaultIdType tourId)
+    {
+        if (!_details.Remove(tourId))
+            _details.Add(tourId);
+    }
+    /// <summary>The departure picked on each tour not yet in the basket.</summary>
+    private readonly Dictionary<DefaultIdType, DefaultIdType> _chosen = [];
+
+    /// <summary>The basket's departure of this tour during the stay, if any.</summary>
+    private BasketItem? InBasket(SiteStayTour tour) => Basket.Items.FirstOrDefault(i => tour.Departures.Any(d => d.Id == i.DepartureId));
+
+    private async Task ChooseAsync(SiteStayTour tour, SiteDeparture departure, BasketItem? line)
+    {
+        _chosen[tour.TourId] = departure.Id;
+        if (line is not null && line.DepartureId != departure.Id)
+        {
+            await Basket.RemoveAsync(line.DepartureId);
+            await AddAsync(tour, departure, line.Guests);
+        }
+    }
+
+    private Task AddAsync(SiteStayTour tour, SiteDeparture departure, int? guests = null) => Basket.AddAsync(new BasketItem
+    {
+        TourId = tour.TourId, TourName = tour.Name, TourSlug = tour.Slug, ImagePath = tour.ImagePath, DepartureId = departure.Id,
+        Start = departure.Start, End = departure.End, PriceTitle = departure.PriceTitle, UnitPrice = departure.Price,
+        Guests = Math.Clamp(guests ?? Guests, 1, Math.Max(1, departure.AvailableSpaces)), Pickup = Pickup,
+    });
+
+    private Task GuestsAsync(BasketItem line, int guests) =>
+        guests < 1 ? Basket.RemoveAsync(line.DepartureId) : Basket.AddAsync(line with { Guests = guests });
+}

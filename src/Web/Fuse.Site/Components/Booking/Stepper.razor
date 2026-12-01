@@ -1,0 +1,21 @@
+@* A − / + number (the tour booking card's guest stepper): from Min (0 takes the item off) to Max. *@
+
+<div class="tour-booking__stepper fuse-stepper" role="group" aria-label="@Label">
+    @if (Caption is { } caption)
+    {
+        <small class="fuse-stepper__caption">@caption</small>
+    }
+    <button type="button" aria-label="@($"One fewer: {Label}")" disabled="@(Value <= Min)" @onclick="() => Changed.InvokeAsync(Value - 1)"><i class="fas fa-minus"></i></button>
+    <span aria-live="polite">@Value</span>
+    <button type="button" aria-label="@($"One more: {Label}")" disabled="@(Value >= Max)" @onclick="() => Changed.InvokeAsync(Value + 1)"><i class="fas fa-plus"></i></button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Value { get; set; }
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; } = int.MaxValue;
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>A word in front ("guests").</summary>
+    [Parameter] public string? Caption { get; set; }
+    [Parameter, EditorRequired] public EventCallback<int> Changed { get; set; }
+}

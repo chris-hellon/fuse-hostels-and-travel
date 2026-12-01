@@ -1,5 +1,9 @@
 
 <MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Dialog.Title</MudText>
+        <DialogHelp Guide="staff/roles-and-permissions" />
+    </TitleContent>
     <DialogContent>
         <MudTextField @bind-Value="_name" Label="Name" Required="true" Disabled="Role?.IsDefault == true"
                       HelperText="@(Role?.IsDefault == true ? "Built-in roles can't be renamed." : null)" />

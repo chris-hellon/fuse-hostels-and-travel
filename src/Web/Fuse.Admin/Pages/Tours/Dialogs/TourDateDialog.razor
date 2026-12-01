@@ -8,6 +8,7 @@
             <MudIcon Icon="@(IsCreate ? Icons.Material.Outlined.Event : Icons.Material.Outlined.EditCalendar)" Class="mr-3 mb-n1" />
             @(IsCreate ? "Add date" : "Edit date")
         </MudText>
+        <DialogHelp Guide="tours/tour-dates" />
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">

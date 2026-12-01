@@ -1,6 +1,7 @@
 using Fuse.Shared.Text;
 using Fuse.Application.Common.Time;
 using Fuse.Contracts.Site;
+using Fuse.Contracts.Tours;
 
 namespace Fuse.Application.Features.Site;
 
@@ -30,7 +31,9 @@ internal sealed class GetSiteTourHandler(IAppDbContext db, SiteCache cache) : IQ
             .Select(t => new
             {
                 t.Id, t.Name, t.UrlSlug, t.ImagePath, t.Description, t.H1, t.H2, t.DayDuration, t.NightDuration, t.HourDuration,
-                t.MetaDescription, t.MetaKeywords, t.CustomSeoScripts,
+                t.MetaDescription, t.MetaKeywords, t.CustomSeoScripts, t.WhatsIncluded, t.WhatsNotIncluded, t.AdditionalInformation,
+                t.ImportantInformation, t.CancellationPolicy, t.TermsAndConditions, t.WaiverRequired, t.MeetingPoint, t.TelephoneNumber,
+                t.MinCapacity, t.MaxCapacity, t.TourCategoryId, Category = t.TourCategory != null ? t.TourCategory.Name : null,
             })
             .SingleAsync(cancellationToken);
         var prices = await db.TourPrices.AsNoTracking()
@@ -38,11 +41,33 @@ internal sealed class GetSiteTourHandler(IAppDbContext db, SiteCache cache) : IQ
             .OrderBy(p => p.Id)
             .Select(p => new SiteTourPrice(p.Id, p.Title, p.Price))
             .ToListAsync(cancellationToken);
-        var pickups = await db.TourPickupLocations.AsNoTracking()
+        var pickupHostels = await db.TourPickupLocations.AsNoTracking()
             .Where(l => l.TourId == tour.Id)
-            .Select(l => l.Property.Name)
-            .OrderBy(name => name)
+            .Select(l => new { l.Property.Name, l.Property.AddressLine1, l.Property.AddressLine2 })
+            .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
+        var pickups = pickupHostels.Select(p => p.Name).ToList();
+        var standardPolicy = await Tours.TourFallbacks.StandardCancellationPolicyAsync(db, cancellationToken);
+        var itineraries = await Tours.TourItineraries.LoadAsync(db, tour.Id, cancellationToken);
+        var locationIds = await db.TourDestinationLookups.AsNoTracking().Where(l => l.TourId == tour.Id).Select(l => l.DestinationId).ToListAsync(cancellationToken);
+        var locationName = locationIds.Count == 0 ? null
+            : await db.Destinations.AsNoTracking().Where(d => d.Id == locationIds[0]).Select(d => d.Name).FirstOrDefaultAsync(cancellationToken);
+        var images = await db.TourImages.AsNoTracking().Where(i => i.TourId == tour.Id)
+            .OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.ImagePath).ToListAsync(cancellationToken);
+        var webPrices = db.TourPrices.Where(SiteBookableTours.Price(false));
+        var others = db.Tours.AsNoTracking().Where(t => t.PublishToSite == true && t.Id != tour.Id);
+        var there = others.Where(t => db.TourDestinationLookups.Any(l => l.TourId == t.Id && locationIds.Contains(l.DestinationId)));
+        var nearby = await there.AnyAsync(cancellationToken) ? there
+            : tour.TourCategoryId is { } category ? others.Where(t => t.TourCategoryId == category) : others.Where(_ => false);
+        var moreTours = await nearby.OrderBy(t => t.Name).Take(3)
+            .Select(t => new { t.Id, t.Name, t.UrlSlug, t.ImagePath, t.ShortDescription, From = webPrices.Where(p => p.TourId == t.Id).Min(p => (decimal?)p.Price) })
+            .ToListAsync(cancellationToken);
+        var hostels = await db.Properties.AsNoTracking()
+            .Where(p => p.PublishToSite == true && p.CloudbedsPropertyId != null && p.CloudbedsApiKey != null
+                        && db.PropertyDestinationLookups.Any(l => l.PropertyId == p.Id && locationIds.Contains(l.DestinationId)))
+            .OrderBy(p => p.Name).Select(p => new { p.Id, p.Name, p.UrlSlug, p.ImagePath })
+            .ToListAsync(cancellationToken);
+
         // Legacy looked for a CMS page titled "Tours - {name}" for the browser title.
         var page = await db.Pages.AsNoTracking().Where(p => p.Title == $"Tours - {tour.Name}").Select(p => p.Id).FirstOrDefaultAsync(cancellationToken);
         var record = page == Guid.Empty ? new PageSeo() : await SitePages.LoadAsync(db, page, cancellationToken);
@@ -56,10 +81,37 @@ internal sealed class GetSiteTourHandler(IAppDbContext db, SiteCache cache) : IQ
             ImagePath = tour.ImagePath,
             Heading = (string.IsNullOrEmpty(tour.H1) ? tour.Name : tour.H1).ToUpperInvariant(),
             SubHeading = string.IsNullOrEmpty(tour.H2) ? null : tour.H2,
-            Description = tour.Description,
+            Description = Spaces(tour.Description) ?? "",
             Duration = Duration(tour.DayDuration, tour.NightDuration, tour.HourDuration),
             Prices = prices,
             Pickups = pickups,
+            CategoryName = tour.Category,
+            LocationName = locationName,
+            Included = TourInfo.Items(tour.WhatsIncluded),
+            MeetingPoints = !string.IsNullOrWhiteSpace(tour.MeetingPoint) ? [tour.MeetingPoint.Trim()]
+                : [.. pickupHostels.Select(p => new PickupAddress(Guid.Empty, p.Name, PickupAddress.Join(p.AddressLine1, p.AddressLine2)).MeetingPoint)],
+            MeetingAtHostels = string.IsNullOrWhiteSpace(tour.MeetingPoint) && pickupHostels.Count > 0,
+            KnowBeforeYouGo = Html(tour.ImportantInformation),
+            Itineraries =
+            [
+                .. itineraries.Select(i => new SiteItinerary(i.Header, string.IsNullOrWhiteSpace(i.Title) ? null : i.Title, Html(i.Description),
+                    [.. i.Sections.Select(s => new SiteItinerarySection(s.Title, string.IsNullOrWhiteSpace(s.SubTitle) ? null : s.SubTitle,
+                        Html(s.Description), Html(s.Highlights), [.. s.Images.Select(m => m.Url)]))])),
+            ],
+            Phone = string.IsNullOrWhiteSpace(tour.TelephoneNumber) ? null : tour.TelephoneNumber.Trim(),
+            GroupSize = tour.MaxCapacity is > 0 and < TourInfo.NoLimit ? $"Up to {tour.MaxCapacity}" : null,
+            Images = images,
+            MoreInfo =
+            [
+                .. new[]
+                {
+                    ("What's not included", tour.WhatsNotIncluded), ("Additional information", tour.AdditionalInformation),
+                    ("Cancellation policy", Tours.TourFallbacks.HasText(tour.CancellationPolicy) ? tour.CancellationPolicy : standardPolicy),
+                    ("Waiver terms & conditions", tour.WaiverRequired == true ? tour.TermsAndConditions : null),
+                }.Select(i => (i.Item1, Html: Html(i.Item2))).Where(i => i.Html is not null).Select(i => new SiteTourInfo(i.Item1, i.Html!)),
+            ],
+            MoreTours = [.. moreTours.Select(t => new SiteTourCard(t.Id, t.Name, SiteCache.Slug(t.UrlSlug, t.Name), t.ImagePath, t.ShortDescription, t.From))],
+            StayHostels = [.. hostels.Select(h => new SiteStayHostel(h.Id, h.Name, SiteCache.Slug(h.UrlSlug, h.Name), h.ImagePath))],
             Seo = record with
             {
                 MetaDescription = tour.MetaDescription ?? record.MetaDescription,
@@ -69,9 +121,20 @@ internal sealed class GetSiteTourHandler(IAppDbContext db, SiteCache cache) : IQ
         };
     }
 
+    /// <summary>
+    /// Rich text worth showing, with its non-breaking spaces made ordinary: text pasted into the editors often has one
+    /// between every word, which stops it wrapping on a phone.
+    /// </summary>
+    private static string? Html(string? html) => Spaces(Bookings.ConfirmedOrders.Html(html));
+
+    private static string? Spaces(string? html) => Bookings.ConfirmedOrders.Spaces(html);
+
     /// <summary>Legacy's wording: "2 Days 1 Night", "4 Hours" (only a day count puts a space before the hours).</summary>
     private static string Duration(string? days, string? nights, string? hours)
     {
+        // A duration of 0 (some tours were saved with "0" days) is no duration.
+        static string? Set(string? value) => string.IsNullOrWhiteSpace(value) || value.Trim() == "0" ? null : value.Trim();
+        (days, nights, hours) = (Set(days), Set(nights), Set(hours));
         var text = "";
         if (!string.IsNullOrEmpty(days))
             text += $"{days} Day{(days != "1" ? "s" : "")}";
@@ -148,4 +211,35 @@ internal static class StaffReferrals
         return user is null ? null : (id, user.FirstName ?? "");
     }
 
+}
+
+/// <summary>A tour's information as the tour page shows it.</summary>
+internal static partial class TourInfo
+{
+    /// <summary>A capacity this big means no limit (legacy's 99999).</summary>
+    public const int NoLimit = 999;
+
+    /// <summary>What's included, an item each: its list items, else its lines (tags taken off, blank ones left out).</summary>
+    public static IReadOnlyList<string> Items(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html))
+            return [];
+        var items = Items().Matches(html).Select(m => m.Groups[1].Value).ToList();
+        if (items.Count == 0)
+            items = [.. Lines().Split(html)];
+        return [.. items.Select(i => System.Net.WebUtility.HtmlDecode(Tags().Replace(i, " ")).Trim()).Select(i => Spaces().Replace(i, " "))
+            .Select(i => i.TrimStart('-', '•', '*', ' ')).Where(i => i.Length > 0)];
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"<li[^>]*>(.*?)</li>", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex Items();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"<br\s*/?>|</p>|</div>|\r?\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex Lines();
+
+    [System.Text.RegularExpressions.GeneratedRegex("<[^>]+>")]
+    private static partial System.Text.RegularExpressions.Regex Tags();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s+")]
+    private static partial System.Text.RegularExpressions.Regex Spaces();
 }

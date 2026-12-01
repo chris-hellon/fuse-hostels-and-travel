@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Options;
+using Fuse.Application.Common.Cloudbeds;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.Identity;
 using Fuse.Application.Common.Time;
 using Fuse.Application.Features.Bookings;
@@ -77,11 +80,30 @@ internal static class BasketPricing
     }
 }
 
-internal sealed class QuoteBasketHandler(IAppDbContext db, IBusinessClock clock) : IQueryHandler<QuoteBasket, BasketQuote>
+internal sealed class QuoteBasketHandler(IAppDbContext db, IBusinessClock clock, ICloudbedsClient cloudbeds, IMemoryCache memory,
+    IOptions<SiteOptions> site, ILogger<QuoteBasketHandler> logger) : IQueryHandler<QuoteBasket, BasketQuote>
 {
-    public async ValueTask<BasketQuote> Handle(QuoteBasket query, CancellationToken cancellationToken) =>
-        await BasketPricing.QuoteAsync(db, clock, query.Lines, cancellationToken,
+    public async ValueTask<BasketQuote> Handle(QuoteBasket query, CancellationToken cancellationToken)
+    {
+        var tours = await BasketPricing.QuoteAsync(db, clock, query.Lines, cancellationToken,
             staff: await StaffReferrals.FindAsync(db, query.StaffId, cancellationToken) is not null);
+        if (query.Stay is not { } stay || stay.Rooms.All(r => r.Quantity < 1))
+            return tours;
+        SiteStayOptions options;
+        try
+        {
+            options = await SiteStayPricing.LoadAsync(db, cloudbeds, memory, clock, logger, site.Value.BasketHostelBooking, stay.HostelId, stay.CheckIn,
+                stay.CheckOut, cancellationToken);
+        }
+        catch (NotFoundException)
+        {
+            // The hostel was unpublished or disconnected (or the stored stay is damaged): a problem on the stay, which can still
+            // be removed, never a basket that won't load.
+            options = new SiteStayOptions(stay.HostelId, "Hostel", "", stay.CheckIn, stay.CheckOut, Math.Max(0, stay.CheckOut.DayNumber - stay.CheckIn.DayNumber),
+                [], SiteStayPricing.Gone);
+        }
+        return tours with { Stay = SiteStayPricing.Quote(options, stay) };
+    }
 }
 
 internal sealed class PlaceBookingHandler(

@@ -1,21 +1,51 @@
-@* The three locations beside the circular video (legacy ContainerHalfImageRoundedTextComponent). *@
+@* The introduction: FUSE's promises set big (solid, outlined, purple) beside a short welcome, then the video across
+   the page, which plays and pauses on a click. *@
+@inherits JsComponent
 
-<section id="introduction" class="overflow-hidden">
-    <RoundedImageSection Titles="Titles" VideoSrc="https://travaloud.azureedge.net/fuse/assets/images/0b47297a-3910-4e83-8f83-a94e35996c09.mp4">
-        <Body>
-            <p>Experience Vietnam as a backpacker with Fuse Hostels and Travel. Immerse yourself in the Hoi An Old Town, where timeless beauty meets vibrant culture. Wander through ancient streets and indulge in local delicacies while drinking ice cold beer. Prefer the beach? At our Hoi An beachside accommodation you can chill and enjoy cocktails &amp; beer at sunset on the beach or at the pool. Ready for more excitement? Venture to Nha Trang, a coastal gem with stunning beaches and energetic nightlife. Unleash your wanderlust with Fuse Hostels and Travel - your gateway to Vietnam's captivating destinations.</p>
-        </Body>
-        <Button>
-            <a class="btn btn-primary mt-4 pe-4 ps-4" href="/hostels">View Locations</a>
-        </Button>
-        <Ovals>
-            <OvalContainer Id="homePageIntroductionOvals1" Top="-40" Right="-14" />
-            <OvalContainer Id="homePageIntroductionOvals2" Bottom="-7" Right="36" />
-            <OvalContainer Id="homePageIntroductionOvals3" Bottom="-30" Right="-19" />
-        </Ovals>
-    </RoundedImageSection>
+<section id="introduction" class="home-intro">
+    <div class="container">
+        <div class="home-intro__grid">
+            <p class="home-intro__words has-parallax-scroll reveal-stagger">
+                <span class="is-solid">New beds.</span>
+                <span class="is-outline">Social bars.</span>
+                <span class="is-purple">Daily events.</span>
+                <span class="is-outline">Safe vibes.</span>
+                <span class="is-solid">Good times <em>as standard.</em></span>
+            </p>
+            <div class="home-intro__copy has-parallax-scroll reveal-right reveal-delay">
+                <span class="tilted home-intro__kicker">Welcome to FUSE</span>
+                <p class="home-intro__lead">Experience Vietnam as a backpacker with Fuse Hostels and Travel.</p>
+                <p>Immerse yourself in the Hoi An Old Town, where timeless beauty meets vibrant culture. Wander through ancient streets and indulge in local delicacies while drinking ice cold beer.</p>
+                <a class="btn btn-primary mt-2" href="@HostelsLink">@(Hostels.Count == 1 ? "View our hostel" : "View our hostels")</a>
+            </div>
+        </div>
+    </div>
+</section>
+<section class="home-video has-parallax-scroll" @onclick="ToggleAsync">
+    <video @ref="_video" playsinline webkit-playsinline preload="none" poster="@CdnImages.Sized(Poster, 2000)" @onended="() => _playing = false">
+        <source src="@Video" type="video/mp4">
+    </video>
+    <button type="button" class="@($"home-video__play{(_playing ? " is-playing" : "")}")" aria-label="@(_playing ? "Pause the video" : "Play the video")">
+        <i class="@($"fa-regular {(_playing ? "fa-circle-pause" : "fa-circle-play")}")" aria-hidden="true"></i>
+        <span>WATCH THE VIDEO</span>
+    </button>
 </section>
 
 @code {
-    private static readonly string[] Titles = ["3 Hostel Locations:", "Hoi An Beachside", "Hoi An Old Town", "Nha Trang"];
+    private const string Video = "https://travaloud.azureedge.net/fuse/assets/images/0b47297a-3910-4e83-8f83-a94e35996c09.mp4";
+    private const string Poster = "https://travaloudcdn.azureedge.net/fuse/assets/images/9dc66c70-79a8-4afe-ab33-776e7b114450.jpg";
+
+    /// <summary>The site's hostels: with just one, the button goes to its page.</summary>
+    [Parameter] public IReadOnlyList<SiteCard> Hostels { get; set; } = [];
+
+    private string HostelsLink => Hostels.Count == 1 ? $"/hostels/{Hostels[0].Slug}" : "/hostels";
+
+    private ElementReference _video;
+    private bool _playing;
+
+    private async Task ToggleAsync()
+    {
+        _playing = !_playing;
+        await Js.InvokeVoidAsync("playVideo", _video, _playing);
+    }
 }

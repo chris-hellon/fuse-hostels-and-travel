@@ -40,6 +40,7 @@ public sealed class TourDraft
             Original = d,
         }));
         draft.Gallery.AddRange(editor.Gallery.Select(g => new GalleryDraft(g.Id, g.ThumbnailImagePath, NewUrl: null)));
+        draft.Itineraries.AddRange(editor.Itineraries);
         return draft;
     }
 
@@ -57,6 +58,8 @@ public sealed class TourDraft
     public string? Banner { get; private set; }
     public bool BannerChanged => Banner != _originalBanner;
     public List<GalleryDraft> Gallery { get; } = [];
+    /// <summary>The itineraries in the order shown on the tour page.</summary>
+    public List<TourItineraryEdit> Itineraries { get; } = [];
     /// <summary>Anything to save (or lose on Cancel): a price, date or image change, or an edited field.</summary>
     public bool HasChanges => _changed || JsonSerializer.Serialize(Details) != _originalDetails;
 
@@ -178,6 +181,30 @@ public sealed class TourDraft
         _changed = true;
     }
 
+    // Itineraries -----------------------------------------------------------------------------
+
+    /// <summary>Replaces the itinerary at <paramref name="index"/>, or adds one at the end (null).</summary>
+    public void SaveItinerary(int? index, TourItineraryEdit itinerary)
+    {
+        if (index is { } i)
+            Itineraries[i] = itinerary;
+        else
+            Itineraries.Add(itinerary);
+        _changed = true;
+    }
+
+    public void RemoveItinerary(TourItineraryEdit itinerary)
+    {
+        Itineraries.Remove(itinerary);
+        _changed = true;
+    }
+
+    public void MoveItinerary(int index, int by)
+    {
+        (Itineraries[index], Itineraries[index + by]) = (Itineraries[index + by], Itineraries[index]);
+        _changed = true;
+    }
+
     // Save ------------------------------------------------------------------------------------
 
     public TourChanges ToChanges() => new()
@@ -190,6 +217,7 @@ public sealed class TourDraft
         NewBanner = BannerChanged ? Banner : null,
         RemoveBanner = BannerChanged && Banner is null,
         Gallery = [.. Gallery.Select(g => new TourGalleryRef(g.Id, g.NewUrl))],
+        Itineraries = [.. Itineraries],
     };
 
     private static class Tour

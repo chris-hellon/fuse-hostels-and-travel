@@ -12,6 +12,11 @@ public static class EventDates
     public static SiteEventDate? Next(SiteEvent item) =>
         item.Upcoming.FirstOrDefault(d => (d.End > d.Start ? d.End : d.Start) >= Now);
 
+    /// <summary>On every day (happy hour, free drinks): "Every day", or a date on each of the next 7 days.</summary>
+    public static bool EveryDay(SiteEvent item) =>
+        string.Equals(item.Repeats, "Every day", StringComparison.OrdinalIgnoreCase)
+        || item.Upcoming.Where(d => d.Start < Now.Date.AddDays(7)).Select(d => d.Start.Date).Distinct().Count() >= 7;
+
     /// <summary>"Tonight, 7pm", "Tomorrow, 7pm – 9pm", "Sat 26 Sep, all day".</summary>
     public static string Describe(SiteEvent item, SiteEventDate date) =>
         $"{(Day(date.Start) is var day && day.Length > 3 ? day : date.Start.ToString("ddd d MMM"))}, {Time(item, date)}";

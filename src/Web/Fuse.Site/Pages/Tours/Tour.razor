@@ -3,8 +3,9 @@
 @inject IApi Api
 @inject NavigationManager Navigation
 
-@* Legacy Tour/Index: the tour's photo, its heading and description, and the booking card beside them (sticky on
-   desktop). /tours/{name}/{departure}/{guests} starts the card on that departure (legacy's basket "edit" link).
+@* Legacy Tour/Index: the tour's header (TourHero), its facts as chips, its description (styled by what's in it), what's
+   included and its photos, with the booking card beside them (sticky on desktop); then know before you go as a
+   postcard (TourEssentials), and more tours there. /tours/{name}/{departure}/{guests} starts the card on that departure (legacy's basket "edit" link).
    /tours/staff-booking/{name}/{staff id} is a staff member's booking QR code (Admin › Account › QR Codes): it also
    shows tours that are only on QR codes, at prices not published to the website (never in-house ones), and credits the booking to them. Never indexed. *@
 
@@ -12,41 +13,78 @@
 {
     <SeoHead Page="tour.Seo" PageName="@tour.Name" Parent="@(("Tours", "/tours"))" ImageUrl="@tour.ImagePath" NoIndex="@(!tour.Listed || StaffId is not null)" />
 
-    <section id="headerBanner">
-        <HeaderBanner Headings="NoHeadings" ImageUrl="@tour.ImagePath" />
-    </section>
-    <section id="introduction" class="bg-light">
-        <div class="container-fluid">
-            <div class="container pb-8 pt-8">
-                <div class="row">
-                    <div class="col-md-12 col-lg-6 mb-5 mb-lg-0 has-parallax-scroll">
-                        <h1 class="display-3">@tour.Heading</h1>
-                        @if (tour.SubHeading is { } subHeading)
-                        {
-                            <h2>@subHeading</h2>
-                        }
-                        @((MarkupString)(tour.Description ?? ""))
-                    </div>
-                    <div class="p-0 mt-5 mt-lg-0 col-md-12 col-lg-6 d-flex justify-content-center has-parallax-scroll">
-                        <div class="tour-booking__sticky">
-                            <TourBookingCard Tour="tour" DepartureId="DepartureId" Guests="Guests" StaffId="@(tour.StaffName is null ? null : StaffId)" @key="tour.Id" />
-                            @if (tour.StaffName is { } staffName)
+    <TourHero Tour="tour" />
+    <section id="introduction" class="tour-body">
+        <div class="container">
+            <div class="tour-body__grid">
+                <div class="tour-body__story">
+                    @if (Chips(tour) is { Count: > 0 } chips)
+                    {
+                        <ul class="tour-chips has-parallax-scroll reveal-stagger">
+                            @foreach (var (icon, text) in chips)
                             {
-                                <p class="tour-booking__staff"><i class="fa-solid fa-user-tag me-2" aria-hidden="true"></i>Booking with @staffName</p>
+                                <li><i class="@($"fa-solid {icon}")" aria-hidden="true"></i>@text</li>
                             }
-                        </div>
+                        </ul>
+                    }
+                    @* The tour's name is in the header (TourHero). *@
+                    @if (tour.SubHeading is { } subHeading)
+                    {
+                        <h2 class="tour-body__sub">@subHeading</h2>
+                    }
+                    @* The description as staff write it, styled by what's in it (_tour-page.scss). *@
+                    <div class="tour-story has-parallax-scroll">@((MarkupString)TourStory.Mark(tour.Description))</div>
+                    <TourItineraries Tour="tour" />
+                    <TourFacts Tour="tour" OpenGallery="i => (_galleryStart, _gallery) = (i, true)" />
+                </div>
+                <div class="tour-body__side">
+                    <div id="book" class="tour-booking__sticky">
+                        <TourBookingCard Tour="tour" DepartureId="DepartureId" Guests="Guests" StaffId="@(tour.StaffName is null ? null : StaffId)" @key="tour.Id"
+                                         DayChosen="day => _day = day" FirstDay="day => _firstDay = day" />
+                        @if (Chrome?.StayBooking == true && tour.StaffName is null)
+                        {
+                            <StayAddCard Hostels="tour.StayHostels" Location="@tour.LocationName" PickedDay="_day" FirstDay="_firstDay" OpenRooms="r => _rooms = r" />
+                        }
+                        @if (tour.StaffName is { } staffName)
+                        {
+                            <p class="tour-booking__staff"><i class="fa-solid fa-user-tag me-2" aria-hidden="true"></i>Booking with @staffName</p>
+                        }
                     </div>
                 </div>
             </div>
         </div>
     </section>
+    <TourEssentials Tour="tour" />
+    @* Outside the revealed columns above: a fade-in's transform would trap the lightbox inside them. *@
+    <GalleryLightbox @bind-Open="_gallery" Start="_galleryStart" Images="tour.Images" Label="@tour.Name" />
+    <StayRoomsModal Request="_rooms" Closed="() => _rooms = null" />
+    @if (tour.MoreTours.Count > 0)
+    {
+        <section class="tour-page__more">
+            <div class="container">
+                <div class="tour-page__more-head has-parallax-scroll">
+                    <h2>MORE @((tour.LocationName ?? "").ToUpperInvariant()) TOURS</h2>
+                    <a class="btn btn-outline-primary" href="/tours">View all tours</a>
+                </div>
+                <div class="tour-page__cards">
+                    @for (var i = 0; i < tour.MoreTours.Count; i++)
+                    {
+                        var other = tour.MoreTours[i];
+                        <a class="@($"tour-page__card has-parallax-scroll{(i % 2 == 1 ? " is-mustard" : "")}")" style="@($"transition-delay: {i % 3 * 120}ms")" href="@($"/tours/{other.Slug}")" @key="other.Id">
+                            <span class="tour-page__photo"><img class="offcut-image-border" src="@CdnImages.Sized(other.ImagePath, 700)" alt="@other.Name" loading="lazy" /></span>
+                            <span class="tilted tour-page__name">@other.Name</span>
+                            <span class="tour-page__more-link">@(other.FromPrice is { } from ? $"FROM {Money.Usd(from)} · " : "")VIEW TOUR <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </section>
+    }
 }
 else
 {
     @* Arriving from another page: the banner (its photo is the tour's) and content while they load. *@
-    <section id="headerBanner">
-        <HeaderBanner Headings="NoHeadings" LoadingText="Loading the tour…" />
-    </section>
+    <TourHero Tour="null" />
     <PageSkeleton />
 }
 
@@ -55,6 +93,15 @@ else
     private static readonly PageHeadings NoHeadings = new(string.Empty, null, null);
 
     [Parameter] public string Slug { get; set; } = "";
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+
+    /// <summary>The tour day picked in the booking card, and its first open one (the stay card follows them).</summary>
+    private DateOnly? _day, _firstDay;
+    /// <summary>The photo gallery: open, and the photo it opens on.</summary>
+    private bool _gallery;
+    private int _galleryStart;
+    /// <summary>The stay's rooms pop-up, when open.</summary>
+    private StayRoomsRequest? _rooms;
     // Legacy's links could carry anything here (old ones a date), and it still showed the tour: only a departure's id
     // and a number of guests are used; anything else just opens the tour.
     [Parameter] public string? Departure { get; set; }
@@ -70,6 +117,18 @@ else
     [PersistentState] public string? DetailsFor { get; set; }
 
     private string Key => $"{Slug.ToLowerInvariant()}/{StaffId}";
+
+    /// <summary>The tour's facts as chips over its description: duration, group size, where it starts, where it is.</summary>
+    private static IReadOnlyList<(string Icon, string Text)> Chips(SiteTour tour) =>
+    [
+        .. new (string, string?)[]
+        {
+            // Duration and group size are in the header (TourHero) and Know before you go.
+            ("fa-location-dot", tour.Pickups.Count == 1 ? $"From {tour.Pickups[0]}" : null),
+            ("fa-map", tour.LocationName),
+        }.Where(c => !string.IsNullOrWhiteSpace(c.Item2)).Select(c => (c.Item1, c.Item2!)),
+    ];
+
 
     protected override async Task OnParametersSetAsync()
     {

@@ -2,7 +2,7 @@
 
 @* Create / edit a travel guide. Every step edits a TravelGuideDraft; Save sends it all in one command. *@
 
-<ModalWizard TModel="TravelGuideDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
+<ModalWizard Help="site-content/write-a-travel-guide" TModel="TravelGuideDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Travel Guide" : "Edit Travel Guide")

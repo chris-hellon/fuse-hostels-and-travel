@@ -2,6 +2,10 @@
 
 
 <MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Dialog.Title</MudText>
+        <DialogHelp />
+    </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">
             <ProfileForm Profile="_profile" EmailRequired="true" Compact="true" />

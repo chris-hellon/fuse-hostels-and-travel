@@ -3,68 +3,50 @@
 @inherits SitePage
 @inject NavigationManager Navigation
 
-@* Legacy TravelGuides/Index ("BLOGS & TIPS"): the banner, then seven guides a page, newest first: the first large
-   beside its summary, the rest in rows of three; numbered pages below. *@
+@* Blogs & Tips: the page's header, then seven guides a page, newest first: the first large (its photo with its card
+   over the edge), the rest as cards; numbered pages below. *@
 
 <SeoHead Page="Page" PageName="Blogs & Tips" Keywords="travel guides, what's on, what's happening, facebook events, fuse events"
          MetaDescription="What's on at Fuse Hostels and Travel? View our weekly events." />
 
-<section id="headerBanner">
-    <HeaderBanner Headings="@BannerHeadings("BLOGS & TIPS")" ImageUrl="https://travaloudcdn.azureedge.net/fuse/assets/images/20f8de8d-fea6-403e-8b79-f171b314d7fe.jpg" />
-</section>
+<PageHero Headings="@BannerHeadings("BLOGS & TIPS")" Photo="@HeroPhoto"
+          Lede="Where to stay, what to eat, when to go and what to do: our crew’s guides to backpacking Vietnam." />
 @if (Page is not null)
 {
-    <section id="travelGuides" class="pt-8 pb-5 overflow-hidden">
+    <section id="travelGuides" class="guides">
         <div class="container">
             @if (Guides is { Guides.Count: > 0 } list)
             {
                 var first = list.Guides[0];
-                <article class="row gx-lg-7 gy-5 align-items-center border-bottom pb-7 mb-7 guide-feature">
-                    <div class="col-md-6 has-parallax-scroll">
-                        <a class="d-block offcut-image-border guide-feature__image" href="@Link(first)">
-                            <img src="@CdnImages.Sized(first.ImagePath, 900)" alt="@($"{first.Title} image")" width="900" height="560" />
-                        </a>
-                    </div>
-                    <div class="col-md-6 has-parallax-scroll">
-                        <h4 class="tilted display-6 mb-4">@(list.Page == 1 ? "LATEST TRAVEL GUIDE" : Date(first))</h4>
-                        <a class="guide-feature__title" href="@Link(first)"><h2 class="display-5">@first.Title</h2></a>
-                        @if (list.Page == 1)
-                        {
-                            <p class="content-card__label">@Date(first)</p>
-                        }
-                        <div class="text-muted">@((MarkupString)(first.ShortDescription ?? ""))</div>
-                        <a class="btn btn-primary mt-3" href="@Link(first)">Read More</a>
+                <article class="guide-feature">
+                    <a class="guide-feature__photo has-parallax-scroll reveal-left" href="@Link(first)" aria-label="@first.Title"
+                       style="@(string.IsNullOrEmpty(first.ImagePath) ? null : $"background-image:{CdnImages.Background(first.ImagePath, 1400)}")"></a>
+                    <div class="guide-feature__card has-parallax-scroll reveal-right">
+                        <span class="tilted guide-feature__label">@(list.Page == 1 ? "Latest travel guide" : "Travel guide")</span>
+                        <span class="guide-feature__date">@GuideCards.Date(first)</span>
+                        <h2><a href="@Link(first)">@first.Title</a></h2>
+                        <p>@GuideCards.Summary(first, 320)</p>
+                        <a class="btn btn-primary" href="@Link(first)">Read more</a>
                     </div>
                 </article>
 
-                <div class="row g-6">
-                    @foreach (var guide in list.Guides.Skip(1))
-                    {
-                        <div class="col-lg-4 col-md-6 has-parallax-scroll" @key="guide.Id">
-                            <ContentCard Card="Card(guide)" Href="@Link(guide)" ButtonText="Read More" Label="@Date(guide)" InCarousel="true" />
-                        </div>
-                    }
-                </div>
+                <GuideCards Guides="@([.. list.Guides.Skip(1)])" />
 
                 @if (list.TotalPages > 1)
                 {
-                    <nav class="mt-8 mb-4" aria-label="Travel guide pages">
-                        <ul class="pagination pagination-circle justify-content-center flex-wrap">
-                            @if (list.Page > 1)
-                            {
-                                <li class="page-item"><a class="page-link" href="@PageLink(list.Page - 1)">Previous</a></li>
-                            }
-                            @for (var number = 1; number <= list.TotalPages; number++)
-                            {
-                                <li class="@($"page-item{(number == list.Page ? " active" : "")}")" aria-current="@(number == list.Page ? "page" : null)">
-                                    <a class="page-link" href="@PageLink(number)">@number</a>
-                                </li>
-                            }
-                            @if (list.Page < list.TotalPages)
-                            {
-                                <li class="page-item"><a class="page-link" href="@PageLink(list.Page + 1)">Next</a></li>
-                            }
-                        </ul>
+                    <nav class="guide-pages" aria-label="Travel guide pages">
+                        @if (list.Page > 1)
+                        {
+                            <a href="@PageLink(list.Page - 1)"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>PREVIOUS</a>
+                        }
+                        @for (var number = 1; number <= list.TotalPages; number++)
+                        {
+                            <a class="@(number == list.Page ? "is-on" : null)" href="@PageLink(number)" aria-current="@(number == list.Page ? "page" : null)">@number</a>
+                        }
+                        @if (list.Page < list.TotalPages)
+                        {
+                            <a href="@PageLink(list.Page + 1)">NEXT<i class="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i></a>
+                        }
                     </nav>
                 }
             }
@@ -78,6 +60,8 @@ else
 }
 
 @code {
+    private const string HeroPhoto = "https://travaloudcdn.azureedge.net/fuse/assets/images/20f8de8d-fea6-403e-8b79-f171b314d7fe.jpg";
+
     [Parameter] public int? PageNumber { get; set; }
 
     [PersistentState] public SiteTravelGuidePage? Guides { get; set; }
@@ -98,9 +82,4 @@ else
 
     private static string PageLink(int number) => number == 1 ? "/blogs-and-tips" : $"/blogs-and-tips/{number}";
 
-    /// <summary>Legacy's date (day first, as the live site shows it).</summary>
-    public static string Date(SiteTravelGuideCard guide) => guide.Published.ToString("dd/MM/yyyy");
-
-    public static SiteCard Card(SiteTravelGuideCard guide) =>
-        new() { Id = guide.Id, Name = guide.Title, Slug = guide.Slug, ShortDescription = guide.ShortDescription, ImagePath = guide.ImagePath };
 }

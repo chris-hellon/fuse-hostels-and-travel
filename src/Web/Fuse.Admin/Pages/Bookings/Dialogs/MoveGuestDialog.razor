@@ -6,6 +6,7 @@
 <MudDialog Class="tour-edit">
     <TitleContent>
         <MudText Typo="Typo.h6"><MudIcon Icon="@Icons.Material.Filled.PersonPinCircle" Class="mr-3 mb-n1" />Move @GuestName</MudText>
+        <DialogHelp Guide="tour-bookings/move-a-guest" />
     </TitleContent>
     <DialogContent>
         @if (_line is not { } line || _editor is not { } editor)

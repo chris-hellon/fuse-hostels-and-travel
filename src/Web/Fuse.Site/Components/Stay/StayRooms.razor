@@ -1,0 +1,200 @@
+@* The stay's rooms, as Cloudbeds' booking page lists them: a card per room type (photo, name, beds or rooms left, its
+   opening line, room details & photos), its cheapest rate with Add (then − / +), and its other rates behind a link.
+   A type's rates share its beds: together they never go past what's left. Rooms with nothing free are listed by name
+   behind a button. *@
+
+@if (Options is null)
+{
+    <LoadingMessage Text="Finding rooms for your dates…" />
+}
+else if (Options.Problem is { } problem)
+{
+    <p class="stay-rooms__problem">@problem</p>
+}
+else if (Options.Rooms.Count == 0)
+{
+    <p class="stay-rooms__problem">No rooms are free for your dates. Try other dates.</p>
+}
+else
+{
+    @foreach (var room in Options.Rooms.Where(r => r.Rates.Count > 0))
+    {
+        var open = _open.Contains(room.RoomTypeId) || InBasket(room).Any(l => l.RateId != room.Rates.FirstOrDefault()?.RateId);
+        <article @key="room.RoomTypeId" class="stay-room offcut-image-border">
+            <div class="stay-room__top">
+                <div class="stay-room__frame offcut-image-border">
+                    <div class="stay-room__photo" style="@(room.Photo is { } photo ? $"background-image:url('{photo}')" : "")"></div>
+                </div>
+                <div class="stay-room__info">
+                    <h3 class="stay-room__name">@room.Name</h3>
+                    <div class="stay-room__meta">
+                        @(room.Private ? $"Private · sleeps {room.MaxGuests}" : "Dorm · a bed") ·
+                        @if (room.Left <= FewLeft)
+                        {
+                            <span class="stay-room__few">Only @room.Left left</span>
+                        }
+                        else
+                        {
+                            @($"{room.Left} {(room.Private ? "rooms" : "beds")} left")
+                        }
+                    </div>
+                    @if (room.Description is { } description)
+                    {
+                        <p class="stay-room__desc">@description</p>
+                    }
+                    @if (DetailsOf(room) is not null)
+                    {
+                        <button type="button" class="stay-link" @onclick="() => (_details, _photo) = (room.RoomTypeId, 0)">ROOM DETAILS &amp; PHOTOS</button>
+                    }
+                </div>
+            </div>
+            @{
+                @foreach (var rate in room.Rates.Take(open ? room.Rates.Count : 1))
+                {
+                    var line = InBasket(room).FirstOrDefault(l => l.RateId == rate.RateId);
+                    <div @key="rate.RateId" class="stay-rate">
+                        <div class="stay-rate__name">
+                            @rate.Name
+                            @if (rate.PercentOff is { } off)
+                            {
+                                <span class="stay-rate__off">@off% OFF</span>
+                            }
+                        </div>
+                        <div class="stay-price">
+                            @if (rate.StandardNightPrice is { } standard)
+                            {
+                                <s>@Money.Usd(standard)</s>
+                            }
+                            <b>@Money.Usd(rate.NightPrice)</b>
+                            <small>@(room.Private ? "a room a night" : "a bed a night")</small>
+                        </div>
+                        <div class="stay-rate__controls">
+                            @if (line is null)
+                            {
+                                <button type="button" class="btn btn-primary btn-sm stay-add" disabled="@(Free(room) < 1)" @onclick="() => SetAsync(room, rate, 1, room.MaxGuests)">Add</button>
+                            }
+                            else
+                            {
+                                <Stepper Value="line.Quantity" Max="@(line.Quantity + Free(room))" Label="@(room.Private ? "Rooms" : "Beds")"
+                                         Changed="q => SetAsync(room, rate, q, line.Guests)" />
+                                @if (room.Private && room.MaxGuests > 1)
+                                {
+                                    <Stepper Value="line.Guests" Min="1" Max="room.MaxGuests" Label="Guests a room" Caption="guests"
+                                             Changed="g => SetAsync(room, rate, line.Quantity, g)" />
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+                @if (room.Rates.Count > 1)
+                {
+                    <button type="button" class="stay-link stay-room__offers" @onclick="() => Toggle(room.RoomTypeId)">
+                        @(open ? "Fewer rates" : $"{room.Rates.Count - 1} more rate{(room.Rates.Count == 2 ? "" : "s")}")
+                        <i class="@($"fa-solid fa-chevron-{(open ? "up" : "down")} ms-1")" aria-hidden="true"></i>
+                    </button>
+                }
+            }
+        </article>
+    }
+    var unavailable = Options.Rooms.Where(r => r.Rates.Count == 0).ToList();
+    @if (unavailable.Count > 0)
+    {
+        <button type="button" class="btn btn-outline-primary stay-more" @onclick="() => _showUnavailable = !_showUnavailable">
+            @unavailable.Count room@(unavailable.Count == 1 ? "" : "s") unavailable for your dates
+            <i class="@($"fa-solid fa-chevron-{(_showUnavailable ? "up" : "down")} ms-1")" aria-hidden="true"></i>
+        </button>
+        @if (_showUnavailable)
+        {
+            <ul class="stay-unavailable">
+                @foreach (var room in unavailable)
+                {
+                    <li @key="room.RoomTypeId">
+                        <span>@room.Name</span>
+                        <small>@(room.Private ? $"Private · sleeps {room.MaxGuests}" : "Dorm") · sold out</small>
+                    </li>
+                }
+            </ul>
+        }
+    }
+}
+
+<FuseModal Open="_details is not null" OpenChanged="open => _details = open ? _details : null" Label="@Shown?.Name"
+           ModalClass="rooms-modal" DialogClass="modal-xl" ContentClass="rounded-0" BodyClass="rooms-modal__frame">
+    @if (Shown is { } shown && DetailsOf(shown) is { } type)
+    {
+        <div class="rooms-modal__head">
+            <h4 class="tilted">@shown.Name</h4>
+            <div class="rooms-modal__nav">
+                <button type="button" class="rooms-modal__close" aria-label="Close" @onclick="() => _details = null"><i class="fa fa-xmark" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        <div class="rooms-modal__body">
+            <div class="rooms-modal__media">
+                @if (type.Images.Count > 0)
+                {
+                    <img class="rooms-modal__photo" src="@type.Images[Math.Min(_photo, type.Images.Count - 1)]" alt="@($"{shown.Name} image")" />
+                }
+                @if (type.Images.Count > 1)
+                {
+                    <div class="rooms-modal__thumbs">
+                        @for (var p = 0; p < type.Images.Count; p++)
+                        {
+                            var photo = p;
+                            <button type="button" class="@(photo == _photo ? "is-on" : null)" aria-label="@($"Photo {photo + 1}")" @onclick="() => _photo = photo">
+                                <img src="@type.Images[photo]" alt="" loading="lazy" />
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="rooms-modal__list"><div class="rooms-modal__text"><RoomTypeDetails Type="type" /></div></div>
+        </div>
+    }
+</FuseModal>
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+
+    /// <summary>The rooms for the stay; null while loading.</summary>
+    [Parameter] public SiteStayOptions? Options { get; set; }
+    /// <summary>The hostel's Cloudbeds room types, for View details &amp; photos.</summary>
+    [Parameter] public IReadOnlyList<SiteRoom> Details { get; set; } = [];
+    /// <summary>A rate's beds or rooms changed (0 takes it off).</summary>
+    [Parameter, EditorRequired] public EventCallback<BasketStayRoom> Change { get; set; }
+
+    /// <summary>"Only N left" at this many or fewer.</summary>
+    private const int FewLeft = 5;
+
+    private readonly HashSet<string> _open = [];
+    /// <summary>The rooms with nothing free for the dates, listed (hidden at first).</summary>
+    private bool _showUnavailable;
+    private string? _details;
+
+    private SiteStayRoomType? Shown => _details is { } id ? Options?.Rooms.FirstOrDefault(r => r.RoomTypeId == id) : null;
+    private int _photo;
+
+    /// <summary>This type's lines in the basket's stay (when it's this stay).</summary>
+    private IEnumerable<BasketStayRoom> InBasket(SiteStayRoomType room) =>
+        Basket.Stay is { } stay && Options is { } options && stay.HostelId == options.HostelId && stay.CheckIn == options.CheckIn && stay.CheckOut == options.CheckOut
+            ? stay.Rooms.Where(r => r.RoomTypeId == room.RoomTypeId)
+            : [];
+
+    /// <summary>Beds or rooms of the type not yet in the basket (its rates share them).</summary>
+    private int Free(SiteStayRoomType room) => room.Left - InBasket(room).Sum(l => l.Quantity);
+
+    private SiteRoomType? DetailsOf(SiteStayRoomType room) => Details.SelectMany(r => r.Types).FirstOrDefault(t => t.Id == room.RoomTypeId);
+
+    private void Toggle(string roomTypeId)
+    {
+        if (!_open.Remove(roomTypeId))
+            _open.Add(roomTypeId);
+    }
+
+    private Task SetAsync(SiteStayRoomType room, SiteStayRate rate, int quantity, int guests) => Change.InvokeAsync(new BasketStayRoom
+    {
+        RoomTypeId = room.RoomTypeId, RoomTypeName = room.Name, Private = room.Private, MaxGuests = room.MaxGuests,
+        RateId = rate.RateId, RateName = rate.Name, Quantity = Math.Max(0, quantity), Guests = room.Private ? Math.Clamp(guests, 1, room.MaxGuests) : 1,
+        UnitPrice = rate.StayPrice,
+        StandardUnitPrice = rate.StandardNightPrice is null ? null : room.Rates.FirstOrDefault(r => r.PercentOff is null && r.StandardNightPrice is null)?.StayPrice,
+    });
+}

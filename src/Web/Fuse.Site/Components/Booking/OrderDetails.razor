@@ -1,6 +1,7 @@
 @* The order confirmation's booking: the reference and what was paid, a card per tour (photo and date, when, pick up,
-   who's going, the tour's contact or duration, meeting point and what to know, what's included, and links to add it to
-   a calendar, get directions and see the tour), and a side panel with the payment, what's next and how to change it. *@
+   where to meet, who's going, the tour's contact or duration, then know before you go, what's included and the
+   cancellation policy, as on the tour's page, and links to add it to a calendar, get directions and see the tour), and a
+   side panel with the payment, what's next and how to change it. The booking email's own text is only in the email. *@
 @using Fuse.Contracts.Bookings
 
 <div class="order-facts">
@@ -36,6 +37,10 @@
                         {
                             <div><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span><small>Pick up</small>@pickup</span></div>
                         }
+                        @if (tour.MeetingPoint is { } meeting)
+                        {
+                            <div><i class="fa-solid fa-map-pin" aria-hidden="true"></i><span><small>Meeting point</small>@meeting</span></div>
+                        }
                         <div>
                             <i class="fa-solid fa-users" aria-hidden="true"></i>
                             <span>
@@ -57,11 +62,11 @@
                             <div><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><small>Duration</small>@duration</span></div>
                         }
                     </div>
-                    @if (tour.Details is { } details)
+                    @if (tour.KnowBeforeYouGo is { } know)
                     {
-                        <details class="order-tour__more">
-                            <summary>Meeting point &amp; what to know <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
-                            <div class="order-tour__html">@((MarkupString)details)</div>
+                        <details class="order-tour__more" open>
+                            <summary>Know before you go <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                            <div class="order-tour__html">@((MarkupString)know)</div>
                         </details>
                     }
                     @if (tour.Included is { } included)
@@ -69,6 +74,13 @@
                         <details class="order-tour__more">
                             <summary>What's included <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                             <div class="order-tour__html">@((MarkupString)included)</div>
+                        </details>
+                    }
+                    @if (tour.CancellationPolicy is { } policy)
+                    {
+                        <details class="order-tour__more">
+                            <summary>Cancellation policy <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                            <div class="order-tour__html">@((MarkupString)policy)</div>
                         </details>
                     }
                     <div class="order-tour__actions">

@@ -1,0 +1,113 @@
+@* The hostel page's booking block (Site:HostelBooking = Basket): the stay's dates, the rooms with every rate Cloudbeds'
+   booking page offers, the tours departing during the stay, and the booking summary (sticky on the right; a bar at the
+   bottom on a phone). The rooms (and asking before replacing a stay elsewhere) are StayRoomPicker's. Prices and tours
+   load in the browser (the server draws the page without waiting on Cloudbeds). *@
+@implements IDisposable
+@inject IApi Api
+
+<div class="stay-booking">
+    <div class="stay-booking__dates">
+        <b>@CheckIn.ToString("ddd d MMM")</b> <span aria-hidden="true">→</span> <b>@CheckOut.ToString("ddd d MMM")</b>
+        <span class="stay-booking__nights">@Nights NIGHT@(Nights == 1 ? "" : "S")</span>
+        <button type="button" class="stay-booking__change" @onclick="ChangeDates">CHANGE DATES</button>
+    </div>
+
+
+    <div class="stay-booking__grid">
+        <div>
+            <StayRoomPicker HostelId="Hostel.Id" HostelName="@Hostel.Name" HostelSlug="@Hostel.Slug" CheckIn="CheckIn" CheckOut="CheckOut" Details="Details" />
+
+            <div class="stay-booking__heading mt-5">
+                <h4 class="tilted display-6 mb-0">TOURS DURING YOUR STAY</h4>
+                <span>Departures between @CheckIn.ToString(CheckIn.Month == CheckOut.AddDays(-1).Month ? "%d" : "d MMM") and @CheckOut.AddDays(-1).ToString("d MMM")</span>
+            </div>
+            <StayTours Tours="_tours" Loading="_toursLoading" Guests="@Math.Max(1, Basket.Stay?.Guests ?? 1)" Pickup="@Hostel.Name" />
+        </div>
+        <StaySummary />
+    </div>
+</div>
+
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+    [CascadingParameter] private ISiteDialogs Dialogs { get; set; } = null!;
+
+    [Parameter, EditorRequired] public SiteHostel Hostel { get; set; } = null!;
+    /// <summary>The hostel's Cloudbeds room types (photos and points for "View details & photos").</summary>
+    [Parameter] public IReadOnlyList<SiteRoom> Details { get; set; } = [];
+    /// <summary>The dates the guest came with (?checkin=…&amp;checkout=…).</summary>
+    [Parameter] public DateOnly? StartIn { get; set; }
+    [Parameter] public DateOnly? StartOut { get; set; }
+
+    private DateOnly CheckIn { get; set; }
+    private DateOnly CheckOut { get; set; }
+    private int Nights => CheckOut.DayNumber - CheckIn.DayNumber;
+    private IReadOnlyList<SiteStayTour> _tours = [];
+    private bool _toursLoading = true;
+    private int _request;
+
+    private static DateOnly Today => DateOnly.FromDateTime(EventDates.Now);
+
+    protected override void OnInitialized()
+    {
+        // The dates they came with; else the basket's stay here; else tonight.
+        (CheckIn, CheckOut) = StartIn is { } start && start >= Today && StartOut is { } end && end > start ? (start, end)
+            : Basket.Stay is { } stay && stay.HostelId == Hostel.Id && stay.CheckIn >= Today ? (stay.CheckIn, stay.CheckOut)
+            : (Today, Today.AddDays(1));
+        _datesGiven = StartIn is not null;
+        Basket.Changed += Refresh;
+    }
+
+    /// <summary>Came with dates (?checkin=…); else the basket's stay here sets them once it's read from the browser.</summary>
+    private bool _datesGiven;
+    private bool _adopted;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var request = ++_request;
+        _toursLoading = true;
+        StateHasChanged();
+        IReadOnlyList<SiteStayTour> listed;
+        try
+        {
+            listed = await Api.Send(new ListSiteStayTours(Hostel.Id, CheckIn, CheckOut));
+        }
+        catch (AppException)
+        {
+            listed = [];
+        }
+        if (request != _request)
+            return; // newer dates were asked for meanwhile
+        (_tours, _toursLoading) = (listed, false);
+        StateHasChanged();
+    }
+
+    private void ChangeDates() => Dialogs.PickDates(CheckIn, CheckOut, async (start, end) =>
+    {
+        (CheckIn, CheckOut) = (start, end);
+        await InvokeAsync(LoadAsync);
+    });
+
+    private void Refresh() => _ = InvokeAsync(async () =>
+    {
+        // The basket is read from the browser after the page first draws: a returning guest sees their stay's dates.
+        if (!_datesGiven && !_adopted && Basket.Loaded && Basket.Stay is { } stay && stay.HostelId == Hostel.Id && stay.CheckIn >= Today
+            && (stay.CheckIn, stay.CheckOut) != (CheckIn, CheckOut))
+        {
+            _adopted = true;
+            (CheckIn, CheckOut) = (stay.CheckIn, stay.CheckOut);
+            await LoadAsync();
+            return;
+        }
+        _adopted |= Basket.Loaded;
+        StateHasChanged();
+    });
+
+    public void Dispose() => Basket.Changed -= Refresh;
+}

@@ -1,0 +1,40 @@
+@* A hostel's video in a tall offset frame on a mustard block (or its photo, with no video): a click plays or
+   pauses it, and the dark mask fades out while it plays. *@
+@inherits JsComponent
+
+<div class="hostel-video">
+    @if (string.IsNullOrEmpty(Src))
+    {
+        <div class="hostel-video__frame offcut-image-border">
+            <img loading="lazy" src="@CdnImages.Sized(Poster, 900)" alt="@Alt" />
+        </div>
+    }
+    else
+    {
+        <div class="hostel-video__frame offcut-image-border is-video" @onclick="ToggleAsync">
+            <video @ref="_video" playsinline webkit-playsinline preload="none" poster="@CdnImages.Sized(Poster, 900)" @onended="() => _playing = false">
+                <source src="@Src" type="video/mp4">
+            </video>
+            <button type="button" class="@($"hostel-video__mask{(_playing ? " is-playing" : "")}")" aria-label="@(_playing ? "Pause the video" : "Play the video")">
+                <i class="@($"fa-regular {(_playing ? "fa-circle-pause" : "fa-circle-play")}")" aria-hidden="true"></i>
+                <span>WATCH THE VIDEO</span>
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Src { get; set; }
+    /// <summary>Shown before the video plays, or instead of it.</summary>
+    [Parameter] public string? Poster { get; set; }
+    [Parameter] public string Alt { get; set; } = "";
+
+    private ElementReference _video;
+    private bool _playing;
+
+    private async Task ToggleAsync()
+    {
+        _playing = !_playing;
+        await Js.InvokeVoidAsync("playVideo", _video, _playing);
+    }
+}

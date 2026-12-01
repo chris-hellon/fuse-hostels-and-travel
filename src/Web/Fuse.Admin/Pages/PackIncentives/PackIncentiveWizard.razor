@@ -4,7 +4,7 @@
 
 @* Create / edit a pack incentive: details, then eligible tours and sale prices. Saved together on Save. *@
 
-<ModalWizard TModel="Model" Model="_model!" Loading="_model is null" OnSave="SaveAsync" OnCancel="CancelAsync">
+<ModalWizard Help="packages/create-a-pack-incentive" TModel="Model" Model="_model!" Loading="_model is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Pack Incentive" : "Edit Pack Incentive")

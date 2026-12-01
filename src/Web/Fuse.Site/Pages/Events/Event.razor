@@ -3,68 +3,130 @@
 @inject IApi Api
 @inject NavigationManager Navigation
 
-@* An event's own page (legacy Events/Detail), where View event goes: when it's next on, how often and where, what
-   it is, its next days, the hostels it's at and what else is on. In What's On's look, in the event's colour. An event
-   booked as a tour has Book (its next date) and a Book on each day, to that day's departure. *@
+@* An event's own page (legacy Events/Detail), where View event goes, in the event's colour. Its header as the
+   hostels' and tours' (HostelHero's styles): the name on black, when it's next on as the tilted label, how often,
+   where and its price, Book (an event booked as a tour) or Add to calendar, and Share, its photo beside. Then what it
+   is beside an "Admit one" ticket (its next date, time, where and how often, with Add to calendar, Stay the night,
+   Share and More info) and its next days as tear-off stubs (a Book on each for one booked as a tour), the hostels it's
+   at and what else is on. *@
 
 @if (Details is { Event: var ev })
 {
     var next = EventDates.Next(ev);
-    <SeoHead PageName="@ev.Name" Parent="@(("Events", "/events"))" ImageUrl="@ev.ImagePath" MetaDescription="@PlainText(ev.ShortDescription ?? Details.Description)" />
+    var name = EventDisplay.PlainLetters(ev.Name);
+    var heading = EventDisplay.WithoutEmoji(name); // emoji take the name's purple shadow
+    <SeoHead PageName="@name" Parent="@(("Events", "/events"))" ImageUrl="@ev.ImagePath" MetaDescription="@PlainText(ev.ShortDescription ?? Details.Description)" />
 
-    <section id="headerBanner">
-        <HeaderBanner Headings="new PageHeadings(ev.Name, ev.CategoryName, null)" ImageUrl="@(ev.ImagePath ?? DefaultBanner)" />
+    <section id="headerBanner" class="hostel-hero event-hero" style="@Accent(ev)">
+        <div class="hostel-hero__copy">
+            <h1 class="hostel-hero__name" style="@HeroTitle.Style(heading)">
+                @if (next is not null)
+                {
+                    <span class="tilted hostel-hero__sub">@EventDates.Describe(ev, next)</span>
+                }
+                @heading
+            </h1>
+            <ul class="hostel-hero__facts">
+                @foreach (var (icon, text) in Facts(ev, next))
+                {
+                    <li><i class="@($"fa-solid {icon}")" aria-hidden="true"></i>@text</li>
+                }
+            </ul>
+            <div class="hostel-hero__cta">
+                @if (ev.Booking is not null)
+                {
+                    <EventBook Booking="ev.Booking" Date="next" Class="btn btn-primary btn-lg"><i class="fas fa-ticket me-2" aria-hidden="true"></i>@EventDates.BookLabel(ev.Booking, next)</EventBook>
+                }
+                else
+                {
+                    @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
+                    <a class="btn btn-primary btn-lg" href="@CalendarLink(ev)" target="_top"><i class="far fa-calendar-plus me-2" aria-hidden="true"></i>Add to calendar</a>
+                }
+                <ShareButton Title="@name" Class="btn btn-outline-light btn-lg" />
+            </div>
+        </div>
+        <div class="hostel-hero__photo">
+            <div class="hostel-hero__frame" style="@($"background-image:{CdnImages.Background(ev.ImagePath ?? DefaultBanner, 1800)};")"></div>
+        </div>
     </section>
-    <section id="event" class="event-page pt-8 pb-8" style="@(ev.Colour is { } colour ? $"--accent: {colour}" : null)">
-        <div class="container">
-            <div class="row gx-lg-8 gy-6">
-                <div class="col-lg-7">
-                    @if (next is not null)
-                    {
-                        <span class="tilted event-page__when">@EventDates.Describe(ev, next)</span>
-                    }
-                    <p class="event-page__meta">@Meta(ev)</p>
-                    @if (ev.Times.Count > 1 && next is not null)
-                    {
-                        <p class="event-page__times">@EventDates.Times(ev, next).ToUpperInvariant()</p>
-                    }
-                    <div class="event-page__text">@((MarkupString)(string.IsNullOrWhiteSpace(Details.Description) ? ev.ShortDescription ?? "" : Details.Description))</div>
-                    <div class="event-page__actions">
-                        <EventBook Booking="ev.Booking" Date="next" Class="btn btn-primary"><i class="fas fa-ticket me-2"></i>@EventDates.BookLabel(ev.Booking, next)</EventBook>
-                        @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
-                        <a class="@(ev.Booking is null ? "btn btn-primary" : "btn btn-outline-primary")" href="@($"/events/calendar.ics?eventId={ev.Id}")" target="_top"><i class="far fa-calendar-plus me-2"></i>Add to calendar</a>
-                        <ShareButton Title="@ev.Name" />
-                        @if (ExternalUrl(ev) is { } link)
-                        {
-                            <a class="btn btn-outline-primary" href="@link" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square me-2"></i>More info</a>
-                        }
+
+    <section id="event" class="event-page" style="@Accent(ev)">
+        <div class="container event-page__grid">
+            <div class="event-page__story has-parallax-scroll">
+                @if (Lead(ev, Details.Description) is { } lead)
+                {
+                    <p class="event-page__lead">@lead</p>
+                }
+                <div class="event-page__text">@((MarkupString)(string.IsNullOrWhiteSpace(Details.Description) ? ev.ShortDescription ?? "" : Details.Description))</div>
+            </div>
+            <aside class="event-page__side">
+                @* Admit one: the next date, with what to do about it. *@
+                <div class="event-ticket">
+                    <div class="event-ticket__head">
+                        <small>ADMIT ONE  ·  @(next is null ? "NOTHING COMING UP" : "NEXT UP")</small>
+                        <b>@(next is null ? "CHECK BACK SOON" : NextDay(next))</b>
+                    </div>
+                    <div class="event-ticket__body">
+                        <dl>
+                            @if (next is not null)
+                            {
+                                <dt>TIME</dt>
+                                <dd>@EventDates.Times(ev, next)</dd>
+                            }
+                            <dt>WHERE</dt>
+                            <dd>@Where(ev)</dd>
+                            <dt>HOW OFTEN</dt>
+                            <dd>@(ev.Repeats ?? "One night only")</dd>
+                            @if (EventDates.PriceText(ev.Booking, next) is { } price)
+                            {
+                                <dt>PRICE</dt>
+                                <dd>@price</dd>
+                            }
+                        </dl>
+                        <div class="event-ticket__actions">
+                            @if (ev.Booking is not null)
+                            {
+                                <EventBook Booking="ev.Booking" Date="next" Class="btn btn-primary"><i class="fas fa-ticket me-2" aria-hidden="true"></i>@EventDates.BookLabel(ev.Booking, next)</EventBook>
+                            }
+                            <a class="@(ev.Booking is null ? "btn btn-primary" : "btn btn-outline-primary")" href="@CalendarLink(ev)" target="_top"><i class="far fa-calendar-plus me-2" aria-hidden="true"></i>Add to calendar</a>
+                            @if (next is not null)
+                            {
+                                <StayButton Night="next.Start.Date" HostelIds="StayHostels(ev)" Class="btn btn-outline-primary" Pick="() => _stay = !_stay" />
+                            }
+                            <ShareButton Title="@name" />
+                            @if (ExternalUrl(ev) is { } link)
+                            {
+                                <a class="btn btn-outline-primary" href="@link" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square me-2" aria-hidden="true"></i>More info</a>
+                            }
+                        </div>
                     </div>
                 </div>
-                <div class="col-lg-5">
-                    <h4 class="tilted whats-on__lineup-title">UPCOMING DATES</h4>
+                @if (_stay && next is not null)
+                {
+                    @* At several hostels: each one's beds for that night. *@
+                    <StayTheNight Night="next.Start.Date" HostelIds="StayHostels(ev)" Class="event-page__stay" />
+                }
+
+                <div class="event-dates">
+                    <h4 class="tilted event-dates__title">UPCOMING DATES</h4>
                     @if (Days(ev) is { Count: > 0 } days)
                     {
-                        <ul class="whats-on__lineup">
+                        <ul>
                             @foreach (var day in days)
                             {
-                                <li class="whats-on__act event-page__day" @key="day.Date">
-                                    <span class="whats-on__date" aria-hidden="true">
-                                        <span class="whats-on__weekday">@EventDates.Day(day.Date).ToUpperInvariant()</span>
-                                        <span class="whats-on__day">@day.Date.Day</span>
-                                    </span>
-                                    <span class="whats-on__act-body">
-                                        <span class="whats-on__act-name">@day.Date.ToString("dddd d MMMM")</span>
-                                        <span class="whats-on__act-meta">@day.Times@(EventDates.PriceText(ev.Booking, day.First) is { } price ? $"  ·  {price}" : "")</span>
-                                    </span>
+                                <li class="@(day.Date == next?.Start.Date ? "is-next" : null)" @key="day.Date">
+                                    <small>@EventDates.Day(day.First.Start).ToUpperInvariant()</small>
+                                    <b>@day.Date.Day</b>
+                                    <span>@day.Date.ToString("MMM")  ·  @day.Times</span>
                                     @if (ev.Booking is not null)
                                     {
                                         @if (day.First.SoldOut)
                                         {
-                                            <span class="event-page__book is-full">SOLD OUT</span>
+                                            <span class="event-dates__book is-full">SOLD OUT</span>
                                         }
                                         else
                                         {
-                                            <EventBook Booking="ev.Booking" Date="day.First" Class="event-page__book">BOOK <i class="fas fa-arrow-right-long ms-1" aria-hidden="true"></i></EventBook>
+                                            <EventBook Booking="ev.Booking" Date="day.First" Class="event-dates__book">BOOK@(EventDates.PriceText(ev.Booking, day.First) is { } dayPrice ? $" · {dayPrice}" : "")</EventBook>
                                         }
                                     }
                                 </li>
@@ -76,7 +138,7 @@
                         <p class="event-page__none">Nothing coming up just now. Check back soon!</p>
                     }
                 </div>
-            </div>
+            </aside>
         </div>
     </section>
     <HostelDetails Title="WHERE" Hostels="@At(ev)" />
@@ -95,6 +157,9 @@ else
     private const string DefaultBanner = "https://travaloudcdn.azureedge.net/fuse/assets/images/26885dcf-2138-4b69-8540-5203a35e65dd.jpg";
 
     [Parameter] public string Slug { get; set; } = "";
+
+    /// <summary>Stay the night's hostels shown (an event at several).</summary>
+    private bool _stay;
 
     // Fetched once while prerendering and handed to the browser, so WebAssembly doesn't re-fetch.
     [PersistentState] public SiteEventDetails? Details { get; set; }
@@ -120,10 +185,41 @@ else
         }
     }
 
-    /// <summary>"EVERY DAY · HOI AN OLD TOWN".</summary>
-    private static string Meta(SiteEvent ev) =>
-        string.Join("  ·  ", new[] { ev.Repeats ?? "One night only", ev.AllHostels ? "All hostels" : string.Join(", ", ev.Hostels.Select(h => h.Name)) }
-            .Where(t => t.Length > 0)).ToUpperInvariant();
+    /// <summary>The event's colour (its own, else its category's), and ink text on it when it's light.</summary>
+    private static string Accent(SiteEvent ev) =>
+        $"--accent: {EventDisplay.Colour(ev.Colour)}; --on-accent: {EventDisplay.OnColour(ev.Colour)}";
+
+    /// <summary>Under the name: how often, where, and its price (booked as a tour).</summary>
+    private static IReadOnlyList<(string Icon, string Text)> Facts(SiteEvent ev, SiteEventDate? next) =>
+    [
+        .. new (string, string?)[]
+        {
+            ("fa-repeat", ev.Repeats ?? "One night only"),
+            ("fa-location-dot", Where(ev)),
+            ("fa-ticket", EventDates.PriceText(ev.Booking, next)),
+        }.Where(f => f.Item2 is not null).Select(f => (f.Item1, f.Item2!)),
+    ];
+
+    private static string Where(SiteEvent ev) =>
+        ev.AllHostels || ev.Hostels.Count == 0 ? "All hostels" : string.Join(", ", ev.Hostels.Select(h => h.Name));
+
+    private static IReadOnlyCollection<DefaultIdType>? StayHostels(SiteEvent ev) => ev.AllHostels ? null : [.. ev.Hostels.Select(h => h.Id)];
+
+    private static string CalendarLink(SiteEvent ev) => $"/events/calendar.ics?eventId={ev.Id}";
+
+    /// <summary>"TONIGHT · TUE 1 DEC", "SAT 5 DEC".</summary>
+    private static string NextDay(SiteEventDate next) =>
+        ((EventDates.Day(next.Start) is { Length: > 3 } day ? $"{day} · " : "") + next.Start.ToString("ddd d MMM")).ToUpperInvariant();
+
+    /// <summary>The short description in large type above the full one, when there's both and the full one doesn't already say it.</summary>
+    private static string? Lead(SiteEvent ev, string? description)
+    {
+        if (PlainText(ev.ShortDescription) is not { Length: > 0 } lead || PlainText(description) is not { Length: > 0 } text)
+            return null;
+        static string Letters(string t) => new([.. t.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant)]);
+        var start = Letters(lead);
+        return lead.Length > 200 || Letters(text).Contains(start[..Math.Min(start.Length, 24)]) ? null : lead;
+    }
 
     /// <summary>The next six days and their times ("12pm – 1pm, 5pm – 6pm"; "All day").</summary>
     private static List<(DateTime Date, string Times, SiteEventDate First)> Days(SiteEvent ev) =>

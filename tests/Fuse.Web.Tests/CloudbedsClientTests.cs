@@ -103,4 +103,36 @@ public sealed class CloudbedsClientTests
         (await Client(unknown).ListGuestReservationsAsync("p1", "key", "g1", Ct)).ShouldBeEmpty();
         unknown.Asked.Count.ShouldBe(1);
     }
+
+    /// <summary>Answers every request with <paramref name="json"/>.</summary>
+    private sealed class Answers(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
+    }
+
+    [Fact]
+    public async Task Available_room_types_carry_each_rates_id_name_and_max_guests()
+    {
+        const string json = """
+            {"success":true,"data":[{"propertyID":"p1","propertyCurrency":{"currencyCode":"USD","currencySymbol":"$"},"propertyRooms":[
+              {"roomTypeID":494844,"roomTypeName":"6 Bed En-suite Dorm","roomRateID":1487298,"ratePlanNamePublic":"default","roomRate":60,"roomsAvailable":45,"maxGuests":"1"},
+              {"roomTypeID":494844,"roomTypeName":"6 Bed En-suite Dorm","roomRateID":2240130,"ratePlanNamePublic":"EXCLUSIVE: 15% OFF – BOOK DIRECT","roomRate":51,"roomsAvailable":45,"maxGuests":"1"},
+              {"roomTypeID":9,"roomTypeName":"Deluxe Double Room","isPrivate":true,"roomRateID":7,"ratePlanNamePublic":"default","roomRate":300,"roomsAvailable":2,"maxGuests":"2"}]}]}
+            """;
+
+        var free = await Client(new Answers(json)).ListAvailableRoomTypesAsync("p1", "key", new DateOnly(2026, 12, 18), new DateOnly(2026, 12, 23), Ct);
+
+        free.RoomTypes.Select(r => (r.Id, r.RateId, r.RateName, r.Rate, r.MaxGuests)).ShouldBe([
+            ("494844", "1487298", (string?)null, 60m, 1), ("494844", "2240130", "EXCLUSIVE: 15% OFF – BOOK DIRECT", 51m, 1), ("9", "7", null, 300m, 2)]);
+    }
+
+    [Fact]
+    public async Task An_unsuccessful_availability_answer_is_told_apart_from_nothing_free()
+    {
+        var failed = await Client(new Answers("""{"success":false,"message":"Too many requests"}""")).ListAvailableRoomTypesAsync("p1", "key", new DateOnly(2026, 12, 18), new DateOnly(2026, 12, 23), Ct);
+        var empty = await Client(new Answers("""{"success":true,"data":[{"propertyID":"p1","propertyRooms":[]}]}""")).ListAvailableRoomTypesAsync("p1", "key", new DateOnly(2026, 12, 18), new DateOnly(2026, 12, 23), Ct);
+
+        (failed.Answered, empty.Answered).ShouldBe((false, true));
+    }
 }

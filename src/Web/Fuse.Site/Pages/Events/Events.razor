@@ -3,14 +3,11 @@
 
 <SeoHead Page="Page" PageName="Events" Keywords="events, what's on, what's happening, facebook events, fuse events" />
 
-<section id="headerBanner">
-    <HeaderBanner Headings="BannerHeadings()" ImageUrl="https://travaloudcdn.azureedge.net/fuse/assets/images/26885dcf-2138-4b69-8540-5203a35e65dd.jpg">
-        <NavPills Items="Pills" />
-    </HeaderBanner>
-</section>
+<EventsHero Events="@(Coming ?? [])" OpenCalendar="() => _week?.OpenMonthAsync() ?? Task.CompletedTask" />
+<HostelJumpLinks Items="Links" />
 @if (Page is not null)
 {
-    <EventsWeek />
+    <EventsWeek @ref="_week" />
     <StayUpToDate />
     <HostelDetails Hostels="@(Hostels ?? [])" />
 }
@@ -22,13 +19,19 @@ else
 
 @code {
     [PersistentState] public IReadOnlyList<SiteHostelContact>? Hostels { get; set; }
+    /// <summary>For the header's next night out.</summary>
+    [PersistentState] public IReadOnlyList<SiteEvent>? Coming { get; set; }
+
+    private EventsWeek? _week;
 
     protected override DefaultIdType PageId => SitePages.Events;
 
-    private static readonly (string, string)[] Pills = [("WHAT'S ON", "events"), ("STAY UP TO DATE", "stay-up-to-date"), ("HOSTELS", "hostels")];
+    private static readonly IReadOnlyList<(string, string)> Links = [("WHAT'S ON", "events"), ("STAY UP TO DATE", "stay-up-to-date"), ("HOSTELS", "hostels")];
 
     protected override async Task LoadAsync()
     {
-        Hostels = await Api.Send(new ListSiteHostelContacts());
+        var hostels = Api.Send(new ListSiteHostelContacts()).AsTask();
+        var events = Api.Send(new ListSiteEvents()).AsTask();
+        (Hostels, Coming) = (await hostels, await events);
     }
 }

@@ -1,0 +1,57 @@
+@* The basket's stay as the server priced it (beside BasketLines' tours): the hostel and dates, then each room type at its
+   rate (beds or rooms × the stay's price, the standard price crossed out when discounted), with any problem. Remove on
+   the basket page; a summary at checkout. *@
+
+<div class="stay-lines">
+    <div class="stay-lines__head">
+        <a class="basket-line__name" href="@($"/hostels/{Stay.HostelSlug}?checkin={Stay.CheckIn:yyyy-MM-dd}&checkout={Stay.CheckOut:yyyy-MM-dd}#book")">
+            <i class="fa-solid fa-bed me-1" aria-hidden="true"></i>@Stay.HostelName
+        </a>
+        <span class="basket-line__when">@Stay.CheckIn.ToString("dddd d MMMM") → @Stay.CheckOut.ToString("dddd d MMMM yyyy") · @Stay.Nights night@(Stay.Nights == 1 ? "" : "s")</span>
+        @if (Stay.Problem is { } problem)
+        {
+            <span class="basket-line__problem"><i class="fas fa-circle-exclamation me-1" aria-hidden="true"></i>@problem</span>
+        }
+    </div>
+    @foreach (var room in Stay.Rooms)
+    {
+        <div class="@($"basket-line basket-line--compact{(Editable ? " stay-lines__line" : "")}")" @key="(room.RoomTypeId, room.RateId)">
+            <div class="basket-line__body">
+                <span class="basket-line__name">@room.Quantity × @room.RoomTypeName</span>
+                <span class="basket-line__meta">
+                    @(room.RateName)@(room.Private ? $" · {room.Guests} guest{(room.Guests == 1 ? "" : "s")} a room" : "")
+                </span>
+                @if (room.Problem is { } roomProblem && Stay.Problem is null)
+                {
+                    <span class="basket-line__problem"><i class="fas fa-circle-exclamation me-1" aria-hidden="true"></i>@roomProblem</span>
+                }
+            </div>
+            <div class="basket-line__price">
+                @if (room.UnitPrice > 0)
+                {
+                    <strong>@Money.Usd(room.Total)</strong>
+                    <span>
+                        @if (room.StandardUnitPrice is { } standard)
+                        {
+                            <s class="me-1">@Money.Usd(standard)</s>
+                        }
+                        @room.Quantity × @Money.Usd(room.UnitPrice)
+                    </span>
+                }
+            </div>
+            @if (Editable)
+            {
+                <button type="button" class="basket-line__remove" aria-label="@($"Remove {room.RoomTypeName}")" @onclick="() => OnRemove.InvokeAsync((room.RoomTypeId, room.RateId))">
+                    <i class="fas fa-times"></i>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BasketStayQuote Stay { get; set; } = null!;
+    /// <summary>Remove links (the basket page).</summary>
+    [Parameter] public bool Editable { get; set; }
+    [Parameter] public EventCallback<(string RoomTypeId, string RateId)> OnRemove { get; set; }
+}

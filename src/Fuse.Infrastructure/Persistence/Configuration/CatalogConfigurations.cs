@@ -205,6 +205,7 @@ internal sealed class TourConfig : IEntityTypeConfiguration<Tour>
         builder.Property(x => x.WhatsIncluded).HasColumnType("nvarchar(max)");
         builder.Property(x => x.WhatsNotIncluded).HasColumnType("nvarchar(max)");
         builder.Property(x => x.AdditionalInformation).HasColumnType("nvarchar(max)");
+        builder.Property(x => x.MeetingPoint).HasColumnType("nvarchar(1000)").HasMaxLength(1000);
 
         builder.Property(p => p.ImagePath).HasMaxLength(2048);
         builder.Property(p => p.ThumbnailImagePath).HasMaxLength(2048);
@@ -232,6 +233,16 @@ internal sealed class TourDateConfig : IEntityTypeConfiguration<TourDate>
 {
     public void Configure(EntityTypeBuilder<TourDate> builder)
     {
+        builder.IsMultiTenant();
+    }
+}
+
+internal sealed class TourSettingsConfig : IEntityTypeConfiguration<TourSettings>
+{
+    public void Configure(EntityTypeBuilder<TourSettings> builder)
+    {
+        builder.Property(x => x.StandardCancellationPolicy).HasColumnType("nvarchar(max)");
+
         builder.IsMultiTenant();
     }
 }

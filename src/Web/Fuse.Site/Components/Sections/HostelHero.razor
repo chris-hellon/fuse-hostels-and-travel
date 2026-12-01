@@ -1,0 +1,71 @@
+@* A hostel's page header: its name, huge, on a black panel (a tilted purple label above it), a few of its facilities,
+   Book and Watch the video buttons, and its photos (a slideshow) in an offset frame beside it. Without headings yet
+   (the hostel is loading) a shimmer stands in for the name. *@
+@inherits JsComponent
+
+<section id="headerBanner" class="hostel-hero">
+    <div class="hostel-hero__copy">
+        @if (Headings is null)
+        {
+            <h1 class="hostel-hero__name" aria-hidden="true"><span class="skeleton skeleton--dark banner-title-skeleton"></span></h1>
+        }
+        else
+        {
+            <h1 class="hostel-hero__name" style="@HeroTitle.Style(Headings.Title)">
+                @if (!string.IsNullOrEmpty(Headings.SubTitle))
+                {
+                    <span class="tilted hostel-hero__sub">@Headings.SubTitle</span>
+                }
+                @Headings.Title
+            </h1>
+            @if (Facilities.Count > 0)
+            {
+                <ul class="hostel-hero__facts">
+                    @foreach (var item in Facilities.Take(4))
+                    {
+                        <li><i class="@($"fa-solid {FeaturesTable.Icon(item)}")" aria-hidden="true"></i>@item</li>
+                    }
+                </ul>
+            }
+            <div class="hostel-hero__cta">
+                <a class="btn btn-primary btn-lg" href="@($"#{BookTarget}")" @onclick="() => ScrollAsync(BookTarget)" @onclick:preventDefault="true">Book your stay</a>
+                @if (HasVideo)
+                {
+                    <a class="btn btn-outline-light btn-lg" href="#about" @onclick='() => ScrollAsync("about")' @onclick:preventDefault="true">
+                        <i class="fa-regular fa-circle-play me-2" aria-hidden="true"></i>Watch the video
+                    </a>
+                }
+            </div>
+        }
+    </div>
+    <div class="hostel-hero__photo">
+        <div class="hostel-hero__frame" style="@BackgroundStyle">
+            @if (Images is { Count: > 0 })
+            {
+                <Slideshow Images="Images" />
+            }
+            else if (string.IsNullOrEmpty(ImageUrl))
+            {
+                <LoadingMessage Class="banner-loading" Text="Loading the hostel…" />
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    /// <summary>Null while the hostel loads.</summary>
+    [Parameter, EditorRequired] public PageHeadings? Headings { get; set; }
+    [Parameter] public IReadOnlyList<string>? Images { get; set; }
+    [Parameter] public string? ImageUrl { get; set; }
+    /// <summary>The hostel's facilities: the first few show under its name.</summary>
+    [Parameter] public IReadOnlyList<string> Facilities { get; set; } = [];
+    /// <summary>The id of the section Book your stay scrolls to.</summary>
+    [Parameter] public string BookTarget { get; set; } = "book";
+    /// <summary>About has a video (Watch the video scrolls there).</summary>
+    [Parameter] public bool HasVideo { get; set; }
+
+    private string BackgroundStyle => Images is { Count: > 0 } || string.IsNullOrEmpty(ImageUrl) ? ""
+        : $"background-image:{CdnImages.Background(ImageUrl, 1800)};";
+
+    private Task ScrollAsync(string target) => Js.InvokeVoidAsync("scrollToSection", target).AsTask();
+}

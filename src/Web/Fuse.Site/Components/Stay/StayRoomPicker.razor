@@ -1,0 +1,90 @@
+@* A hostel's rooms for a stay, added straight to the basket (the hostel page's booking block, the tour page's "Staying
+   in …?" pop-up): loads the rooms and rates for the dates (in the browser), lists them (StayRooms), and adding to a stay
+   at other dates or another hostel asks before replacing the basket's stay. *@
+@inject IApi Api
+
+<StayRooms Options="_options" Details="Details" Change="ChangeRoomAsync" />
+
+@* Asked where they are (a pop-up), whichever room they added. *@
+<FuseModal Open="_replace is not null && Basket.Stay is not null" OpenChanged="open => _replace = open ? _replace : null" Title="REPLACE YOUR STAY?">
+    @if (_replace is { } pending && Basket.Stay is { } kept)
+    {
+        <p>Your basket has a stay for @StayDates(kept)@(kept.HostelId == HostelId ? "" : $" at {kept.HostelName}"). Replace it with a stay for @CheckIn.ToString("d MMM") → @CheckOut.ToString("d MMM")? Your tours stay in your basket.</p>
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+            <button type="button" class="btn btn-outline-primary" @onclick="() => _replace = null">Keep it</button>
+            <button type="button" class="btn btn-primary" @onclick="() => ReplaceAsync(pending)">Replace</button>
+        </div>
+    }
+</FuseModal>
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+
+    [Parameter, EditorRequired] public DefaultIdType HostelId { get; set; }
+    [Parameter, EditorRequired] public string HostelName { get; set; } = "";
+    [Parameter, EditorRequired] public string HostelSlug { get; set; } = "";
+    [Parameter, EditorRequired] public DateOnly CheckIn { get; set; }
+    [Parameter, EditorRequired] public DateOnly CheckOut { get; set; }
+    /// <summary>The hostel's Cloudbeds room types (photos and points for room details), when the page has them.</summary>
+    [Parameter] public IReadOnlyList<SiteRoom> Details { get; set; } = [];
+    /// <summary>The rooms once loaded (e.g. for a "from" price).</summary>
+    [Parameter] public EventCallback<SiteStayOptions> Loaded { get; set; }
+
+    private SiteStayOptions? _options;
+    private (DefaultIdType, DateOnly, DateOnly)? _for;
+    private int _request;
+    /// <summary>What to do once the guest agrees to replace the basket's stay.</summary>
+    private Func<Task>? _replace;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // In the browser only: the server draws the page without waiting on Cloudbeds.
+        if (!RendererInfo.IsInteractive || _for == (HostelId, CheckIn, CheckOut))
+            return;
+        _for = (HostelId, CheckIn, CheckOut);
+        var request = ++_request;
+        (_options, _replace) = (null, null); // an earlier "replace?" was for the dates before
+        SiteStayOptions loaded;
+        try
+        {
+            loaded = await Api.Send(new GetSiteStayOptions(HostelId, CheckIn, CheckOut));
+        }
+        catch (AppException)
+        {
+            loaded = new SiteStayOptions(HostelId, HostelName, HostelSlug, CheckIn, CheckOut, CheckOut.DayNumber - CheckIn.DayNumber, [],
+                "Prices aren't available right now. Please try again shortly.");
+        }
+        if (request != _request)
+            return; // newer dates were asked for meanwhile
+        _options = loaded;
+        await Loaded.InvokeAsync(loaded);
+    }
+
+    /// <summary>The basket's stay is elsewhere (another hostel, other dates).</summary>
+    private bool StayElsewhere => Basket.Stay is { } stay && (stay.HostelId != HostelId || stay.CheckIn != CheckIn || stay.CheckOut != CheckOut);
+
+    private Task ChangeRoomAsync(BasketStayRoom room)
+    {
+        if (StayElsewhere && room.Quantity > 0)
+        {
+            _replace = async () =>
+            {
+                await Basket.ClearStayAsync();
+                await SetAsync(room);
+            };
+            return Task.CompletedTask;
+        }
+        return SetAsync(room);
+    }
+
+    private Task SetAsync(BasketStayRoom room) => Basket.SetStayRoomAsync(
+        new BasketStay { HostelId = HostelId, HostelName = HostelName, HostelSlug = HostelSlug, CheckIn = CheckIn, CheckOut = CheckOut }, room);
+
+    private async Task ReplaceAsync(Func<Task> action)
+    {
+        _replace = null;
+        await action();
+    }
+
+    private static string StayDates(BasketStay stay) => $"{stay.CheckIn:d MMM} → {stay.CheckOut:d MMM}";
+}

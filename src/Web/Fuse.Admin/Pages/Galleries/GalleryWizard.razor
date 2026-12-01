@@ -3,7 +3,7 @@
 
 @* Create / edit a gallery: Content (title + description) -> SEO -> Images, all saved together. *@
 
-<ModalWizard TModel="GalleryInput" Model="_input!" Loading="_input is null" OnSave="SaveAsync" OnCancel="CancelAsync">
+<ModalWizard Help="site-content/galleries" TModel="GalleryInput" Model="_input!" Loading="_input is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Gallery" : "Edit Gallery")

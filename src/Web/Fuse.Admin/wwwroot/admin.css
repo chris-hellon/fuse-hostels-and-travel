@@ -947,9 +947,38 @@ th {
 
 .content-sections__editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .content-sections__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.content-sections__actions { display: flex; align-items: center; gap: 4px; }
 .content-sections__editor .admin-richtext--fill { flex: 1 1 auto; }
 /* A section of ordinary fields (e.g. Details): room above for the outlined labels, scrolls if long. */
 .content-sections__form { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 2px 4px; }
+
+/* Tour itinerary editor: the itinerary and its sections | the picked one's content sections. */
+.itinerary-editor { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
+.itinerary-editor__nav { display: flex; flex-direction: column; gap: 4px; max-height: min(66vh, 660px); overflow-y: auto; padding-right: 16px; border-right: 1px solid rgba(0, 0, 0, .12); }
+.itinerary-editor__sections-head { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 2px 12px; }
+.itinerary-editor__none { padding: 4px 12px; }
+.itinerary-editor__section { display: flex; align-items: center; }
+.itinerary-editor__section .content-sections__item { flex: 1 1 auto; min-width: 0; }
+.itinerary-editor__number { flex: none; width: 18px; font-weight: 700; color: rgba(0, 0, 0, .45); }
+.itinerary-editor__move { display: flex; flex-direction: column; }
+.itinerary-editor__move .mud-icon-button { padding: 0; }
+.itinerary-editor__pane { min-width: 0; }
+.itinerary-editor__pane-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.itinerary-order { white-space: nowrap; }
+.itinerary-order .mud-icon-button { padding: 2px; }
+
+@media (max-width: 760px) {
+    .itinerary-editor { grid-template-columns: minmax(0, 1fr); }
+    .itinerary-editor__nav { max-height: none; padding-right: 0; border-right: 0; border-bottom: 1px solid rgba(0, 0, 0, .12); padding-bottom: 12px; }
+}
+
+/* Tour cancellation policy: the standard one (read only) or the tour's own editor. */
+.tour-policy__standard { max-height: 46vh; overflow-y: auto; }
+.tour-policy__own { height: min(46vh, 440px); }
+.admin-rich-preview { font-size: .875rem; line-height: 1.5; }
+.admin-rich-preview > :first-child { margin-top: 0; }
+.admin-rich-preview p { margin: 0 0 .5em; }
+.admin-rich-preview ul, .admin-rich-preview ol { margin: 0 0 .5em; padding-left: 1.4em; }
 
 /* Expanded editor: most of the screen. */
 .rich-text-dialog__content { height: 72vh; display: flex; flex-direction: column; }
@@ -968,7 +997,7 @@ th {
 }
 
 .modal-wizard__title { flex: none; white-space: nowrap; }
-.modal-wizard__close { order: 2; margin-left: auto !important; }
+.modal-wizard__end { order: 2; margin-left: auto; display: flex; align-items: center; gap: 4px; }
 
 .wizard-steps {
     order: 1;
@@ -1739,8 +1768,8 @@ th {
 }
 
 /* Help side panel (the top bar's ?): the page's guide over the page, so staff keep their place. */
-.help-panel__backdrop { position: fixed; inset: 0; z-index: 1390; background: rgba(9, 5, 17, .25); }
-.help-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1400; display: flex; flex-direction: column; width: min(36rem, 100vw); background: #fff; color: rgba(0, 0, 0, .87); box-shadow: -8px 0 24px rgba(0, 0, 0, .12); animation: help-panel-in .18s ease-out; text-align: left; font-family: var(--mud-typography-default-family); font-size: 1rem; letter-spacing: normal; text-transform: none; }
+.help-panel__backdrop { position: fixed; inset: 0; z-index: 1590; background: rgba(9, 5, 17, .25); }
+.help-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1600; /* above dialogs (1400): opened from their ? too */ display: flex; flex-direction: column; width: min(36rem, 100vw); background: #fff; color: rgba(0, 0, 0, .87); box-shadow: -8px 0 24px rgba(0, 0, 0, .12); animation: help-panel-in .18s ease-out; text-align: left; font-family: var(--mud-typography-default-family); font-size: 1rem; letter-spacing: normal; text-transform: none; }
 @keyframes help-panel-in { from { transform: translateX(2rem); opacity: 0; } }
 .help-panel__head { display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem .75rem 1.5rem; border-bottom: 1px solid rgba(0, 0, 0, .08); }
 .help-panel__title { flex: 1; font-family: "DIN 2014 Narrow Bold", sans-serif; font-size: 1.4rem; text-transform: uppercase; }
@@ -1832,3 +1861,27 @@ th {
 .payment-qr__waiting { display: flex; align-items: center; justify-content: center; }
 .payment-qr--paid { padding: 1.5rem 0 1rem; text-align: center; }
 .payment-qr__tick { width: 4rem !important; height: 4rem !important; color: #2e9e5b; }
+
+/* The ? beside an edit dialog's title (DialogHelp): sits after the title text. */
+.mud-dialog-title .mud-tooltip-root:has(.dialog-help) { margin-left: 4px; vertical-align: middle; }
+.mud-dialog:not(.has-wizard) .mud-dialog-title:has(.dialog-help) { display: flex; align-items: center; gap: 4px; padding-right: 56px; }
+
+/* Standard cancellation policy: the editor | the tours with their own policy (tick to switch, View to compare). */
+.mud-dialog:not(.has-wizard) .mud-dialog-title:has(.dialog-help) { flex-wrap: wrap; }
+.policy-dialog__lead { flex-basis: 100%; }
+.policy-dialog { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; height: min(64vh, 620px); }
+.policy-dialog__editor { min-height: 0; }
+.policy-dialog__own { display: flex; flex-direction: column; min-height: 0; border: 1px solid rgba(0, 0, 0, .12); }
+.policy-dialog__own-head { padding: 10px 14px; border-bottom: 1px solid rgba(0, 0, 0, .08); background: #fafafa; }
+.policy-dialog__all { padding: 2px 6px; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.policy-dialog__list { flex: 1; overflow-y: auto; }
+.policy-dialog__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px; padding: 6px 8px 6px 6px; border-bottom: 1px solid rgba(0, 0, 0, .05); }
+.policy-dialog__tour { padding-top: 8px; }
+.policy-dialog__name { font-weight: 500; font-size: .85rem; }
+.policy-dialog__tour small { display: block; color: rgba(0, 0, 0, .55); font-size: .75rem; }
+.policy-dialog__tag { margin-left: 6px; padding: 1px 6px; background: #f1f1f4; font-size: .7rem; }
+.policy-dialog__row .mud-button-root { margin-top: 4px; }
+.policy-dialog__preview { grid-column: 2 / 4; margin: 2px 0 6px; padding: 8px 10px; border-left: 3px solid var(--mud-palette-primary); background: rgba(var(--mud-palette-primary-rgb), .05); font-size: .8rem; line-height: 1.5; }
+.policy-dialog__preview mark { background: #ffe9b3; padding: 0 1px; }
+.policy-dialog__note { margin-right: auto; color: #8a5a00; }
+@media (max-width: 900px) { .policy-dialog { grid-template-columns: minmax(0, 1fr); height: auto; } .policy-dialog__editor { height: 50vh; } .policy-dialog__own { max-height: 50vh; } }

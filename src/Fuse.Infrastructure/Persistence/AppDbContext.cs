@@ -42,6 +42,7 @@ public sealed class AppDbContext(
     public DbSet<TourCategory> TourCategories => Set<TourCategory>();
     public DbSet<TourDate> TourDates => Set<TourDate>();
     public DbSet<TourItinerary> TourItineraries => Set<TourItinerary>();
+    public DbSet<TourSettings> TourSettings => Set<TourSettings>();
     public DbSet<TourCategoryLookup> TourCategoryLookups => Set<TourCategoryLookup>();
     public DbSet<TourDestinationLookup> TourDestinationLookups => Set<TourDestinationLookup>();
     public DbSet<Property> Properties => Set<Property>();

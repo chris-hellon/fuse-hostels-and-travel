@@ -39,6 +39,8 @@ public sealed record SiteChrome
     public string CaptchaSiteKey { get; init; } = "";
     /// <summary>Google Ads' conversion for opening the hostel booking page (sent only where the tags load: production).</summary>
     public string? HostelBookingConversion { get; init; }
+    /// <summary>Stays are booked on the hostels' own pages with tours (Site:HostelBooking = Basket).</summary>
+    public bool StayBooking { get; init; }
     public SiteSeo Seo { get; init; } = new();
 }
 
@@ -210,6 +212,8 @@ public sealed record SiteHostel
     /// <summary>"Hoi An Hostel": names the experiences and directions sections.</summary>
     public string? PageTitle { get; init; }
     /// <summary>"Old Town".</summary>
+    /// <summary>Connected to its Cloudbeds account: its stays can be booked on its page (with Site:HostelBooking = Basket).</summary>
+    public bool StayBookable { get; init; }
     public string? PageSubTitle { get; init; }
     public PageSeo Seo { get; init; } = new();
     public string? ImagePath { get; init; }

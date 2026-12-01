@@ -1,0 +1,41 @@
+@* Below a tour's description: what's included (a ticked card) and its photos when it has more than one (a click opens
+   the page's lightbox on that photo). Each only when the tour has it. Know before you go is TourEssentials. *@
+
+@if (Tour.Included.Count > 0)
+{
+    <div class="tour-included has-parallax-scroll">
+        <span class="tilted tour-included__title">What's included</span>
+        <ul>
+            @foreach (var item in Tour.Included)
+            {
+                <li><i class="fa-solid fa-check" aria-hidden="true"></i>@item</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (Tour.Images.Count > 1)
+{
+    <div class="tour-photos has-parallax-scroll">
+        <span class="tilted tour-photos__title">Photos</span>
+        <div class="tour-photos__grid">
+            @for (var i = 0; i < Math.Min(Tour.Images.Count, 4); i++)
+            {
+                var index = i;
+                <button type="button" class="tour-photos__photo" aria-label="@($"Photo {index + 1} of {Tour.Images.Count}")" @onclick="() => OpenGallery.InvokeAsync(index)">
+                    <span class="offcut-image-border"><img src="@CdnImages.Sized(Tour.Images[index], 500)" alt="" loading="lazy" /></span>
+                </button>
+            }
+        </div>
+        @if (Tour.Images.Count > 4)
+        {
+            <button type="button" class="btn btn-outline-primary btn-sm mt-4" @onclick="() => OpenGallery.InvokeAsync(0)">View all @Tour.Images.Count photos</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public SiteTour Tour { get; set; } = null!;
+    /// <summary>A photo was clicked: open the gallery on it (the lightbox is outside the page's revealed columns).</summary>
+    [Parameter] public EventCallback<int> OpenGallery { get; set; }
+}

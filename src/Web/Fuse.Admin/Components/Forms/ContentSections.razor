@@ -28,10 +28,16 @@
     <div class="content-sections__editor">
         <div class="content-sections__head">
             <MudText Typo="Typo.subtitle2">@Current.Label</MudText>
-            @if (Current.Form is null)
-            {
-                <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.OpenInFull" OnClick="ExpandAsync">Expand</MudButton>
-            }
+            <span class="content-sections__actions">
+                @if (Current.Action is { } action)
+                {
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" StartIcon="@action.Icon" OnClick="action.Run">@action.Label</MudButton>
+                }
+                @if (Current.Form is null)
+                {
+                    <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.OpenInFull" OnClick="ExpandAsync">Expand</MudButton>
+                }
+            </span>
         </div>
         @if (Current.Form is { } form)
         {

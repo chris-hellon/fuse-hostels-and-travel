@@ -22,15 +22,21 @@
                 <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="image-gallery__badge">@badge</MudChip>
             }
             <div class="image-gallery__actions">
-                <MudTooltip Text="Move earlier">
-                    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" Disabled="@(index == 0 || Busy)" OnClick="() => OnMove.InvokeAsync((index, -1))" aria-label="Move earlier" />
-                </MudTooltip>
+                @if (CanMove)
+                {
+                    <MudTooltip Text="Move earlier">
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" Disabled="@(index == 0 || Busy)" OnClick="() => OnMove.InvokeAsync((index, -1))" aria-label="Move earlier" />
+                    </MudTooltip>
+                }
                 <MudTooltip Text="Remove">
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => OnRemove.InvokeAsync(item)" aria-label="Remove" />
                 </MudTooltip>
-                <MudTooltip Text="Move later">
-                    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Disabled="@(index == Items.Count - 1 || Busy)" OnClick="() => OnMove.InvokeAsync((index, 1))" aria-label="Move later" />
-                </MudTooltip>
+                @if (CanMove)
+                {
+                    <MudTooltip Text="Move later">
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Disabled="@(index == Items.Count - 1 || Busy)" OnClick="() => OnMove.InvokeAsync((index, 1))" aria-label="Move later" />
+                    </MudTooltip>
+                }
             </div>
         </div>
     }
@@ -57,6 +63,8 @@
     [Parameter] public EventCallback<InputFileChangeEventArgs> OnAdd { get; set; }
     [Parameter] public EventCallback<TItem> OnRemove { get; set; }
     [Parameter] public EventCallback<(int Index, int By)> OnMove { get; set; }
+    /// <summary>False hides the move arrows (images kept in the order they were added).</summary>
+    [Parameter] public bool CanMove { get; set; } = true;
 
     private readonly HashSet<string> _broken = [];
 }

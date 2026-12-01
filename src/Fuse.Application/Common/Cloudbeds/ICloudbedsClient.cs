@@ -35,12 +35,16 @@ public interface ICloudbedsClient
 public sealed record CloudbedsRoomTypeDetails(string Id, string Name, string? ShortName, string? Description, bool Private, int MaxGuests,
     int Units, IReadOnlyList<string> Photos, IReadOnlyList<string> Features);
 
-/// <summary>What's free for a stay, in the property's currency (e.g. "USD", "$").</summary>
-public sealed record CloudbedsAvailability(string? CurrencyCode, string? CurrencySymbol, IReadOnlyList<CloudbedsRoomType> RoomTypes);
+/// <summary>What's free for a stay, in the property's currency (e.g. "USD", "$"). <see cref="Answered"/> is false when Cloudbeds
+/// replied without an answer (success false, no data): not the same as nothing free.</summary>
+public sealed record CloudbedsAvailability(string? CurrencyCode, string? CurrencySymbol, IReadOnlyList<CloudbedsRoomType> RoomTypes,
+    bool Answered = true);
 
 /// <summary>A room type that's free at one of its rates (each rate lists the type again): the rate for the stay, and how
-/// many rooms (a dorm: beds) are left.</summary>
-public sealed record CloudbedsRoomType(string Name, bool Private, decimal Rate, int Available, string? Id = null);
+/// many rooms (a dorm: beds) are left (shared by the type's rates). <see cref="RateName"/> is the rate's public name
+/// ("EXCLUSIVE: 15% OFF – BOOK DIRECT"), null for the standard rate.</summary>
+public sealed record CloudbedsRoomType(string Name, bool Private, decimal Rate, int Available, string? Id = null, string? RateId = null,
+    string? RateName = null, int MaxGuests = 1);
 
 /// <summary>The fields of Cloudbeds' <c>getReservations</c> we show. <see cref="Status"/> as Cloudbeds sends it
 /// (not_confirmed, confirmed, canceled, checked_in, checked_out, no_show).</summary>

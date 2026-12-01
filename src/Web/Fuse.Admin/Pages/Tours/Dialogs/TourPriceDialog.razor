@@ -6,6 +6,7 @@
             <MudIcon Icon="@(Price is null ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
             @(Price is null ? "Create Tour Price" : "Edit Tour Price")
         </MudText>
+        <DialogHelp Guide="tours/tour-prices-and-commission" />
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">

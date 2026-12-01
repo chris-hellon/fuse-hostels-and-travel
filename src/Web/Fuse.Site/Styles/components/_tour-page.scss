@@ -1,0 +1,348 @@
+// A tour's page (Pages/Tours/Tour.razor, Components/Tours): its facts as chips, its description styled by what's in it,
+// what's included and its photos beside the booking card, know before you go as a postcard (TourEssentials), and more
+// tours there. The booking card is _tour-booking.scss; the "Staying in …?" card _stay-booking.scss.
+
+$tour-ink: #090511;
+$tour-purple: #ab3dff;
+$tour-pink: #eacfff;
+$tour-mustard: #d1ac00;
+
+// ---- The description and the booking card beside it ---------------------------------------------------------------
+
+.tour-body { padding: 90px 0 100px; background: #f9f9f9; }
+
+.tour-body__grid { display: grid; grid-template-columns: 7fr 5fr; gap: 72px; align-items: start; }
+
+// The card's column runs the description's height, so the card can stay in view down it.
+.tour-body__side { align-self: stretch; }
+.tour-body__side .tour-booking__sticky { position: sticky; top: 100px; }
+
+h2.tour-body__sub { margin: 0 0 1.5rem; font-size: 2.4rem; text-shadow: -3px 0 $tour-pink; }
+
+.tour-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 2.4rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: .45rem .95rem .35rem;
+    border: 2px solid $tour-ink;
+    background: #fff;
+    box-shadow: 4px 4px 0 0 $tour-pink;
+    font-family: var(--mdb-font-din-2014-narrow-bold);
+    font-size: 1.2rem;
+    text-transform: uppercase;
+  }
+  li:nth-child(odd) { rotate: -1.5deg; }
+  li:nth-child(even) { rotate: 1.5deg; }
+  i { margin-right: .45rem; color: $tour-purple; }
+}
+
+// The description exactly as staff write it; TourStory marks what each part is (CSS can't see the plain text around a
+// bold phrase), the rest stays as written.
+.tour-story {
+  overflow-wrap: anywhere;
+
+  p { margin: 0 0 1.1rem; line-height: 1.75; }
+  a { color: $tour-purple; }
+  strong { font-weight: 700; }
+
+  // The opening paragraph, big.
+  p.tour-story__opener {
+    margin-bottom: 1.4rem;
+    font-family: var(--mdb-font-din-2014-narrow-bold);
+    font-size: 1.75rem; // staff's opening paragraphs run from one line to six
+    line-height: 1.12;
+    text-transform: uppercase;
+    strong { font-weight: inherit; }
+  }
+
+  p.tour-story__intro { font-size: 1.2rem; line-height: 1.7; }
+
+  // A paragraph that's only bold ("OVERVIEW:", "Day 1"): a small label with a rule after it.
+  p.tour-story__label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 2.6rem 0 1rem;
+    color: $tour-purple;
+    font-family: var(--mdb-font-din-2014-demi);
+    font-size: .8rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+
+    strong { font-weight: inherit; }
+    &::after { content: ""; flex: 1; min-width: 40px; height: 2px; background: $tour-ink; }
+  }
+
+  // Any other bold-only line ("FULL DAY FROM HOI AN TO HUE…"), and an italic-only one (a note).
+  p.tour-story__strong { margin-bottom: .6rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.3rem; line-height: 1.15; text-transform: uppercase; strong { font-weight: inherit; } }
+  p.tour-story__note { color: #5b5563; }
+
+  // A paragraph that leads with a bold phrase: an uppercase lead-in, a short note in italics after it small.
+  // A day's title sits on its own line above its text; a step's bold phrase runs into it.
+  strong.tour-story__step.is-day { display: block; margin-bottom: .3rem; }
+  p.tour-story__lead-in { margin-bottom: 1.8rem; font-size: 1.15rem; }
+
+  p.tour-story__lead > strong:first-child, strong.tour-story__step {
+    font-family: var(--mdb-font-din-2014-narrow-bold);
+    font-weight: normal;
+    font-size: 1.3rem;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+  p.tour-story__lead > em { color: #6b6475; font-family: var(--mdb-font-din-2014-demi); font-size: .8rem; font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+
+  // A heading staff set ("ITINERARY:").
+  h1, h2, h3, h4 { margin: 3rem 0 1.6rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 2.3rem; line-height: 1; text-transform: uppercase; text-shadow: -3px 0 $tour-pink; strong { font-weight: inherit; } }
+
+  // Lists: ticked.
+  ol, ul { margin: 0 0 1.2rem; padding: 0; list-style: none; }
+  li { position: relative; padding: .4rem 0 .4rem 2rem; line-height: 1.6; }
+  li::before {
+    content: "\f00c";
+    position: absolute;
+    left: 0;
+    top: .42rem;
+    color: $tour-purple;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+  }
+
+  // A list whose every item is a bold phrase then more (an itinerary): numbered steps down a dashed line.
+  ol.tour-story__steps {
+    position: relative;
+    counter-reset: step;
+
+    &::before { content: ""; position: absolute; left: 33px; top: 30px; bottom: 40px; border-left: 3px dashed $tour-purple; }
+
+    > li { min-height: 90px; padding: .6rem 0 2.2rem 104px; counter-increment: step; }
+    > li::before {
+      content: counter(step);
+      top: 0;
+      display: grid;
+      place-items: center;
+      width: 68px;
+      height: 68px;
+      background: $tour-ink;
+      color: #fff;
+      box-shadow: 5px 5px 0 0 $tour-purple;
+      font-family: var(--mdb-font-din-2014-narrow-bold);
+      font-size: 2.2rem;
+      font-weight: normal;
+      transform: rotate(-6deg);
+    }
+    > li:nth-child(even)::before { background: $tour-purple; box-shadow: 5px 5px 0 0 $tour-ink; transform: rotate(5deg); }
+  }
+}
+
+// What's included: a ticked card with a black offset shadow.
+.tour-included {
+  position: relative;
+  margin-top: 56px;
+  padding: 44px 44px 40px;
+  background: #fff;
+  box-shadow: 10px 10px 0 0 $tour-ink;
+
+  ul { columns: 2; column-gap: 28px; margin: 0; padding: 0; list-style: none; }
+  li { padding: .35rem 0; break-inside: avoid; font-family: var(--mdb-font-din-2014-demi); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; }
+  i { margin-right: .6rem; color: $tour-purple; }
+}
+
+span.tilted.tour-included__title { position: absolute; top: -24px; left: 30px; background: $tour-purple; }
+
+// The itinerary (TourItineraries): the description's own numbered steps, with a subtitle, highlights and photos per part.
+.tour-itinerary {
+  margin-top: 64px;
+
+  .tour-story__label { margin-top: 1.6rem; }
+  .tour-itinerary__intro { margin-bottom: 1.6rem; p { margin-bottom: .8rem; } }
+  .tour-itinerary__sub { display: block; margin: -.1rem 0 .5rem; color: #6b6475; font-family: var(--mdb-font-din-2014-demi); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+  .tour-itinerary__text p { margin-bottom: .6rem; }
+  .tour-itinerary__highlights {
+    margin-top: .8rem;
+    padding: 12px 16px;
+    background: #fff;
+    box-shadow: 5px 5px 0 0 $tour-ink;
+
+    > span { display: block; margin-bottom: .2rem; color: $tour-purple; font-family: var(--mdb-font-din-2014-demi); font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; }
+    ul, ol { margin: 0; }
+    li { padding-top: .2rem; padding-bottom: .2rem; }
+    p { margin-bottom: .3rem; }
+  }
+  .tour-itinerary__photos { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 1rem; img { display: block; width: 150px; height: 110px; object-fit: cover; } }
+}
+
+span.tilted.tour-itinerary__title { margin-bottom: 1.2rem; }
+.tour-itinerary__choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: .4rem; }
+
+// Know before you go's meeting point: each place on its own line, with a map link.
+.tour-know__meet { display: block; a { margin-left: .4rem; color: $tour-purple; font-family: var(--mdb-font-din-2014-demi); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; } }
+.tour-know__what { margin-bottom: 1.2rem; }
+
+// The photos: four framed thumbnails, each opening the gallery on it.
+.tour-photos { margin-top: 64px; }
+span.tilted.tour-photos__title { margin-bottom: 1.6rem; }
+
+.tour-photos__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+
+.tour-photos__photo {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+
+  .offcut-image-border { display: block; }
+  img { position: relative; z-index: 2; display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: filter .3s ease; }
+  &:hover img, &:focus-visible img { filter: saturate(1.25) brightness(1.06); }
+}
+
+// ---- Know before you go: a postcard -------------------------------------------------------------------------------
+
+.tour-know { padding: 90px 0; background: #f9f9f9; }
+
+.tour-know__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 48px;
+  padding: 60px 52px 48px;
+  background: #fff;
+  box-shadow: 10px 10px 0 0 $tour-ink;
+
+  > div:only-of-type { grid-column: 1 / -1; }
+}
+
+span.tilted.tour-know__stamp { position: absolute; top: -26px; right: 40px; transform: rotate(6deg); }
+
+.tour-know__title { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.6rem; text-transform: uppercase; }
+
+.tour-know__list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .6rem 1.4rem;
+  margin: 0;
+
+  dt { padding-top: .25rem; color: $tour-purple; font-family: var(--mdb-font-din-2014-demi); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+  dd { margin: 0; }
+  a { color: $tour-purple; }
+}
+
+.tour-know__rule { background: repeating-linear-gradient($tour-ink 0 8px, transparent 8px 16px); }
+
+.tour-know__fold {
+  border: 1.5px solid $tour-ink;
+  background: #fff;
+
+  & + & { margin-top: 12px; }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    font-family: var(--mdb-font-din-2014-narrow-bold);
+    font-size: 1.3rem;
+    text-transform: uppercase;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary i { color: $tour-purple; transition: transform .2s ease; }
+  &[open] summary i { transform: rotate(45deg); }
+  .tour-know__html { padding: 0 22px 18px; }
+}
+
+.tour-know__html { font-size: .95rem; overflow-wrap: anywhere; p { margin-bottom: .4rem; } ul, ol { margin-bottom: .4rem; padding-left: 1.2rem; } }
+
+// ---- More tours there ---------------------------------------------------------------------------------------------
+
+.tour-page__more { padding: 100px 0 110px; background: #fff; }
+
+.tour-page__more-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 3rem;
+
+  h2 { margin: 0; text-shadow: -3px 0 $tour-pink; }
+}
+
+.tour-page__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; }
+
+.tour-page__card {
+  display: block;
+  color: $tour-ink;
+
+  &:hover { color: $tour-ink; }
+}
+
+.tour-page__photo {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  margin-right: 18px;
+
+  &::before { content: ""; position: absolute; inset: 18px -18px -18px 18px; z-index: -1; background: $tour-pink; transition: transform .3s ease; }
+  img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+}
+
+.tour-page__card.is-mustard .tour-page__photo::before { background: $tour-mustard; }
+.tour-page__card:hover .tour-page__photo::before { transform: translate(6px, 6px); }
+
+span.tilted.tour-page__name { position: relative; z-index: 4; max-width: 95%; margin: -24px 0 .8rem -8px; font-size: 1.5rem; }
+
+.tour-page__more-link {
+  color: $tour-purple;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .8rem;
+  letter-spacing: .14em;
+
+  i { margin-left: 4px; transition: transform .2s ease; }
+}
+.tour-page__card:hover .tour-page__more-link i { transform: translateX(4px); }
+
+// The tour's header (TourHero) uses the hostels' (HostelHero) styles, its name the same size as every page's.
+
+// ---- Tablets and phones --------------------------------------------------------------------------------------------
+
+@media (max-width: 991px) {
+  .tour-body { padding: 56px 0 64px; }
+  .tour-body__grid { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+  .tour-body__side .tour-booking__sticky { position: static; }
+  // Phones: the booking card straight after the chips (where Book this tour goes), then the description and the rest.
+  .tour-body__story { display: contents; }
+  .tour-body__grid > * , .tour-body__story > * { order: 3; min-width: 0; }
+  .tour-body__story > .tour-chips { order: 1; margin-bottom: 0; }
+  .tour-body__grid > .tour-body__side { order: 2; }
+  .tour-body__side .tour-booking__sticky { padding-top: 60px; margin-top: -26px; } // room for the card's tilted title below the header's logo
+  .tour-body__grid { gap: 40px; }
+  // The card's own padding (p-5) and its buttons' pull over its foot (mb-n7) are for the desktop column.
+  .tour-body__side .tour-booking { padding: 2.25rem 1.25rem 1.5rem !important; }
+  .tour-body__side .tour-booking > .text-center:last-child { margin-bottom: 0 !important; }
+  // The card's Add to basket and Proceed to checkout (Booking/TourBookingCard) one under the other, the same width.
+  .tour-body__side .tour-booking > .text-center:last-child { display: flex; flex-direction: column; gap: .75rem; .btn { width: 100%; margin: 0 !important; } }
+  // The facts two to a row, the same width, so the chips line up.
+  .tour-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; li { display: flex; align-items: center; font-size: 1.05rem; line-height: 1.15; padding: .5rem .7rem .4rem; } }
+  .tour-story {
+    p.tour-story__opener { font-size: 1.3rem; line-height: 1.15; }
+    h1, h2, h3, h4 { font-size: 1.8rem; }
+    ol.tour-story__steps {
+      &::before { left: 27px; }
+      > li { padding-left: 84px; }
+      > li::before { width: 56px; height: 56px; font-size: 1.8rem; }
+    }
+  }
+  .tour-included { padding: 40px 20px 28px; box-shadow: 6px 6px 0 0 $tour-ink; ul { columns: 1; } }
+  .tour-photos__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tour-know { padding: 64px 0; }
+  .tour-know__card { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 48px 20px 28px; box-shadow: 6px 6px 0 0 $tour-ink; }
+  .tour-know__rule { height: 1px; background: repeating-linear-gradient(90deg, $tour-ink 0 8px, transparent 8px 16px); }
+  span.tilted.tour-know__stamp { right: 16px; }
+  .tour-page__more { padding: 64px 0; }
+  .tour-page__cards { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+}

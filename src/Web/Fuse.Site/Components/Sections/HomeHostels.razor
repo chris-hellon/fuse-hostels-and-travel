@@ -1,0 +1,27 @@
+@* "HOSTELS IN VIETNAM" (the home page; the hostels page's "OUR HOSTELS"): each hostel as a big framed photo on a pink block, a card with its name (tilted), its
+   introduction and a link over its edge; the photo swaps sides from one hostel to the next. *@
+
+<section id="hostels" class="home-hostels">
+    <div class="container">
+        <h2 class="home-hostels__title has-parallax-scroll">@Title</h2>
+        @for (var i = 0; i < Hostels.Count; i++)
+        {
+            var hostel = Hostels[i];
+            <article class="@($"home-hostel{(i % 2 == 1 ? " is-swapped" : "")}")" @key="hostel.Id">
+                <div class="home-hostel__photo has-parallax-scroll @(i % 2 == 1 ? "reveal-right" : "reveal-left")">
+                    <img class="offcut-image-border" loading="lazy" src="@CdnImages.Sized(hostel.ImagePath, 1400)" alt="@($"{hostel.Name} hostel")" />
+                </div>
+                <div class="home-hostel__card has-parallax-scroll reveal-delay @(i % 2 == 1 ? "reveal-left" : "reveal-right")">
+                    <span class="tilted home-hostel__name">@hostel.Name</span>
+                    <div class="home-hostel__text">@((MarkupString)(hostel.ShortDescription ?? ""))</div>
+                    <a class="btn btn-primary mt-2" href="@($"/hostels/{hostel.Slug}")">View @hostel.Name hostel</a>
+                </div>
+            </article>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SiteCard> Hostels { get; set; } = [];
+    [Parameter] public string Title { get; set; } = "HOSTELS IN VIETNAM";
+}

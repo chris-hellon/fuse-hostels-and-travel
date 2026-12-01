@@ -25,6 +25,8 @@
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<string> Images { get; set; } = [];
+    /// <summary>The photo it opens on (the one clicked).</summary>
+    [Parameter] public int Start { get; set; }
     /// <summary>What the photos are of (for screen readers).</summary>
     [Parameter] public string Label { get; set; } = "Gallery";
 
@@ -35,7 +37,7 @@
     protected override void OnParametersSet()
     {
         if (Open && !_wasOpen)
-            (_index, _focus) = (0, true);
+            (_index, _focus) = (Images.Count == 0 ? 0 : Math.Clamp(Start, 0, Images.Count - 1), true);
         _wasOpen = Open;
     }
 

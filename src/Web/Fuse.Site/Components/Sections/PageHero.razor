@@ -1,0 +1,59 @@
+@* A page's header, as the hostels' and tours' (HostelHero's styles): its headings on black (the subtitle as the tilted
+   purple label), a line about it, its buttons, and its photo (or a slideshow of several) cut on a slant beside. A shimmer stands in for the
+   name while the page's record loads. *@
+
+<section id="headerBanner" class="@($"hostel-hero page-hero {Class}".TrimEnd())">
+    <div class="hostel-hero__copy">
+        @if (Headings is null)
+        {
+            <h1 class="hostel-hero__name" aria-hidden="true"><span class="skeleton skeleton--dark banner-title-skeleton"></span></h1>
+        }
+        else
+        {
+            <h1 class="hostel-hero__name" style="@HeroTitle.Style(Headings.Title)">
+                @if (!string.IsNullOrEmpty(Headings.SubTitle))
+                {
+                    <span class="tilted hostel-hero__sub">@Headings.SubTitle</span>
+                }
+                @Headings.Title
+            </h1>
+            @Details
+            @if (!string.IsNullOrEmpty(Lede))
+            {
+                <p class="page-hero__lede">@Lede</p>
+            }
+            @if (ChildContent is not null)
+            {
+                <div class="hostel-hero__cta">@ChildContent</div>
+            }
+        }
+    </div>
+    <div class="hostel-hero__photo">
+        <div class="hostel-hero__frame" style="@(Photos is { Count: > 1 } || string.IsNullOrEmpty(Photo) ? null : $"background-image:{CdnImages.Background(Photo, 1800)};")">
+            @if (Photos is { Count: > 1 })
+            {
+                <Slideshow Images="Photos" />
+            }
+            else if (string.IsNullOrEmpty(Photo))
+            {
+                <LoadingMessage Class="banner-loading" Text="@LoadingText" />
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    /// <summary>Null while the page's record loads.</summary>
+    [Parameter, EditorRequired] public PageHeadings? Headings { get; set; }
+    /// <summary>Its photo; none while it loads.</summary>
+    [Parameter, EditorRequired] public string? Photo { get; set; }
+    /// <summary>Several photos: a slideshow in place of <see cref="Photo"/>.</summary>
+    [Parameter] public IReadOnlyList<string>? Photos { get; set; }
+    [Parameter] public string LoadingText { get; set; } = "Loading…";
+    /// <summary>Under the name, before the line about it (a guide's date and author).</summary>
+    [Parameter] public RenderFragment? Details { get; set; }
+    [Parameter] public string? Lede { get; set; }
+    /// <summary>Its buttons.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

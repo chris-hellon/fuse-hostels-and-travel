@@ -1,0 +1,37 @@
+@* Travel guides as cards, three to a row: the photo with a coloured offset (each in turn) and its date stamped on its
+   corner, the title, a line of its summary and Read more. The guides list and More guides under a guide. *@
+
+<div class="guide-cards">
+    @for (var i = 0; i < Guides.Count; i++)
+    {
+        var guide = Guides[i];
+        <a class="@($"guide-card guide-card--{i % 5} has-parallax-scroll")" href="@($"/blogs-and-tips/{guide.Slug}")" @key="guide.Id">
+            <span class="guide-card__photo" style="@(string.IsNullOrEmpty(guide.ImagePath) ? null : $"background-image:{CdnImages.Background(guide.ImagePath, 700)}")">
+                <span class="guide-card__date">@Date(guide)</span>
+            </span>
+            <h3>@guide.Title</h3>
+            @if (Summary(guide, 150) is { Length: > 0 } summary)
+            {
+                <p>@summary</p>
+            }
+            <span class="guide-card__more">READ MORE <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></span>
+        </a>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SiteTravelGuideCard> Guides { get; set; } = [];
+
+    /// <summary>Legacy's date (day first, as the live site shows it).</summary>
+    public static string Date(SiteTravelGuideCard guide) => guide.Published.ToString("dd/MM/yyyy");
+
+    /// <summary>The summary as plain text, cut at a word near <paramref name="max"/> characters.</summary>
+    public static string Summary(SiteTravelGuideCard guide, int max)
+    {
+        var text = guide.ShortDescription.ToPlainText();
+        if (text.Length <= max)
+            return text;
+        var cut = text.LastIndexOf(' ', max);
+        return $"{text[..(cut > max / 2 ? cut : max)].TrimEnd(',', '.', ';', ':', ' ')}…";
+    }
+}

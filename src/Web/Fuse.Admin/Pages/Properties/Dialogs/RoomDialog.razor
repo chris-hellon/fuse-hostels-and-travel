@@ -8,6 +8,7 @@
             <MudIcon Icon="@(Room is null ? Icons.Material.Filled.Add : Icons.Material.Outlined.Edit)" Class="mr-3 mb-n1" />
             @(Room is null ? "Add room" : "Edit room")
         </MudText>
+        <DialogHelp Guide="hostels/rooms-and-accommodation" />
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">

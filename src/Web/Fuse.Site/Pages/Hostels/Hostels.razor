@@ -1,23 +1,26 @@
 @page "/hostels"
 @inherits SitePage
 
+@* The hostels: the page's header, links to its sections, each hostel as on the home page (a framed photo and its
+   card), What's On, and Book your stay on a mustard band. *@
+
 <SeoHead Page="Page" PageName="Hostels" Keywords="budget hostels, cheap hostels, backpackers hostels, Vietnam travel" />
 
-<section id="headerBanner" class="bg-light">
-    <HeaderBanner Headings="BannerHeadings()" Style="background-position-y: 0%;"
-                  ImageUrl="https://images.unsplash.com/photo-1466378284817-a6b7fd50cc68?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=2880&q=80">
-        <Intro>Looking for good people, great times, and gorgeous scenery? Check out our Vietnam hostels!</Intro>
-        <Ovals><OvalContainer Id="hostelPageHeaderBannerOvals1" Top="-160" Left="-45" /></Ovals>
-    </HeaderBanner>
-</section>
+<PageHero Headings="BannerHeadings()" Photo="@HeroPhoto"
+          Lede="@($"Looking for good people, great times, and gorgeous scenery? Check out our Vietnam {HostelWords.Hostels(Count)}!")">
+    <a class="btn btn-primary btn-lg" href="#bookBanner" @onclick='() => ScrollAsync("bookBanner")' @onclick:preventDefault="true">Book your stay</a>
+    <a class="btn btn-outline-light btn-lg" href="#events" @onclick='() => ScrollAsync("events")' @onclick:preventDefault="true">What's on</a>
+</PageHero>
+<HostelJumpLinks Items="Links" />
 @if (Page is not null)
 {
-    <section id="hostels" class="bg-light overflow-hidden">
-        <HostelRows Hostels="@(Cards ?? [])" />
-    </section>
+    <HomeHostels Hostels="@(Cards ?? [])" Title="@($"OUR {HostelWords.Hostels(Count).ToUpperInvariant()}")" />
     <WhatsOn Events="@(Events ?? [])" />
-    <section id="bookBanner" class="bg-gray px-3 px-lg-0 py-5">
-        <BookNowBanner />
+    <section id="bookBanner" class="list-book">
+        <div class="container">
+            <h2 class="list-book__title has-parallax-scroll">BOOK YOUR STAY</h2>
+            <BookNowBanner />
+        </div>
     </section>
 }
 else
@@ -27,10 +30,17 @@ else
 }
 
 @code {
+    private const string HeroPhoto = "https://images.unsplash.com/photo-1466378284817-a6b7fd50cc68?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=2880&q=80";
+
     [PersistentState] public IReadOnlyList<SiteCard>? Cards { get; set; }
     [PersistentState] public IReadOnlyList<SiteEvent>? Events { get; set; }
 
     protected override DefaultIdType PageId => SitePages.Hostels;
+
+    /// <summary>How many hostels are live: one is "our hostel", not "our hostels".</summary>
+    private int Count => Cards?.Count ?? 0;
+
+    private IReadOnlyList<(string, string)> Links => [($"OUR {HostelWords.Hostels(Count).ToUpperInvariant()}", "hostels"), ("WHAT'S ON", "events"), ("BOOK YOUR STAY", "bookBanner")];
 
     protected override async Task LoadAsync()
     {
@@ -38,4 +48,6 @@ else
         var events = Api.Send(new ListSiteEvents()).AsTask();
         (Cards, Events) = (await hostels, await events);
     }
+
+    private Task ScrollAsync(string target) => Js.InvokeVoidAsync("scrollToSection", target).AsTask();
 }

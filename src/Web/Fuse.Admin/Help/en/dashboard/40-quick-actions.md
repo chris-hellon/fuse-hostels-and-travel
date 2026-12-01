@@ -17,6 +17,7 @@ The round buttons in the top bar are shortcuts you can use from any admin page. 
 
 ## Also in the top bar
 - The `?` button opens the help guide for the page you're on.
+- Every edit window (a tour, a hostel, a booking, a price and so on) has its own `?` beside its close button. It opens the guide for that window, and in a step-by-step window the guide for the step you're on, without closing anything.
 - The person icon opens your account menu, with **Account**, **Dashboard** and **Logout**.
 
 > **Tip:** On a phone, only the first quick action button shows.

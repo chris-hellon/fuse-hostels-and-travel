@@ -1,0 +1,160 @@
+// Our Story (Pages/OurStory/OurStory.razor): the hostels' header, the manifesto beside the turning FUSE badge, what we
+// do on a card over its photo, the core values as four colour cards, and Join our crew (Banners/JoinOurCrewBanner).
+
+$story-ink: #090511;
+$story-pink: #eacfff;
+$story-mustard: #d1ac00;
+$story-text: #3b3548;
+
+// ---- Header ----------------------------------------------------------------------------------------------
+
+
+// ---- Who we are: the manifesto -------------------------------------------------------------------------------
+
+.story-who { padding: 120px 0 110px; background: #fff; overflow: hidden; }
+.story-who__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 80px; align-items: center; }
+span.tilted.story-who__label { background: $story-ink; margin-bottom: 2rem; }
+
+h2.story-who__quote {
+  margin: 0 0 2.8rem;
+  text-shadow: none;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 4.2rem !important; // over legacy's h2 { 3rem !important }
+  line-height: 1;
+  text-transform: uppercase;
+  color: $story-ink;
+
+  mark { padding: 0 .08em; background: linear-gradient(transparent 58%, $story-pink 58%); color: inherit; }
+  em { font-style: normal; color: transparent; -webkit-text-stroke: 2px $story-ink; }
+}
+
+.story-who__text { columns: 2; column-gap: 40px; line-height: 1.75; color: $story-text; p { margin: 0 0 1rem; break-inside: avoid; } }
+
+// The FUSE badge, slowly turning, on a tilted mustard block with white dots.
+.story-badge {
+  position: relative;
+  justify-self: center;
+  width: min(420px, 100%);
+  aspect-ratio: 1;
+
+  &::before { content: ""; position: absolute; inset: -34px -60px 40px 60px; background: $story-mustard; rotate: -4deg; }
+  &::after {
+    content: "";
+    position: absolute;
+    top: -50px;
+    right: -70px;
+    width: 240px;
+    height: 240px;
+    background: radial-gradient(ellipse at center, #fff 0 30%, transparent 30%) 0 0 / 20px 20px;
+    opacity: .6;
+  }
+
+  img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; box-shadow: 12px 12px 0 0 $story-ink; }
+}
+
+@keyframes story-badge-turn { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: no-preference) {
+  .story-badge img { animation: story-badge-turn 40s linear infinite; }
+}
+
+// ---- What we do: the photo across the page, a card over it --------------------------------------------------
+
+.story-what {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 640px;
+  background: #1b1622 center / cover no-repeat;
+
+  &::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, rgba($story-ink, .55)); }
+  .container { position: relative; z-index: 4; display: flex; justify-content: flex-end; } // over a loading photo's dots
+}
+
+.story-what__card {
+  position: relative;
+  max-width: 520px;
+  padding: 56px 48px 44px;
+  background: #fff;
+  box-shadow: 12px 12px 0 0 var(--mdb-primary);
+
+  span.tilted { position: absolute; top: -24px; left: 36px; background: var(--mdb-primary); }
+  strong { display: block; margin-bottom: 1rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 2.2rem; line-height: 1; text-transform: uppercase; }
+  p { margin: 0; font-size: 1.2rem; line-height: 1.7; }
+}
+
+// ---- Core values: four colour cards, staggered ------------------------------------------------------------
+
+.story-values { padding: 110px 0 150px; background: #f9f9f9; }
+.story-values__head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: end; margin-bottom: 56px;
+  h2 { margin: 0; font-size: 4rem !important; line-height: .95; text-shadow: -4px 0 $story-pink; }
+  p { margin: 0; line-height: 1.75; color: $story-text; } }
+span.tilted.story-values__label { background: var(--mdb-primary); margin-bottom: 1.2rem; }
+
+.story-values__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+
+.story-value {
+  --c: var(--mdb-primary);
+  --on: #fff;
+  position: relative;
+  padding: 44px 40px 40px;
+  overflow: hidden;
+  border: 2px solid $story-ink;
+  background: var(--c);
+  color: var(--on);
+  box-shadow: 10px 10px 0 0 $story-ink;
+
+  &:nth-child(even) { margin-top: 48px; margin-bottom: -48px; }
+
+  h3 { margin: 0 0 1.2rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 3.4rem; line-height: .9; text-transform: uppercase; color: inherit; }
+  p { position: relative; max-width: 34rem; margin: 0 0 .9rem; line-height: 1.7; }
+}
+
+.story-value--mustard { --c: #{$story-mustard}; --on: #{$story-ink}; }
+.story-value--red { --c: rgb(255, 102, 102); --on: #{$story-ink}; }
+.story-value--pink { --c: rgb(251, 98, 246); --on: #{$story-ink}; }
+
+.story-value__no {
+  position: absolute;
+  top: 10px;
+  right: 24px;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 7rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 2px currentColor;
+  opacity: .55;
+}
+
+p.story-value__closing { margin-top: 1.2rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.35rem; line-height: 1.2; text-transform: uppercase; }
+
+// ---- Join our crew ---------------------------------------------------------------------------------------
+
+.story-crew { padding: 88px 0; background: $story-ink; color: #fff; }
+.story-crew__grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 56px; align-items: center;
+  h2 { margin: 0; color: #fff; font-size: 3.4rem !important; line-height: .95; span { display: block; color: transparent; -webkit-text-stroke: 2px #fff; text-shadow: none; } }
+  p { max-width: 40rem; margin: 0; color: #cfc8dc; line-height: 1.75; } }
+
+// ---- Phones and tablets ------------------------------------------------------------------------------------
+
+@media (max-width: 991px) {
+
+  .story-who { padding: 64px 0; }
+  .story-who__grid, .story-values__head { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  h2.story-who__quote { margin-bottom: 2rem; font-size: 2.5rem !important; }
+  .story-who__text { columns: 1; }
+  .story-badge { width: 72%; margin: 10px 0 30px; &::before { inset: -20px -30px 24px 30px; } &::after { right: -30px; width: 160px; height: 160px; } }
+
+  // The photo across the top, the card under it.
+  .story-what { display: block; min-height: 0; padding-top: 62vw; background-size: 100% auto; background-position: center top; background-color: $story-ink;
+    &::before { display: none; } .container { display: block; padding: 0; } }
+  .story-what__card { max-width: none; padding: 44px 22px 32px; box-shadow: none; }
+
+  .story-values { padding: 64px 0 72px; }
+  .story-values__head h2 { font-size: 2.6rem !important; }
+  .story-values__grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .story-value { padding: 36px 22px 28px; box-shadow: 6px 6px 0 0 $story-ink; &:nth-child(even) { margin: 0; } h3 { font-size: 2.6rem; } }
+  .story-value__no { font-size: 4.6rem; }
+
+  .story-crew { padding: 64px 0; }
+  .story-crew__grid { grid-template-columns: minmax(0, 1fr); gap: 24px; h2 { font-size: 2.6rem !important; } .btn { justify-self: start; } }
+}

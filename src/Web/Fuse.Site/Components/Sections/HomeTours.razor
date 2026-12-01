@@ -1,0 +1,84 @@
+@* "TAILORED TOURS" (the home page, and the tours page's list): the tours as a wall of framed photos of mixed heights that always fills its grid, however many
+   there are. They're dealt left to right into up to three columns of equal height (two for four tours, so it isn't
+   3 + 1 + 1 + 1); each photo stretches to fill its column, alternate ones taller, so a column with fewer tours has
+   taller photos rather than a gap. On tablets they're two to a row (the odd last one across both), on phones one, in
+   their own order. *@
+
+@if (Tours.Count > 0)
+{
+    <section id="tours" class="home-tours">
+        <div class="container">
+            <div class="home-tours__head has-parallax-scroll">
+                <div>
+                    @if (Kicker is not null)
+                    {
+                        <span class="tilted home-tours__kicker">@Kicker</span>
+                    }
+                    <h2>TAILORED TOURS</h2>
+                </div>
+                <p>@IntroText</p>
+            </div>
+            <div class="home-tours__wall" style="@($"--columns: {Columns}")">
+                @for (var column = 0; column < Columns; column++)
+                {
+                    var c = column;
+                    <div class="home-tours__column">
+                        @foreach (var (tour, index, row) in Tours.Select((t, i) => (t, i, i / Columns)).Where(x => x.i % Columns == c))
+                        {
+                            <a class="@ItemClass(c, row, index)" style="@($"order: {index}; transition-delay: {c * 120}ms")" href="@($"/tours/{tour.Slug}")" @key="tour.Id">
+                                <span class="home-tour__photo">
+                                    <span class="offcut-image-border">
+                                        <img loading="lazy" src="@CdnImages.Sized(tour.ImagePath, 800)" alt="@($"{tour.Name} image")" />
+                                    </span>
+                                </span>
+                                <span class="tilted home-tour__name">@tour.Name</span>
+                                @if (Excerpt(tour.ShortDescription) is { Length: > 0 } excerpt)
+                                {
+                                    <span class="home-tour__text">@excerpt</span>
+                                }
+                                <span class="home-tour__more">FIND OUT MORE <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+            @if (ShowAll)
+            {
+                <div class="text-center home-tours__all">
+                    <a class="btn btn-primary btn-lg" href="/tours">View all tours</a>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SiteCard> Tours { get; set; } = [];
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+
+    /// <summary>Under the heading; without, the home page's, naming the live hostels.</summary>
+    [Parameter] public string? Intro { get; set; }
+
+    private string IntroText => Intro ?? $"{HostelWords.Adventure([.. (Chrome?.Hostels ?? []).Select(h => h.Name)])} Our crew knows the ins and outs of this beautiful country like nobody else, so you have the time of your life.";
+    /// <summary>A tilted label over the heading (the tours page's).</summary>
+    [Parameter] public string? Kicker { get; set; }
+    /// <summary>View all tours (not on the tours page itself).</summary>
+    [Parameter] public bool ShowAll { get; set; } = true;
+
+    /// <summary>Three columns, fewer for one or two tours, and two for four (an even 2 + 2).</summary>
+    private int Columns => Tours.Count switch { <= 2 => Math.Max(Tours.Count, 1), 4 => 2, _ => 3 };
+
+    /// <summary>Alternate photos taller (offset in each column so neighbours differ) and on pink or mustard blocks.</summary>
+    private string ItemClass(int column, int row, int index) =>
+        $"home-tour has-parallax-scroll{((column + row) % 2 == 0 ? " is-tall" : "")}{(index % 2 == 0 ? " is-mustard" : "")}{(index == Tours.Count - 1 && Tours.Count % 2 == 1 ? " is-last-odd" : "")}";
+
+    /// <summary>The tour's introduction as a line or two of plain text.</summary>
+    private static string Excerpt(string? html)
+    {
+        var text = html.ToPlainText();
+        if (text.Length <= 110)
+            return text;
+        var cut = text.LastIndexOf(' ', 110);
+        return $"{text[..(cut > 60 ? cut : 110)].TrimEnd(',', '.', ';', ':', ' ')}…";
+    }
+}

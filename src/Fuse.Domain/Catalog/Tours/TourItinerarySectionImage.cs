@@ -1,4 +1,6 @@
-﻿namespace Fuse.Domain.Catalog.Tours;
+using Fuse.Domain.Common;
+
+namespace Fuse.Domain.Catalog.Tours;
 
 public class TourItinerarySectionImage : AuditableEntity, IAggregateRoot
 {
@@ -10,6 +12,14 @@ public class TourItinerarySectionImage : AuditableEntity, IAggregateRoot
     {
 
     }
+
+    /// <summary>A photo for a section, from an uploaded image's URL (sized as the tours' gallery images are).</summary>
+    public static TourItinerarySectionImage Create(DefaultIdType sectionId, string url) => new()
+    {
+        TourItinerarySectionId = sectionId,
+        ImagePath = ImageUrls.Sized(url, ImageUrls.Full)!,
+        ThumbnailImagePath = ImageUrls.Sized(url, ImageUrls.Thumbnail)!,
+    };
 
     public TourItinerarySectionImage(string imagePath, string thumbnailImagePath, DefaultIdType? tourItinerarySectionId = null)
     {

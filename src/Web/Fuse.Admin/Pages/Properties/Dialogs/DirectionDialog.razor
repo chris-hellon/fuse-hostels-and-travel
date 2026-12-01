@@ -8,6 +8,7 @@
             <MudIcon Icon="@(Direction is null ? Icons.Material.Filled.Add : Icons.Material.Outlined.Edit)" Class="mr-3 mb-n1" />
             @(Direction is null ? "Add directions" : "Edit directions")
         </MudText>
+        <DialogHelp Guide="hostels/photos-directions-and-seo" />
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">

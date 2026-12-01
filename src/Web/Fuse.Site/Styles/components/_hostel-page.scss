@@ -1,0 +1,400 @@
+// A hostel's page (Pages/Hostels/Hostel.razor): its header, section links, About, facilities and directions. The
+// stay booking block between them is styled in _stay-booking.scss.
+
+$hostel-ink: #090511;
+$hostel-purple: #ab3dff;
+$hostel-pink: #eacfff;
+$hostel-mustard: #d1ac00;
+
+@mixin hostel-dots($colour, $size: 20px) {
+  background: radial-gradient(ellipse at center, $colour 0%, $colour 30%, transparent 30%);
+  background-size: $size $size;
+}
+
+// ---- Header: the name on black, the photos filling the right ---------------------------------------------
+// (also the tour page's header, Components/Tours/TourHero, which uses these classes)
+
+// Where the photos start: just right of the copy, which lines up with the page's container.
+$hostel-photo-left: max(46%, calc((100vw - 1296px) / 2 + 600px));
+
+.hostel-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(640px, 78vh, 760px);
+  background: $hostel-ink;
+  overflow: hidden;
+}
+
+.hostel-hero__copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: $hostel-photo-left;
+  padding: 72px 56px 80px max(24px, calc((100vw - 1296px) / 2));
+  color: #fff;
+
+  &::before { // the site's oval dots, faint behind the name
+    content: "";
+    position: absolute;
+    left: -60px;
+    bottom: 40px;
+    width: 420px;
+    height: 420px;
+    @include hostel-dots(#fff, 18px);
+    opacity: .12;
+    transform: rotate(63deg);
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+.hostel-hero__kicker {
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .85rem;
+  letter-spacing: .2em;
+  color: $hostel-pink;
+  margin-bottom: 1.25rem;
+}
+
+// A page header's name (the home page has its own header) sized by what it says (HeroTitle gives its length and its
+// longest word's): a short one ("WHAT'S ON") big, a longer one smaller so it takes about --lines lines, and never so
+// big its longest word won't fit the copy's width whole ("PADDLEBOARDING" never breaks).
+.hostel-hero__copy { container-type: inline-size; }
+h1.hostel-hero__name {
+  --longest: 8;
+  --length: 12;
+  --lines: 3;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: min(9rem, calc(100cqi / (var(--longest) * .56)), calc(100cqi * var(--lines) / (var(--length) * .6)));
+  line-height: .92;
+  overflow-wrap: break-word;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: -5px 0 $hostel-purple;
+  margin: 0;
+
+  .banner-title-skeleton { display: block; width: 70%; }
+}
+
+span.tilted.hostel-hero__sub {
+  display: table;
+  background: $hostel-purple;
+  font-size: 2.4rem;
+  line-height: 1.34;
+  text-shadow: none;
+  margin: 0 0 .2rem .2rem;
+  position: relative;
+  z-index: 3;
+}
+
+.hostel-hero__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+  list-style: none;
+  margin: 2rem 0 2.25rem;
+  padding: 0;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .9rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+
+  i { color: $hostel-mustard; margin-right: .45rem; }
+}
+
+.hostel-hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  .btn-outline-light { border-width: 2px; }
+}
+
+// The photos: the header's right side, top to bottom and out to the screen's edge, cut on a slant with a purple
+// stripe along it (as the home page's header).
+.hostel-hero__photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: $hostel-photo-left;
+  z-index: 1;
+
+  &::before { // the stripe: the same slant, a little further left
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -24px;
+    background: $hostel-purple;
+    clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+.hostel-hero__frame {
+  position: absolute;
+  inset: 0;
+  background: #1b1622 center / cover no-repeat;
+  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+
+  .fuse-slideshow { z-index: 1; }
+  .carousel-control-prev { left: 9%; } // clear of the slant
+  .banner-loading { position: absolute; inset: 0; color: #fff; }
+}
+
+@keyframes hostel-hero-slide { from { opacity: 0; transform: translateX(100px); } }
+@media (prefers-reduced-motion: no-preference) {
+  body.blazor-ready .hostel-hero__photo { animation: hostel-hero-slide 1s .1s cubic-bezier(.2, .7, .2, 1) both; }
+}
+
+// A page's header (Sections/PageHero): the line under its name.
+.page-hero__lede { max-width: 470px; margin: 1.8rem 0 2.2rem; color: #cfc8dc; font-size: 1.1rem; line-height: 1.7; }
+
+// ---- Section links -----------------------------------------------------------------------------------
+
+.hostel-jump {
+  background: #fff;
+  border-bottom: 2px solid $hostel-ink;
+
+  ul {
+    display: flex;
+    justify-content: center;
+    gap: 2.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a {
+    display: block;
+    padding: 1.15rem 0 1rem;
+    border-bottom: 4px solid transparent;
+    margin-bottom: -2px;
+    font-family: var(--mdb-font-din-2014-demi);
+    font-size: .85rem;
+    letter-spacing: .12em;
+    color: $hostel-ink;
+    white-space: nowrap;
+    transition: color .2s, border-color .2s;
+
+    &:hover, &:focus-visible { color: $hostel-purple; border-color: $hostel-purple; }
+  }
+}
+
+// ---- About: the text beside the video on a mustard block ---------------------------------------------
+
+.hostel-about {
+  background: #fff;
+  padding: 112px 0;
+  overflow: hidden;
+}
+
+.hostel-about__grid {
+  display: grid;
+  grid-template-columns: 6fr 5fr;
+  gap: 96px;
+  align-items: center;
+}
+
+.hostel-about__text {
+  span.tilted { margin-bottom: 2.25rem; }
+  > p:first-of-type { font-size: 1.35rem; line-height: 1.5; }
+}
+
+.hostel-video {
+  position: relative;
+
+  &::before { // the mustard block, off the right edge
+    content: "";
+    position: absolute;
+    top: -36px;
+    left: 56px;
+    right: -200px;
+    bottom: 64px;
+    background: $hostel-mustard;
+  }
+
+  &::after { // white dots on its corner
+    content: "";
+    position: absolute;
+    top: -30px;
+    right: -60px;
+    width: 260px;
+    height: 260px;
+    @include hostel-dots(#fff);
+    opacity: .5;
+  }
+}
+
+.hostel-video__frame {
+  position: relative;
+  z-index: 2;
+  aspect-ratio: 4 / 5;
+  background: #000;
+
+  img, video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  &.is-video { cursor: pointer; }
+}
+
+.hostel-video__mask {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: rgba(0, 0, 0, .35);
+  color: #fff;
+  transition: opacity .3s;
+
+  i { font-size: 6rem; }
+
+  span {
+    position: absolute;
+    left: 24px;
+    bottom: 22px;
+    font-family: var(--mdb-font-din-2014-demi);
+    font-size: .8rem;
+    letter-spacing: .15em;
+  }
+
+  &.is-playing { opacity: 0; }
+  &.is-playing:hover { opacity: .6; }
+}
+
+// ---- Facilities: white tiles on black (Sections/FeaturesTable) ----------------------------------------
+
+.features {
+  background: $hostel-ink;
+  color: #fff;
+  padding: 96px 0 104px;
+}
+
+h4.tilted.features__title {
+  background: $hostel-purple;
+  font-size: 2.5rem;
+  margin-bottom: 3rem;
+}
+
+.features__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.features__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 150px;
+  padding: 26px 22px 22px;
+  background: #fff;
+  color: $hostel-ink;
+  box-shadow: 7px 7px 0 0 $hostel-pink;
+
+  i { font-size: 1.9rem; color: $hostel-purple; }
+  span { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.45rem; line-height: 1; text-transform: uppercase; }
+}
+
+// ---- Getting to: a postcard (Sections/PillTabs) -------------------------------------------------------
+
+.hostel-go { background: #f9f9f9; }
+
+.postcard-tabs { padding: 112px 12px; }
+
+h2.postcard-tabs__title {
+  text-align: center;
+  font-size: 3rem;
+  text-shadow: -3px 0 $hostel-pink;
+  margin-bottom: 2.5rem;
+}
+
+.postcard-tabs__tabs {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: -22px;
+
+  .btn { box-shadow: 5px 5px 0 0 $hostel-pink; }
+}
+
+.postcard-tabs__card {
+  position: relative;
+  background: #fff;
+  box-shadow: 10px 10px 0 0 $hostel-ink;
+  padding: 64px 56px 48px;
+}
+
+.postcard-tabs__panel {
+  display: none;
+  &.is-active { display: block; }
+
+  // The directions' two blocks (text, map) either side of a dashed line.
+  > .row { --mdb-gutter-x: 96px; }
+  > .row > div + div { border-left: 1px dashed $hostel-ink; }
+
+  h3 { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.7rem; text-transform: uppercase; }
+  iframe { display: block; min-height: 340px; border-radius: 0 !important; background: #ececec; }
+}
+
+span.tilted.postcard-tabs__stamp {
+  position: absolute;
+  top: -26px;
+  right: 40px;
+  transform: rotate(6deg);
+  z-index: 4;
+}
+
+// ---- Phones and tablets ----------------------------------------------------------------------------------
+
+@media (max-width: 991px) {
+  // Phones and tablets: the photos across the top, their foot on the slant, the name and buttons under them.
+  .hostel-hero { flex-direction: column; align-items: stretch; min-height: 0; }
+  .hostel-hero__photo { position: relative; order: -1; left: auto; width: 100%; height: 320px; }
+  .hostel-hero__photo::before { inset: 0 0 -14px 0; clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); }
+  .hostel-hero__frame { clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); .carousel-control-prev { left: 0; } }
+  .hostel-hero__copy { width: auto; padding: 36px 16px 40px; }
+  h1.hostel-hero__name { font-size: min(5rem, calc(100cqi / (var(--longest) * .56)), calc(100cqi * (var(--lines) + 1) / (var(--length) * .6))); }
+  span.tilted.hostel-hero__sub { font-size: 1.6rem !important; }
+  .hostel-hero__facts { margin: 1.25rem 0 1.5rem; font-size: .8rem; }
+  .page-hero__lede { margin: 1.2rem 0 1.6rem; font-size: 1rem; }
+  .hostel-hero__cta .btn { flex: 1 1 auto; }
+
+  // Every link in view as a grid of cells, three to a row (a short last row's cells share it), not some scrolled
+  // off the edge.
+  .hostel-jump ul { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; }
+  .hostel-jump li { grid-column: span 2; border-right: 1px solid rgba($hostel-ink, .12); border-bottom: 1px solid rgba($hostel-ink, .12); }
+  .hostel-jump li:nth-child(3n), .hostel-jump li:last-child { border-right: 0; }
+  .hostel-jump li:last-child:nth-child(3n + 1) { grid-column: span 6; }
+  .hostel-jump li:nth-last-child(2):nth-child(3n + 1), .hostel-jump li:last-child:nth-child(3n + 2) { grid-column: span 3; }
+  .hostel-jump li:nth-last-child(-n + 3):nth-child(3n + 1), .hostel-jump li:nth-last-child(-n + 3):nth-child(3n + 1) ~ li { border-bottom: 0; }
+  .hostel-jump a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: .5rem; margin: 0; border: 0;
+    font-size: .78rem; text-align: center; white-space: normal; line-height: 1.2; }
+  .hostel-jump a:hover, .hostel-jump a:focus-visible { background: $hostel-purple; color: #fff; }
+
+  .hostel-about { padding: 64px 0; }
+  .hostel-about__grid { grid-template-columns: 1fr; gap: 56px; }
+  .hostel-video { margin-right: 24px; &::before { top: -20px; left: 32px; right: -40px; bottom: 40px; } }
+
+  .features { padding: 64px 0; }
+  h4.tilted.features__title { font-size: 1.75rem !important; margin-bottom: 2rem; }
+  .features__grid { grid-template-columns: 1fr 1fr; gap: 14px; }
+  .features__tile { min-height: 118px; padding: 18px 16px; gap: 14px; span { font-size: 1.15rem; } }
+
+  .postcard-tabs { padding: 64px 12px; }
+  h2.postcard-tabs__title { font-size: 2.2rem; }
+  // The tabs side by side, the same size, and clear of the card's stamp.
+  .postcard-tabs__tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 44px; }
+  .postcard-tabs__tabs .btn { white-space: normal; line-height: 1.3; padding: .75rem .5rem; }
+  .postcard-tabs__card { padding: 44px 20px 28px; box-shadow: 6px 6px 0 0 $hostel-ink; }
+  .postcard-tabs__panel > .row { --mdb-gutter-x: 1.5rem; } // the desktop's wide gutter would push it off the screen
+  .postcard-tabs__panel > .row > div + div { border-left: 0; border-top: 1px dashed $hostel-ink; padding-top: 2rem; }
+  span.tilted.postcard-tabs__stamp { right: 16px; }
+}

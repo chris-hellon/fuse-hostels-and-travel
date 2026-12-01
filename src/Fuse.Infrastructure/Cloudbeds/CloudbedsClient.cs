@@ -176,13 +176,15 @@ internal sealed class CloudbedsClient(HttpClient http) : ICloudbedsClient
             ? data.FirstOrDefault(d => d.PropertyId == propertyId) ?? data.FirstOrDefault()
             : null;
         if (property is null)
-            return new(null, null, []);
+            return new(null, null, [], Answered: false); // replied without an answer (success false, no data): not "nothing free"
         return new(property.Currency?.Code, property.Currency?.Symbol,
             [.. (property.Rooms ?? []).Where(r => !string.IsNullOrWhiteSpace(r.Name) && r.Rate is > 0)
                 .Select(r => new CloudbedsRoomType(r.Name!.Trim(),
                     // Not every account sends isPrivate: a dorm says so in its name ("6 Bed Mixed Dorm").
                     r.IsPrivate ?? !r.Name!.Contains("dorm", StringComparison.OrdinalIgnoreCase),
-                    r.Rate!.Value, r.Available ?? 0, r.Id))]);
+                    r.Rate!.Value, r.Available ?? 0, r.Id, r.RateId,
+                    string.IsNullOrWhiteSpace(r.RateName) || r.RateName.Trim().Equals("default", StringComparison.OrdinalIgnoreCase) ? null : r.RateName.Trim(),
+                    Math.Max(1, r.MaxGuests ?? 1)))]);
     }
 
     public async Task<IReadOnlyList<CloudbedsRoomTypeDetails>> ListRoomTypesAsync(string propertyId, string apiKey, CancellationToken cancellationToken)
@@ -242,6 +244,9 @@ internal sealed class CloudbedsClient(HttpClient http) : ICloudbedsClient
         [JsonPropertyName("isPrivate"), JsonConverter(typeof(LooseBool))] public bool? IsPrivate { get; init; }
         [JsonPropertyName("roomRate"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public decimal? Rate { get; init; }
         [JsonPropertyName("roomsAvailable"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public int? Available { get; init; }
+        [JsonPropertyName("roomRateID"), JsonConverter(typeof(LooseString))] public string? RateId { get; init; }
+        [JsonPropertyName("ratePlanNamePublic")] public string? RateName { get; init; }
+        [JsonPropertyName("maxGuests"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public int? MaxGuests { get; init; }
     }
 
     /// <summary>true / false, "1" / "0", 1 / 0, or anything else (null).</summary>

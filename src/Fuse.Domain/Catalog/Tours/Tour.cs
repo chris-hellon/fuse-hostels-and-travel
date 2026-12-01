@@ -28,7 +28,10 @@ public sealed record TourDetails
     public bool AdditionalGuestDetailsRequired { get; init; }
     public string? BookingConfirmationEmailDetails { get; init; }
     public string? TermsAndConditions { get; init; }
+    /// <summary>Null = the standard policy (<see cref="TourSettings"/>).</summary>
     public string? CancellationPolicy { get; init; }
+    /// <summary>Null = the pick up hostel's address.</summary>
+    public string? MeetingPoint { get; init; }
     public string? SeoPageTitle { get; init; }
     public string? H1 { get; init; }
     public string? H2 { get; init; }
@@ -80,7 +83,10 @@ public class Tour : AuditableEntity, IAggregateRoot
     public string? MobileVideoPath { get; private set; }
     public string? BookingConfirmationEmailDetails { get; private set; }
     public string? TermsAndConditions { get; private set; }
+    /// <summary>The tour's own cancellation policy; null for the standard one (<see cref="TourSettings"/>).</summary>
     public string? CancellationPolicy { get; private set; }
+    /// <summary>Where guests meet, when it isn't their pick up hostel (plain text); null for the hostel's address.</summary>
+    public string? MeetingPoint { get; private set; }
     public bool? AdditionalGuestDetailsRequired { get; private set; }
     public bool? WaiverRequired { get; private set; }
     /// <summary>The supplier's user id. This alone decides which tours a supplier sees (no claims).</summary>
@@ -104,6 +110,9 @@ public class Tour : AuditableEntity, IAggregateRoot
 
     /// <summary>Capacity as a number (unlimited = <see cref="UnlimitedCapacity"/>).</summary>
     public int Capacity => MaxCapacity ?? UnlimitedCapacity;
+
+    /// <summary>Drops the tour's own cancellation policy, so it uses the standard one.</summary>
+    public void UseStandardCancellationPolicy() => CancellationPolicy = null;
 
     /// <summary>
     /// Applies the editable details. Returns how much each date's seat count must change because
@@ -137,6 +146,7 @@ public class Tour : AuditableEntity, IAggregateRoot
         BookingConfirmationEmailDetails = details.BookingConfirmationEmailDetails.NormalizeRichText();
         TermsAndConditions = details.TermsAndConditions.NormalizeRichText();
         CancellationPolicy = details.CancellationPolicy.NormalizeRichText();
+        MeetingPoint = string.IsNullOrWhiteSpace(details.MeetingPoint) ? null : details.MeetingPoint.Trim();
         SeoPageTitle = details.SeoPageTitle;
         H1 = string.IsNullOrWhiteSpace(details.H1) ? Name : details.H1;
         H2 = details.H2;

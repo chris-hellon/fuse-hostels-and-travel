@@ -1,0 +1,144 @@
+// Get in touch (Pages/Contact/Contact.razor): the title and ways to reach us on black beside the enquiry form on a
+// card, then each hostel as a postcard.
+
+$contact-ink: #090511;
+$contact-mute: #6b6578;
+// Where the black side ends: the container's left edge plus five twelfths of it.
+$contact-gutter: max(24px, calc((100vw - 1296px) / 2));
+
+.contact { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: calc(100vh - 80px); }
+
+.contact__side {
+  position: relative;
+  overflow: hidden;
+  padding: 120px 56px 80px $contact-gutter;
+  background: $contact-ink;
+  color: #fff;
+
+  &::before { // the site's oval dots, faint
+    content: "";
+    position: absolute;
+    left: -60px;
+    bottom: 40px;
+    width: 420px;
+    height: 420px;
+    background: radial-gradient(ellipse at center, #fff 0 30%, transparent 30%) 0 0 / 18px 18px;
+    opacity: .1;
+    rotate: 63deg;
+    pointer-events: none;
+  }
+  > * { position: relative; }
+}
+
+span.tilted.contact__kicker { background: var(--mdb-primary); font-size: 2.2rem; margin-bottom: .3rem; }
+
+h1.contact__title {
+  margin: 0;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 8rem !important;
+  line-height: .85;
+  color: #fff;
+  text-transform: uppercase;
+  text-shadow: -5px 0 var(--mdb-primary);
+
+  span { display: block; color: transparent; -webkit-text-stroke: 2px #fff; text-shadow: none; }
+}
+
+.contact__intro { max-width: 440px; margin: 1.8rem 0 2.6rem; color: #cfc8dc; line-height: 1.75; }
+
+// Call, email, visit: a white tile each, its icon on its colour.
+.contact__ways { display: grid; gap: 14px; max-width: 460px; }
+.contact-way {
+  --c: var(--mdb-primary);
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px 18px;
+  background: #fff;
+  color: $contact-ink;
+  box-shadow: 6px 6px 0 0 var(--c);
+  transition: transform .2s ease, box-shadow .2s ease;
+
+  &:hover, &:focus-visible { color: $contact-ink; transform: translate(-3px, -3px); box-shadow: 9px 9px 0 0 var(--c); }
+
+  i { display: grid; place-items: center; width: 56px; height: 56px; background: var(--c); color: #fff; font-size: 1.3rem; }
+  small { display: block; font-family: var(--mdb-font-din-2014-demi); font-size: .7rem; letter-spacing: .16em; color: $contact-mute; }
+  b { display: block; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; }
+}
+.contact-way--email { --c: #d1ac00; i { color: $contact-ink; } }
+.contact-way--visit { --c: rgb(255, 102, 102); i { color: $contact-ink; } }
+
+.contact__social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2.4rem;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .78rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #cfc8dc;
+
+  a { display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid #fff; color: #fff; font-size: 1.3rem; transition: background .2s, color .2s; }
+  a:hover, a:focus-visible { background: #fff; color: $contact-ink; }
+}
+
+.contact__main { padding: 110px $contact-gutter 96px 72px; background: #f9f9f9; }
+
+.contact__card {
+  position: relative;
+  max-width: 640px;
+  padding: 64px 48px 40px;
+  background: #fff;
+  box-shadow: 12px 12px 0 0 $contact-ink;
+
+  h2 { margin: 0 0 .4rem; font-size: 2.4rem !important; }
+  > p { margin: 0 0 .5rem; color: $contact-mute; }
+}
+span.tilted.contact__stamp { position: absolute; top: -24px; right: 40px; rotate: 5deg; background: #d1ac00; color: $contact-ink; }
+
+// ---- Each hostel: a postcard --------------------------------------------------------------------------------
+
+.contact-visit { padding: 96px 0; background: #fff; }
+
+.contact-post {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  border: 2px solid $contact-ink;
+  background: #fff;
+  box-shadow: 10px 10px 0 0 $contact-ink;
+
+  & + & { margin-top: 72px; }
+}
+span.tilted.contact-post__stamp { position: absolute; top: -22px; left: 40px; z-index: 5; background: var(--mdb-primary); }
+.contact-post__photo { min-height: 380px; background: #1b1622 center / cover no-repeat; }
+.contact-post__body {
+  padding: 52px 44px;
+  border-left: 2px dashed $contact-ink;
+
+  h3 { margin: 0 0 1.4rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 2.4rem; line-height: .95; text-transform: uppercase; }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem 1.2rem; margin: 0 0 1.8rem; }
+  dt { padding-top: .2rem; font-family: var(--mdb-font-din-2014-demi); font-size: .72rem; letter-spacing: .14em; color: $contact-mute; }
+  dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; a { color: $contact-ink; } a:hover { color: var(--mdb-primary); } }
+}
+.contact-post__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+// ---- Phones and tablets ------------------------------------------------------------------------------------
+
+@media (max-width: 991px) {
+  .contact { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .contact__side { padding: 96px 16px 56px; }
+  span.tilted.contact__kicker { font-size: 1.5rem !important; }
+  h1.contact__title { font-size: 4.6rem !important; }
+  .contact-way b { font-size: 1.02rem; }
+  .contact__main { padding: 64px 16px 56px; }
+  .contact__card { padding: 52px 20px 28px; box-shadow: 6px 6px 0 0 $contact-ink; }
+  span.tilted.contact__stamp { right: 16px; }
+  .contact-visit { padding: 64px 0; }
+  .contact-post { grid-template-columns: minmax(0, 1fr); box-shadow: 6px 6px 0 0 $contact-ink; }
+  .contact-post__photo { min-height: 220px; }
+  .contact-post__body { padding: 40px 20px 28px; border-left: 0; border-top: 2px dashed $contact-ink; dl { grid-template-columns: minmax(0, 1fr); gap: .15rem; } dd + dt { margin-top: .7rem; } }
+}

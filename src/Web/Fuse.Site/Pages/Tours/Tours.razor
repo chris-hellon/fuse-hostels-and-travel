@@ -1,21 +1,26 @@
 @page "/tours"
 @inherits SitePage
 
+@* The tours: the page's header (titled with the hostels it's at, which change), the tours as the home page's wall of framed photos (it fills its grid however many
+   there are), and Get in touch on a black band. *@
+
 <SeoHead Page="Page" PageName="Tours" Keywords="Vietnam tours, budget tours, adventure tours, group tours, Vietnam travel" />
 
-<section id="headerBanner" class="bg-light">
-    @* Legacy passed an empty introduction, which still takes its padded (empty) column and the ovals. *@
-    <HeaderBanner Headings="BannerHeadings()" ImageUrl="https://travaloudcdn.azureedge.net/fuse/assets/images/146f0d66-95b1-42fb-9902-d5466890e60d.jpg">
-        <Intro></Intro>
-        <Ovals><OvalContainer Id="hostelPageHeaderBannerOvals1" Top="-160" Left="-45" /></Ovals>
-    </HeaderBanner>
-</section>
+<PageHero Headings="Headings" Photo="@HeroPhoto" Lede="@HostelWords.Adventure(HostelNames)">
+    <a class="btn btn-primary btn-lg" href="#tours" @onclick='() => ScrollAsync("tours")' @onclick:preventDefault="true">See the tours</a>
+    <a class="btn btn-outline-light btn-lg" href="#contactUs" @onclick='() => ScrollAsync("contactUs")' @onclick:preventDefault="true">Get in touch</a>
+</PageHero>
 @if (Page is not null)
 {
-    <StaggeredTours Tours="@(Cards ?? [])" Class="bg-light mt-n8" />
-    <CallToActionStrip Id="contactUs" Title="GET IN TOUCH" ButtonText="Contact Us" Href="/contact">
-        <p class="text-white">Looking for good people, great times, and gorgeous scenery? Get in touch today!</p>
-    </CallToActionStrip>
+    <HomeTours Tours="@(Cards ?? [])" ShowAll="false" Kicker="@(Cards is { Count: > 1 } cards ? $"{cards.Count} tours from our {HostelWords.Hostels(HostelNames.Count)}" : null)"
+               Intro="Our crew knows the ins and outs of this beautiful country like nobody else. They're like your personal tour guides, making sure you have the time of your life, with tailored experiences that'll blow your mind." />
+    <section id="contactUs" class="list-contact">
+        <div class="container list-contact__grid has-parallax-scroll">
+            <h2>GET<span>IN TOUCH</span></h2>
+            <p>Looking for good people, great times, and gorgeous scenery? Get in touch today!</p>
+            <a class="btn btn-primary btn-lg" href="/contact">Contact us</a>
+        </div>
+    </section>
 }
 else
 {
@@ -24,9 +29,23 @@ else
 }
 
 @code {
+    private const string HeroPhoto = "https://travaloudcdn.azureedge.net/fuse/assets/images/146f0d66-95b1-42fb-9902-d5466890e60d.jpg";
+
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+
     [PersistentState] public IReadOnlyList<SiteCard>? Cards { get; set; }
+
+    /// <summary>The live hostels' names ("Hoi An Old Town"): the header's title and line name them, not a fixed list.</summary>
+    private IReadOnlyList<string> HostelNames => [.. (Chrome?.Hostels ?? []).Select(h => h.Name)];
+
+    /// <summary>The page's label ("HOSTEL TOURS") over the hostels it's at, by name.</summary>
+    private PageHeadings? Headings => BannerHeadings() is { } headings && HostelNames.Count > 0
+        ? headings with { Title = HostelWords.And(HostelNames).ToUpperInvariant() }
+        : BannerHeadings();
 
     protected override DefaultIdType PageId => SitePages.Tours;
 
     protected override async Task LoadAsync() => Cards = await Api.Send(new ListSiteTours());
+
+    private Task ScrollAsync(string target) => Js.InvokeVoidAsync("scrollToSection", target).AsTask();
 }

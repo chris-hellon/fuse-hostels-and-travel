@@ -10,6 +10,9 @@ let site = null;
 /** Reports when the page scrolls past the header (86px) and back-to-top (20px) thresholds; keeps field outlines' label gaps sized. */
 export function watchScroll(dotnet) {
     unwatchScroll();
+    // The site is interactive: Blazor has replaced the prerendered page, so entrance animations gated on this class
+    // (the home page's header) play once, on the page that stays, not again as it's swapped in.
+    document.body.classList.add('blazor-ready');
     let last = null;
     const report = () => {
         const y = window.scrollY;
@@ -85,6 +88,16 @@ export function scrollToSection(id) {
     const nav = document.querySelector('nav.navbar');
     if (!target) return;
     window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - (nav?.offsetHeight ?? 0), behavior: 'smooth' });
+}
+
+/** Scrolls to a section only when its top is out of sight (below the top 60% of the screen, or above it): on a phone,
+ *  what a tap changed further down the page comes into view; on a wide screen, where it's already in view, nothing moves. */
+export function revealSection(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const top = target.getBoundingClientRect().top;
+    if (top > window.innerHeight * .6 || top < 0)
+        scrollToSection(id);
 }
 
 export function scrollToTop() {

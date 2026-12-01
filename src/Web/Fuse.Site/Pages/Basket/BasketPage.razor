@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject IApi Api
 
-@* Legacy /basket: the tours in the basket with a summary and Proceed To Checkout. The basket lives in the browser,
+@* Legacy /basket: the tours in the basket (and a stay, with Site:HostelBooking = Basket) with a summary and Proceed To Checkout. The basket lives in the browser,
    so this fills in once the page is interactive; prices and availability come from the server. *@
 
 <SeoHead PageName="Basket" />
@@ -28,7 +28,11 @@
                         }
                         else
                         {
-                            <BasketLines Lines="_quote!.Lines" Editable="true" OnRemove="RemoveAsync" />
+                            @if (_quote!.Stay is { } stay)
+                            {
+                                <StayLines Stay="stay" Editable="true" OnRemove="RemoveStayAsync" />
+                            }
+                            <BasketLines Lines="_quote.Lines" Editable="true" OnRemove="RemoveAsync" />
                         }
                         <div class="pt-4">
                             <a href="/tours" class="text-body"><i class="fas fa-long-arrow-alt-left me-2"></i>Continue Exploring</a>
@@ -44,7 +48,7 @@
                         </div>
                         @if (_quote is { Bookable: false } && Basket.Count > 0)
                         {
-                            <p class="small text-danger">Some tours can't be booked as they are. Change or remove them to continue.</p>
+                            <p class="small text-danger">Some of your basket can't be booked as it is. Change or remove it to continue.</p>
                         }
                         <hr class="my-4" />
                         @if (Basket.Count > 0)
@@ -78,7 +82,13 @@
 
     private async Task QuoteAsync() =>
         _quote = Basket.Count == 0 ? new BasketQuote([])
-            : await Api.Send(new QuoteBasket([.. Basket.Items.Select(i => new BasketLineRequest(i.DepartureId, i.Guests, i.Pickup))], Basket.StaffId));
+            : await Api.Send(new QuoteBasket([.. Basket.Items.Select(i => new BasketLineRequest(i.DepartureId, i.Guests, i.Pickup))], Basket.StaffId,
+                Basket.StayRequest()));
+
+    private Task RemoveStayAsync((string RoomTypeId, string RateId) room) =>
+        Basket.Stay?.Rooms.FirstOrDefault(r => r.RoomTypeId == room.RoomTypeId && r.RateId == room.RateId) is { } line
+            ? Basket.SetStayRoomAsync(Basket.Stay, line with { Quantity = 0 })
+            : Task.CompletedTask;
 
     private Task RemoveAsync(DefaultIdType departureId) => Basket.RemoveAsync(departureId);
 

@@ -3,6 +3,15 @@ Each release: "## {id} | {title} | {subtitle}", then one line per change: "- {NE
 The newest release goes first; its changes are What's New's badge count.
 
 ## 2026-12 | December 2026 | The new Fuse · release 1
+- NEW | Tour itineraries | tours/tour-itineraries | Add a day-by-day plan to a tour, with a description, highlights and photos for each day, on the tour's new Itinerary step.
+- NEW | Cancellation policy and meeting point | tours/tour-booking-settings | Each tour has its own cancellation policy (or the standard one every tour shares) and meeting point (or its pick up hostel's address), with Know before you go on the Content step.
+- IMPROVED | Waiver terms only when needed | tours/tour-booking-settings | The Waiver terms & conditions section only shows for a tour that needs a waiver.
+- IMPROVED | Rooms for hostels on Cloudbeds | hostels/rooms-and-accommodation | A hostel on Cloudbeds no longer has a Rooms step: its rooms come from Cloudbeds.
+- NEW | Help in every edit window | dashboard/quick-actions | Every edit window has a ? that opens the guide for that window, or for the step you're on.
+- NEW | Generate the booking email | tours/tour-booking-settings | Generate from the tour fills the booking confirmation email from the tour's meeting point, duration, know before you go, what's included and cancellation policy. Or write your own, as before.
+- IMPROVED | See which tours have their own policy | tours/tour-booking-settings | The standard cancellation policy lists the tours with a policy of their own, highlights how each differs, and lets you switch any of them to the standard one.
+- IMPROVED | Tour pages show everything in its place | tours/create-a-tour | Tour pages now show the itinerary, meeting point, know before you go and cancellation policy from their own fields. The booking email's text is only in the email.
+- IMPROVED | Order confirmation shows where to meet | tours/create-a-tour | The guest's order confirmation page shows each tour's meeting point, know before you go, what's included and cancellation policy.
 - NEW | Move one guest to another date | tour-bookings/move-a-guest | Move one guest of a group onto another date: they get a booking of their own, with their payment moved or refunded. Also from the manifest and the calendar.
 - NEW | Payments show up as they happen | tour-bookings/take-a-payment | The payment QR turns into "Payment received" the moment the guest pays, and Tour Bookings pops up each booking paid online.
 - NEW | Edit a tour on a booking | tour-bookings/edit-a-tour | Change a tour's date, price, pick up or guests in one step from the booking's details: the difference, places, guest and supplier emails and manifests are handled for you.

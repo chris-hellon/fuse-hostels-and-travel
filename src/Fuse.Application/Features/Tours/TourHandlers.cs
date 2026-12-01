@@ -58,6 +58,7 @@ internal sealed class GetTourEditorHandler(IAppDbContext db) : IQueryHandler<Get
             Capacity = tour.Capacity,
             ImagePath = string.IsNullOrEmpty(tour.ImagePath) ? null : tour.ImagePath,
             Gallery = gallery,
+            Itineraries = await TourItineraries.LoadAsync(db, tour.Id, cancellationToken),
             Prices = [.. prices.Select(p => new TourPriceEdit { Key = p.Id, Details = p.ToInput() })],
             Dates = [.. dates.Select(d => new TourDateItem
             {
@@ -96,6 +97,7 @@ internal sealed class GetTourEditorHandler(IAppDbContext db) : IQueryHandler<Get
                 BookingConfirmationEmailDetails = tour.BookingConfirmationEmailDetails,
                 TermsAndConditions = tour.TermsAndConditions,
                 CancellationPolicy = tour.CancellationPolicy,
+                MeetingPoint = tour.MeetingPoint,
                 SeoPageTitle = tour.SeoPageTitle,
                 H1 = tour.H1,
                 H2 = tour.H2,

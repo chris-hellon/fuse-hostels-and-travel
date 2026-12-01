@@ -1,5 +1,9 @@
 
 <MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Dialog.Title</MudText>
+        <DialogHelp Guide="guests/add-a-guest" />
+    </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">
             <ProfileForm Profile="_profile" EmailRequired="EmailRequired" />

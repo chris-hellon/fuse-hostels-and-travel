@@ -1,133 +1,150 @@
-@* The events page's What's On (the redesign's first page): a week at a time (‹ › to move, Today to come back), the
-   events on every night as chips, a card per day (its main event) to pick a day, the picked day's events listed with
-   View event and Add to calendar (Book for those sold as a tour) and Stay the night, the big nights coming up, and the full month
-   calendar folded away beneath. *@
+@* The events page's What's On: a week at a time (‹ › to move, Today to come back) as a ticket stub a day (its main
+   event's colour and photo) to pick a day, the events on every night in a band beneath, then the picked day's events as
+   tickets with View event and Add to calendar (Book for those sold as a tour), Stay the night beside them, the big
+   nights coming up, and the full month calendar folded away beneath (the header's Full calendar opens it). *@
 @inherits JsComponent
 @inject IApi Api
 
 <section id="events" class="evweek">
-    <div class="container py-6">
-        <div class="evweek__head">
-            <div class="evweek__title-row">
-                <button type="button" class="btn btn-outline-primary evweek__arrow" aria-label="Previous week" disabled="@(_weekStart <= Today)" @onclick="() => MoveAsync(-7)">‹</button>
-                <h2 class="evweek__title" aria-live="polite">@Range</h2>
-                <button type="button" class="btn btn-outline-primary evweek__arrow" aria-label="Next week" @onclick="() => MoveAsync(7)">›</button>
+    <div class="evweek__week">
+        <div class="container">
+            <div class="evweek__head">
+                <div>
+                    <span class="tilted evweek__kicker">@(_weekStart == Today ? "This week at FUSE" : "Coming up at FUSE")</span>
+                    <h2 class="evweek__title" aria-live="polite">@Range</h2>
+                </div>
+                <div class="evweek__modes">
+                    <button type="button" class="btn btn-outline-primary evweek__arrow" aria-label="Previous week" disabled="@(_weekStart <= Today)" @onclick="() => MoveAsync(-7)">‹</button>
+                    <button type="button" class="@ModeClass(!_monthOpen)" @onclick="CloseMonth">Week</button>
+                    <button type="button" class="@ModeClass(_monthOpen)" @onclick="OpenMonthAsync">Month</button>
+                    <button type="button" class="btn btn-outline-primary" @onclick="TodayAsync">Today</button>
+                    <button type="button" class="btn btn-outline-primary evweek__arrow" aria-label="Next week" @onclick="() => MoveAsync(7)">›</button>
+                </div>
             </div>
-            <div class="evweek__modes">
-                <button type="button" class="@ModeClass(!_monthOpen)" @onclick="CloseMonth">Week</button>
-                <button type="button" class="@ModeClass(_monthOpen)" @onclick="OpenMonthAsync">Month</button>
-                <button type="button" class="btn btn-outline-primary" @onclick="TodayAsync">Today</button>
-            </div>
-        </div>
 
-        @if (Nightly.Count > 0)
-        {
-            <div class="evweek__nightly">
-                <span class="evweek__nightly-label">Every night</span>
-                @foreach (var chip in Nightly)
+            @* A ticket stub a day, in its main event's colour with its photo: pick one for its events below. *@
+            <div class="evweek__strip" role="tablist" aria-label="Days" aria-busy="@(_loading ? "true" : "false")">
+                @foreach (var day in WeekDays)
                 {
-                    <a class="evweek__chip" href="@chip.Url">
-                        <span class="evweek__dot" style="background: @EventDisplay.Colour(chip.Colour)"></span>
-                        @(chip.Times.Length > 0 ? $"{chip.Times} " : "")@chip.Name
-                    </a>
-                }
-            </div>
-        }
-
-        <div class="evweek__strip" role="tablist" aria-label="Days" aria-busy="@(_loading ? "true" : "false")">
-            @foreach (var day in WeekDays)
-            {
-                var main = MainEvent(day);
-                var selected = day == _selected;
-                <button type="button" role="tab" aria-selected="@(selected ? "true" : "false")" class="@($"evweek__card{(selected ? " is-selected" : "")}")"
-                        @key="day" @onclick="() => _selected = day">
-                    <span class="evweek__tile" style="@EventDisplay.TileStyle(main.Colour)">
-                        <span class="evweek__tile-label">@(day == Today ? "TODAY" : day.ToString("ddd").ToUpperInvariant())</span>
-                        <span class="evweek__tile-day">@day.Day</span>
-                    </span>
-                    <span class="evweek__card-name" title="@main.Name">@EventDisplay.WithoutEmoji(main.Name)</span>
-                    <span class="evweek__card-time">@main.Time</span>
-                </button>
-            }
-        </div>
-
-        <h2 class="evweek__day-title">@_selected.ToString("ddd d MMM").ToUpperInvariant()</h2>
-        @if (DayRows(_selected) is { Count: > 0 } rows)
-        {
-            <ul class="evweek__list">
-                @foreach (var row in rows)
-                {
-                    <li class="evweek__row" @key="row.First.EventId">
-                        <span class="evweek__tile" style="@EventDisplay.TileStyle(row.First.Colour)" aria-hidden="true">
-                            <span class="evweek__tile-label">@TileLabel(row)</span>
-                            <span class="evweek__tile-day">@row.Day.Day</span>
+                    var main = MainEvent(day);
+                    var selected = day == _selected;
+                    <button type="button" role="tab" aria-selected="@(selected ? "true" : "false")" class="@($"evweek__card{(selected ? " is-selected" : "")}")"
+                            style="@($"--accent: {EventDisplay.Colour(main.Colour)}")" @key="day" @onclick="() => SelectAsync(day)">
+                        <span class="evweek__card-top" style="@EventDisplay.TileStyle(main.Colour)">
+                            <span class="evweek__tile-label">@(day == Today ? "TODAY" : day.ToString("ddd").ToUpperInvariant())</span>
+                            <span class="evweek__tile-day">@day.Day</span>
                         </span>
-                        <div class="evweek__what">
-                            <a class="evweek__name" href="@row.First.Url">@row.First.Name</a>
-                            <span class="evweek__meta">@row.Times · @EventDisplay.Where(row.First)</span>
-                        </div>
-                        <div class="evweek__actions">
-                            @if (EventDisplay.Bookable(row.First))
-                            {
-                                <EventBook Booking="row.First.Booking" Date="row.First.Date" Class="btn btn-primary">@EventDisplay.BookText(row.First)</EventBook>
-                            }
-                            <a class="btn btn-outline-primary" href="@row.First.Url">View event</a>
-                            @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
-                            <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(row.First)" target="_top">Add to calendar</a>
-                        </div>
-                    </li>
-                }
-            </ul>
-        }
-        else if (!_loading)
-        {
-            <p class="evweek__empty">Nothing on this day.</p>
-        }
-        <StayTheNight Night="_selected" />
-
-        @if (BigNights.Count > 0)
-        {
-            <h2 class="evweek__day-title">Big nights coming up</h2>
-            <div class="evweek__big">
-                @foreach (var o in BigNights)
-                {
-                    <article class="evweek__big-card" @key="o.EventId">
-                        <div class="evweek__big-head">
-                            <span class="evweek__tile" style="@EventDisplay.TileStyle(o.Colour)" aria-hidden="true">
-                                <span class="evweek__tile-label">@o.Start.ToString("ddd").ToUpperInvariant()</span>
-                                <span class="evweek__tile-day">@o.Start.Day</span>
-                            </span>
-                            <a class="evweek__big-name" href="@o.Url">@o.Name</a>
-                        </div>
-                        <p class="evweek__big-text">@BigText(o)</p>
-                        <div class="evweek__actions">
-                            @if (EventDisplay.Bookable(o))
-                            {
-                                <EventBook Booking="o.Booking" Date="o.Date" Class="btn btn-primary">@EventDisplay.BookText(o)</EventBook>
-                                <a class="btn btn-outline-primary" href="@o.Url">View event</a>
-                            }
-                            else
-                            {
-                                <a class="btn btn-outline-primary" href="@o.Url">View event</a>
-                                <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(o)" target="_top">Add to calendar</a>
-                            }
-                        </div>
-                    </article>
+                        <span class="evweek__card-pic" style="@(main.ImagePath is { } photo ? $"background-image:{CdnImages.Background(photo, 500)}" : null)"></span>
+                        <span class="evweek__card-name" title="@EventDisplay.PlainLetters(main.Name)">@EventDisplay.WithoutEmoji(EventDisplay.PlainLetters(main.Name))</span>
+                        <span class="evweek__card-time">@main.Time</span>
+                    </button>
                 }
             </div>
-        }
 
-        <div id="events-month" class="@($"evweek__month{(_monthOpen ? " is-open" : "")}")">
-            <button type="button" class="evweek__month-toggle" aria-expanded="@(_monthOpen ? "true" : "false")" @onclick="ToggleMonth">
-                <span>@(_monthOpen ? "Close full month calendar" : "Open full month calendar")</span>
-                <i class="fas fa-caret-down" aria-hidden="true"></i>
-            </button>
-            @if (_monthOpen)
+            @if (Nightly.Count > 0)
             {
-                <div class="evweek__month-body">
-                    <EventsCalendar />
+                <div class="evweek__nightly">
+                    <span class="evweek__nightly-label">Every night</span>
+                    @foreach (var chip in Nightly)
+                    {
+                        <a class="evweek__chip" href="@chip.Url" style="@($"--accent: {EventDisplay.Colour(chip.Colour)}")">
+                            <span class="evweek__dot" aria-hidden="true"></span>
+                            @(chip.Times.Length > 0 ? $"{chip.Times} · " : "")@EventDisplay.PlainLetters(chip.Name)
+                        </a>
+                    }
                 </div>
             }
+        </div>
+    </div>
+
+    <div class="evweek__day">
+        <div class="container evweek__day-grid">
+            <div class="evweek__day-main">
+                <h2 id="events-day" class="evweek__day-title">@DayTitle</h2>
+                @if (DayRows(_selected) is { Count: > 0 } rows)
+                {
+                    @* The day's events as tickets: the photo, the time on the stub, what it is and where. *@
+                    <ul class="evweek__list">
+                        @foreach (var row in rows)
+                        {
+                            <li class="evweek__row" style="@($"--accent: {EventDisplay.Colour(row.First.Colour)}")" @key="row.First.EventId">
+                                <a class="evweek__pic" href="@row.First.Url" tabindex="-1" aria-hidden="true"
+                                   style="@(row.First.ImagePath is { } photo ? $"background-image:{CdnImages.Background(photo, 500)}" : null)"></a>
+                                <span class="evweek__time" style="@EventDisplay.TileStyle(row.First.Colour)">
+                                    <b>@StartTime(row.First)</b>
+                                    <small>@TileLabel(row)</small>
+                                </span>
+                                <div class="evweek__what">
+                                    <span class="evweek__cat">@(string.Join("  ·  ", new[] { row.First.CategoryName, EventDisplay.Where(row.First) }.Where(t => !string.IsNullOrEmpty(t))).ToUpperInvariant())</span>
+                                    <a class="evweek__name" href="@row.First.Url">@EventDisplay.PlainLetters(row.First.Name)</a>
+                                    <span class="evweek__meta">@row.Times@(EventDisplay.Summary(row.First.ShortDescription, 120) is { Length: > 0 } text ? $"  ·  {text}" : "")</span>
+                                    <div class="evweek__actions">
+                                        @if (EventDisplay.Bookable(row.First))
+                                        {
+                                            <EventBook Booking="row.First.Booking" Date="row.First.Date" Class="btn btn-primary">@EventDisplay.BookText(row.First)</EventBook>
+                                        }
+                                        <a class="btn btn-outline-primary" href="@row.First.Url">View event</a>
+                                        @* target: a server route (the iCal feed), so the browser loads it rather than Blazor's router. *@
+                                        <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(row.First)" target="_top"><i class="far fa-calendar-plus me-2" aria-hidden="true"></i>Add to calendar</a>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+                else if (!_loading)
+                {
+                    <p class="evweek__empty">Nothing on this day.</p>
+                }
+
+                @if (BigNights.Count > 0)
+                {
+                    <h2 class="evweek__day-title">Big nights coming up</h2>
+                    <div class="evweek__big">
+                        @foreach (var o in BigNights)
+                        {
+                            <article class="evweek__big-card" @key="o.EventId">
+                                <div class="evweek__big-head">
+                                    <span class="evweek__tile" style="@EventDisplay.TileStyle(o.Colour)" aria-hidden="true">
+                                        <span class="evweek__tile-label">@o.Start.ToString("ddd").ToUpperInvariant()</span>
+                                        <span class="evweek__tile-day">@o.Start.Day</span>
+                                    </span>
+                                    <a class="evweek__big-name" href="@o.Url">@EventDisplay.PlainLetters(o.Name)</a>
+                                </div>
+                                <p class="evweek__big-text">@BigText(o)</p>
+                                <div class="evweek__actions">
+                                    @if (EventDisplay.Bookable(o))
+                                    {
+                                        <EventBook Booking="o.Booking" Date="o.Date" Class="btn btn-primary">@EventDisplay.BookText(o)</EventBook>
+                                        <a class="btn btn-outline-primary" href="@o.Url">View event</a>
+                                    }
+                                    else
+                                    {
+                                        <a class="btn btn-outline-primary" href="@o.Url">View event</a>
+                                        <a class="btn btn-outline-primary" href="@EventDisplay.CalendarLink(o)" target="_top">Add to calendar</a>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+
+                <div id="events-month" class="@($"evweek__month{(_monthOpen ? " is-open" : "")}")">
+                    <button type="button" class="evweek__month-toggle" aria-expanded="@(_monthOpen ? "true" : "false")" @onclick="ToggleMonth">
+                        <span>@(_monthOpen ? "Close full month calendar" : "Open full month calendar")</span>
+                        <i class="fas fa-caret-down" aria-hidden="true"></i>
+                    </button>
+                    @if (_monthOpen)
+                    {
+                        <div class="evweek__month-body">
+                            <EventsCalendar />
+                        </div>
+                    }
+                </div>
+            </div>
+            <aside class="evweek__side">
+                <StayTheNight Night="_selected" />
+            </aside>
         </div>
     </div>
 </section>
@@ -186,11 +203,19 @@
         return ShowWeekAsync(Today, Today);
     }
 
+    /// <summary>A day picked: its events, brought into view when they're below the screen (on a phone, under the days).</summary>
+    private async Task SelectAsync(DateTime day)
+    {
+        _selected = day;
+        StateHasChanged();
+        await Js.InvokeVoidAsync("revealSection", "events-day");
+    }
+
     private void CloseMonth() => _monthOpen = false;
 
     private void ToggleMonth() => _monthOpen = !_monthOpen;
 
-    private async Task OpenMonthAsync()
+    public async Task OpenMonthAsync()
     {
         _monthOpen = true;
         StateHasChanged();
@@ -216,16 +241,24 @@
     private IReadOnlyList<(string Name, string Times, string Url, string? Colour)> Nightly => EventDisplay.NightlyChips(_week, NightlyIds);
 
     /// <summary>A day's card: its first event that isn't on every night; else the nightly ones; else nothing on.</summary>
-    private (string Name, string Time, string? Colour) MainEvent(DateTime day)
+    private (string Name, string Time, string? Colour, string? ImagePath) MainEvent(DateTime day)
     {
         var on = _week.Where(o => o.Start.Date == day).ToList();
         var nightly = NightlyIds;
         if (on.FirstOrDefault(o => !nightly.Contains(o.EventId)) is { } main)
-            return (main.Name, EventDisplay.Times(on.Where(o => o.EventId == main.EventId)), main.Colour);
+            return (main.Name, EventDisplay.Times(on.Where(o => o.EventId == main.EventId)), main.Colour, main.ImagePath);
         if (on.Count > 0)
-            return (string.Join(" & ", on.Select(o => o.Name).Distinct()), "Every day", on[0].Colour);
-        return (_loading ? "" : "Nothing on", "", null);
+            return (string.Join(" & ", on.Select(o => o.Name).Distinct()), "Every day", on[0].Colour, on[0].ImagePath);
+        return (_loading ? "" : "Nothing on", "", null, null);
     }
+
+    /// <summary>"TONIGHT · TUE 1 DEC", "WED 2 DEC".</summary>
+    private string DayTitle =>
+        (_selected == Today ? $"{(EventDates.Now.Hour >= 17 ? "Tonight" : "Today")}  ·  " : "") + _selected.ToString("ddd d MMM").ToUpperInvariant();
+
+    /// <summary>When it starts, on the ticket's stub: "7:30PM", "ALL DAY".</summary>
+    private static string StartTime(SiteEventOccurrence o) =>
+        o.AllDay ? "ALL DAY" : (o.Start.Minute == 0 ? o.Start.ToString("h tt") : o.Start.ToString("h:mm tt")).Replace(" ", "");
 
     /// <summary>A row per event on the day (an event on twice is one row with both times), in start order.</summary>
     private sealed record Row(DateTime Day, SiteEventOccurrence First, string Times);

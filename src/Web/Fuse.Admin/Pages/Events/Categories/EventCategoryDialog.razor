@@ -8,6 +8,7 @@
             <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
             @(IsCreate ? "Create Event Category" : "Edit Event Category")
         </MudText>
+        <DialogHelp Guide="events/event-categories" />
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">

@@ -43,6 +43,7 @@ builder.Services.AddMediator(options =>
 // What components get during prerendering; the WebAssembly client registers HTTP versions.
 builder.Services.AddScoped<IApi, MediatorApi>();
 builder.Services.AddScoped<Fuse.UI.FileSaver>();
+builder.Services.AddScoped<Fuse.UI.HelpRequests>();
 builder.Services.AddScoped<IAuthClient, ServerAuthClient>();
 builder.Services.AddScoped<LazyAssemblyLoader>();
 builder.Services.AddMudServices();

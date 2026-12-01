@@ -8,7 +8,8 @@ namespace Fuse.Application.Features.Bookings;
 
 /// <summary>
 /// A paid booking as the site's order confirmation page shows it: each (not cancelled) tour with its photo, times, who's
-/// going, pick up (and a map link to it), the tour's contact, duration, confirmation text and what's included.
+/// going, pick up (and a map link to it), where to meet, the tour's contact, duration, know before you go, what's included
+/// and cancellation policy, as on the tour's page. The booking confirmation email's text is only ever in the email.
 /// </summary>
 internal static class ConfirmedOrders
 {
@@ -32,6 +33,15 @@ internal static class ConfirmedOrders
         var places = await db.Properties.AsNoTracking().Where(p => pickups.Contains(p.Name))
             .Select(p => new { p.Name, p.AddressLine1, p.AddressLine2, p.GoogleMapsPlaceId })
             .ToListAsync(cancellationToken);
+
+        var standardPolicy = await Tours.TourFallbacks.StandardCancellationPolicyAsync(db, cancellationToken);
+        string? MeetingPoint(BookingItem item)
+        {
+            if (!string.IsNullOrWhiteSpace(item.Tour?.MeetingPoint))
+                return item.Tour.MeetingPoint.Trim();
+            var place = places.FirstOrDefault(p => string.Equals(p.Name, item.PickupLocation, StringComparison.OrdinalIgnoreCase));
+            return place is null ? null : new Fuse.Contracts.Tours.PickupAddress(Guid.Empty, place.Name, Fuse.Contracts.Tours.PickupAddress.Join(place.AddressLine1, place.AddressLine2)).MeetingPoint;
+        }
 
         string? MapUrl(BookingItem item)
         {
@@ -72,8 +82,10 @@ internal static class ConfirmedOrders
                     ],
                     Phone = string.IsNullOrWhiteSpace(i.Tour?.TelephoneNumber) ? null : i.Tour.TelephoneNumber,
                     Duration = Duration(i.Tour?.DayDuration, "day") ?? Duration(i.Tour?.HourDuration, "hour"),
-                    Details = Html(i.Tour?.BookingConfirmationEmailDetails),
-                    Included = Html(i.Tour?.WhatsIncluded),
+                    MeetingPoint = MeetingPoint(i),
+                    KnowBeforeYouGo = Spaces(Html(i.Tour?.ImportantInformation)),
+                    CancellationPolicy = Spaces(Html(Tours.TourFallbacks.HasText(i.Tour?.CancellationPolicy) ? i.Tour!.CancellationPolicy : standardPolicy)),
+                    Included = Spaces(Html(i.Tour?.WhatsIncluded)),
                     MapUrl = MapUrl(i),
                 }),
             ],
@@ -81,14 +93,17 @@ internal static class ConfirmedOrders
     }
 
     /// <summary>"4 hours", "1 day", or null when not set (or zero).</summary>
-    private static string? Duration(string? value, string unit) =>
+    internal static string? Duration(string? value, string unit) =>
         decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount) && amount > 0
             ? $"{amount:0.##} {unit}{(amount == 1 ? "" : "s")}"
             : null;
 
     /// <summary>Rich text worth showing: null when it's empty markup ("&lt;p&gt;&lt;br&gt;&lt;/p&gt;").</summary>
-    private static string? Html(string? html) =>
+    internal static string? Html(string? html) =>
         string.IsNullOrWhiteSpace(System.Text.RegularExpressions.Regex.Replace(html ?? "", "<[^>]*>|&nbsp;", "")) ? null : html;
+
+    /// <summary>Non-breaking spaces made ordinary: text pasted into the editors often has one between every word, which stops it wrapping.</summary>
+    internal static string? Spaces(string? html) => html?.Replace("&nbsp;", " ").Replace('\u00a0', ' ');
 
     /// <summary>"a•••@example.com".</summary>
     private static string? Hint(string? email)

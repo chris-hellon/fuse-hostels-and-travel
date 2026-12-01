@@ -59,11 +59,11 @@
         _ => "col-12 col-md-6 col-lg-4",
     };
 
-    private static string Address(SiteHostelContact hostel) =>
+    public static string Address(SiteHostelContact hostel) =>
         string.Join(", ", new[] { hostel.AddressLine1, hostel.AddressLine2 }.Where(line => !string.IsNullOrWhiteSpace(line)));
 
     /// <summary>Legacy's Google Maps directions from where the visitor is.</summary>
-    private static string Directions(SiteHostelContact hostel) =>
+    public static string Directions(SiteHostelContact hostel) =>
         $"https://maps.google.com?saddr=My+Location&daddr={Plus(hostel.AddressLine1)}+{Plus(hostel.AddressLine2)}";
 
     private static string Plus(string? text) => (text ?? "").Replace(" ", "+").Replace(",", "");

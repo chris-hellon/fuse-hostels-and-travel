@@ -3,103 +3,106 @@
 // cards (card-full-background: offcut border, oval dots, the photo greyed under the event's colour).
 // --accent is the event's colour (its category's, else its own); the site's purple otherwise.
 
-.whats-on__filters .nav-link { margin: 0 .25rem; }
+// The events section (Components/Events/WhatsOn.razor): a spotlight on the chosen event and a line-up of tickets. The
+// spotlight's photo sits in the site's offset frame on a block of the event's colour, the day big and outlined over it;
+// each ticket has its date on a stub of that colour. --accent is the event's colour; the site's purple otherwise.
 
-// Room for the offcut border's left edge, which sits just outside the poster (as on the old cards).
-.whats-on__poster-frame { padding-left: 6px; }
+$wo-ink: #090511;
+$wo-pink: #eacfff;
 
-// The poster: the photo greyed under the event's colour, as the old cards.
-.card.whats-on__poster {
-  --accent: var(--mdb-primary);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 640px;
-  height: 100%;
-  background: var(--accent);
-  box-shadow: none;
-  animation: whats-on-in .35s ease-out;
+.whats-on { padding: 96px 0 110px; overflow: hidden; background: #fff; }
 
-  @media (max-width: 991px) { min-height: 560px; }
+.whats-on__head {
+  display: grid;
+  grid-template-columns: 6fr 5fr;
+  gap: 64px;
+  align-items: end;
+  margin-bottom: 0;
+
+  p { margin: 0 0 1.2rem; line-height: 1.7; max-width: 30rem; }
 }
 
-.whats-on__poster-image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: grayscale(100%);
+span.tilted.whats-on__kicker { background: var(--mdb-primary); margin-bottom: 1rem; }
+
+h2.whats-on__heading { margin: 0; text-shadow: -4px 0 $wo-pink; }
+
+.whats-on__filters .nav-link { margin: 0 .25rem 0 0; }
+
+.whats-on__grid {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 72px;
+  align-items: stretch;
+  margin-top: 96px; // room for the day, big over the photo
 }
 
-.whats-on__poster-shade {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: color-mix(in srgb, var(--accent) 80%, transparent);
-}
+// The line-up runs the spotlight's height: its title level with the photo's top, the tickets sharing the rest.
+.whats-on__side { display: flex; flex-direction: column; }
 
-span.tilted.whats-on__when {
-  position: absolute;
-  top: 2rem;
-  left: 1.5rem;
-  z-index: 4;
-  font-size: 1.5rem;
-}
+.whats-on__spot { --accent: var(--mdb-primary); animation: whats-on-in .35s ease-out; }
 
-.whats-on__poster-body {
+.whats-on__photo {
   position: relative;
-  z-index: 4;
-  padding: 2.5rem 2.5rem 2.75rem;
-  color: #fff;
+  isolation: isolate;
+  margin-right: 26px;
 
-  @media (max-width: 575px) { padding: 2rem 1.5rem; }
+  &::before { content: ""; position: absolute; inset: 26px -26px -26px 26px; z-index: -1; background: var(--accent); }
+
+  .offcut-image-border { aspect-ratio: 16 / 10; background: $wo-ink; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
 }
+
+.whats-on__big {
+  position: absolute;
+  left: -6px;
+  top: -58px;
+  z-index: 4;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 7rem;
+  line-height: 1;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 2px $wo-ink;
+  pointer-events: none;
+}
+
+span.tilted.whats-on__when { position: absolute; left: 22px; bottom: -22px; z-index: 5; font-size: 1.6rem; }
+
+.whats-on__spot-body { padding: 56px 26px 0 0; }
+.whats-on__text { margin-top: .4rem; }
 
 .whats-on__category {
-  display: inline-block;
-  margin-bottom: .75rem;
-  padding: .15rem .6rem;
-  border: 1px solid rgba(255, 255, 255, .8);
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: .9rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .8rem;
+  letter-spacing: .18em;
+  color: $wo-ink;
+  white-space: pre-wrap;
+
+  // The event's colour as a swatch: as the text's colour, a light one (happy hour's yellow) couldn't be read.
+  &::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .6em; background: var(--accent); vertical-align: -.02em; }
 }
 
 .whats-on__title {
-  margin: 0 0 .75rem;
-  color: #fff;
+  margin: .4rem 0 .8rem;
   font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 5.5rem;
-  line-height: .9;
+  font-size: 3.6rem;
+  line-height: .95;
   text-transform: uppercase;
-  text-shadow: -5px 0 var(--mdb-primary);
-
-  @media (max-width: 991px) { font-size: 4rem; }
 }
 
 .whats-on__meta {
   margin: 0 0 1rem;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 1.2rem;
-  letter-spacing: .05em;
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .9rem;
+  letter-spacing: .08em;
   text-transform: uppercase;
   white-space: pre-wrap;
 }
 
-.whats-on__times {
-  margin: -.5rem 0 1rem;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 1.05rem;
-  letter-spacing: .05em;
-  opacity: .9;
-}
-
 .whats-on__text {
-  max-width: 34rem;
-  margin-bottom: 1rem;
-  font-size: 1.125rem;
+  max-width: 36rem;
+  margin-bottom: 1.6rem;
+  line-height: 1.7;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -109,120 +112,102 @@ span.tilted.whats-on__when {
   * { margin: 0; color: inherit !important; text-align: left !important; }
 }
 
-.whats-on__later {
-  margin: 0;
-  font-family: var(--mdb-font-din-2014-demi);
-  font-size: .9rem;
-  letter-spacing: .06em;
-  opacity: .85;
-  white-space: pre-wrap;
-}
+.whats-on__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
-.whats-on__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-
-.whats-on__button {
-  display: inline-block;
-  padding: .4rem .9rem;
-  border: 1px solid #fff;
-  color: #fff;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: .85rem;
-  letter-spacing: .08em;
-  transition: background-color .2s ease, color .2s ease;
-
-  &:hover, &:focus { background: #fff; color: #090511; }
-}
-
-// The line-up: a row per event, the one on the poster marked.
-h4.tilted.whats-on__lineup-title { margin-bottom: 1.75rem; }
-
-.whats-on__lineup {
-  list-style: none;
-  margin: 0 0 1.5rem;
-  padding: 0;
-  border-top: 2px solid var(--mdb-black);
-}
-
-.whats-on__act {
-  --accent: var(--mdb-primary);
-  display: flex;
+.whats-on__calendar {
+  display: inline-flex;
   align-items: center;
-  gap: 1.25rem;
+  min-height: 44px; // a finger's tap
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .8rem;
+  letter-spacing: .12em;
+  color: $wo-ink;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+
+  i { color: var(--mdb-primary); }
+  &:hover { color: var(--mdb-primary); }
+}
+
+// The tickets.
+.whats-on__tickets { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; flex-direction: column; gap: 14px; }
+.whats-on__tickets > li { display: flex; flex: 1 1 0; min-height: 76px; }
+
+.whats-on__ticket {
+  --accent: var(--mdb-primary);
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: stretch;
   width: 100%;
-  padding: 1.1rem 0;
-  border: 0;
-  border-bottom: 1px solid rgba(9, 5, 17, .15);
-  background: none;
-  color: var(--mdb-black);
+  height: 100%;
+  padding: 0;
+  border: 1.5px solid $wo-ink;
+  background: #fff;
+  color: $wo-ink;
   text-align: left;
   cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+
+  &:hover, &:focus-visible { transform: translate(-4px, -4px); box-shadow: 8px 8px 0 0 $wo-pink; }
+  &.is-active { transform: translate(-4px, -4px); box-shadow: 8px 8px 0 0 var(--accent); }
 }
 
-.whats-on__date {
-  flex: 0 0 5.25rem;
-  padding: .5rem 0 .35rem;
+// The stub, torn off along a dashed line with a notch top and bottom.
+.whats-on__stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+  border-right: 2px dashed #fff;
   background: var(--accent);
-  color: #fff;
-  text-align: center;
+  color: var(--on-accent, #fff); // ink on a light colour (WhatsOn.Accent)
   line-height: 1;
-  transform: rotate(-4deg);
-  transition: transform .2s ease;
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    right: -10px;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid $wo-ink;
+    border-radius: 50%;
+    background: #fff;
+  }
+  &::before { top: -10px; clip-path: inset(50% 0 0 0); }
+  &::after { bottom: -10px; clip-path: inset(0 0 50% 0); }
 }
 
-.whats-on__weekday {
-  display: block;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: .8rem;
-  letter-spacing: .06em;
+.whats-on__stub-day { font-family: var(--mdb-font-din-2014-demi); font-size: .7rem; letter-spacing: .12em; }
+.whats-on__stub-date { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 2.6rem; }
+
+.whats-on__ticket-body { min-width: 0; padding: 14px 18px 12px 24px; }
+
+.whats-on__ticket-name, .whats-on__ticket-meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.whats-on__ticket-name { font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 1.45rem; line-height: 1.1; text-transform: uppercase; }
+.whats-on__ticket-meta { margin-top: .2rem; font-size: .85rem; color: rgba(9, 5, 17, .6); white-space: pre; }
+
+.whats-on__ticket-arrow { align-self: center; padding: 0 18px; color: var(--mdb-primary); transition: transform .2s ease; }
+.whats-on__ticket:hover .whats-on__ticket-arrow { transform: translateX(4px); }
+
+@media (max-width: 991px) {
+  .whats-on { padding: 64px 0 72px; }
+  .whats-on__head { grid-template-columns: 1fr; gap: 16px; margin-bottom: 2rem; }
+  .whats-on__grid { grid-template-columns: 1fr; gap: 64px; margin-top: 72px; }
+  .whats-on__tickets > li { flex: none; }
+  .whats-on__big { font-size: 4rem; top: -36px; }
+  span.tilted.whats-on__when { font-size: 1.2rem !important; }
+  .whats-on__title { font-size: 2.4rem; text-wrap: balance; }
+  // The buttons one under another at the same width, the calendar link centred under them.
+  .whats-on__actions { flex-direction: column; align-items: stretch; }
+  .whats-on__actions .btn { width: 100%; }
+  .whats-on__calendar { align-self: center; margin-top: .25rem; }
+  .whats-on__ticket { grid-template-columns: 76px 1fr auto; }
+  .whats-on__ticket-name { font-size: 1.2rem; }
 }
 
-.whats-on__day {
-  display: block;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 2.6rem;
-  text-shadow: -3px 0 var(--mdb-black);
-}
-
-.whats-on__act-body { flex: 1; min-width: 0; }
-
-// One line each for the name and the details (cut short with …), so six rows stay the same height whatever the names,
-// and the poster beside them, which matches the line-up's height, doesn't grow with them.
-.whats-on__act-name {
-  display: block;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 1.85rem;
-  line-height: 1.1;
-  text-transform: uppercase;
-  transition: text-shadow .2s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.whats-on__act-meta {
-  display: block;
-  margin-top: .25rem;
-  font-family: var(--mdb-font-din-2014-demi);
-  font-size: .95rem;
-  color: rgba(9, 5, 17, .6);
-  white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.whats-on__act-arrow {
-  font-size: 1.4rem;
-  color: var(--mdb-primary);
-  opacity: 0;
-  transform: translateX(-.5rem);
-  transition: opacity .2s ease, transform .2s ease;
-}
-
-.whats-on__act:hover, .whats-on__act.is-active {
-  .whats-on__date { transform: rotate(0deg); }
-  .whats-on__act-name { text-shadow: -3px 0 var(--mdb-primary); }
-  .whats-on__act-arrow { opacity: 1; transform: none; }
-}
+h4.tilted.whats-on__lineup-title { margin-bottom: 1.75rem; }
 
 @keyframes whats-on-in {
   from { opacity: .4; }
@@ -246,63 +231,7 @@ h4.tilted.whats-on__lineup-title { margin-bottom: 1.75rem; }
   i { transition: transform .2s ease; }
 }
 
-// An event's own page (Pages/Events/Event.razor): What's On's type and date blocks, in the event's colour.
-.event-page {
-  --accent: var(--mdb-primary);
-}
-
-span.tilted.event-page__when {
-  margin-bottom: 1.75rem;
-  font-size: 1.5rem;
-}
-
-.event-page__meta {
-  margin: 0 0 .5rem;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 1.5rem;
-  letter-spacing: .05em;
-  color: var(--accent);
-  white-space: pre-wrap;
-}
-
-.event-page__times {
-  margin: 0 0 1.5rem;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: 1.1rem;
-  letter-spacing: .05em;
-  color: rgba(9, 5, 17, .6);
-}
-
-.event-page__text {
-  margin: 1.5rem 0 2rem;
-  font-size: 1.25rem;
-  line-height: 1.6;
-
-  // Rich text from the admin: centred, with blank lines between, for the old cards.
-  * { text-align: left !important; }
-  p { margin: 0 0 .75rem; }
-  p:empty, p:has(> br:only-child) { display: none; }
-}
-
-.event-page__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-
-// The line-up's rows default to the site's purple; here they take the event's colour.
-.event-page__day { --accent: inherit; cursor: default; }
-.event-page__day .whats-on__act-name { font-size: 1.6rem; }
-
-.event-page__none {
-  font-family: var(--mdb-font-din-2014-demi);
-  color: rgba(9, 5, 17, .6);
-}
-
-// An event booked as a tour: Book on the poster (filled, so it leads), its price in the line-up, and Book per day.
-.whats-on__button--book {
-  background: #fff;
-  color: #090511;
-
-  &:hover, &:focus { background: #090511; color: #fff; border-color: #090511; }
-}
-
+// A ticket's price (an event booked as a tour).
 .whats-on__act-price {
   display: inline-block;
   margin-right: .5rem;
@@ -313,26 +242,3 @@ span.tilted.event-page__when {
   letter-spacing: .05em;
   vertical-align: middle;
 }
-
-.event-page__book {
-  flex: 0 0 auto;
-  align-self: center;
-  margin-left: auto;
-  padding: .45rem .9rem;
-  background: var(--accent, var(--mdb-primary));
-  color: #fff;
-  font-family: var(--mdb-font-din-2014-narrow-bold);
-  font-size: .85rem;
-  letter-spacing: .08em;
-  white-space: nowrap;
-
-  &:hover, &:focus { background: #090511; color: #fff; }
-
-  &.is-full { background: #e9e9ee; color: rgba(9, 5, 17, .6); }
-}
-
-// Book as a button (it opens an enquiry): looks the same as the links.
-button.whats-on__button, button.event-page__book { cursor: pointer; line-height: inherit; }
-// A button that isn't Book (Stay the night at several hostels): see-through like the links, not the browser's grey.
-button.whats-on__button:not(.whats-on__button--book):not(:hover):not(:focus) { background: transparent; }
-button.event-page__book { border: 0; }

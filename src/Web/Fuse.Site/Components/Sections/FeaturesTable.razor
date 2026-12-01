@@ -1,34 +1,33 @@
-@* Legacy FeaturesTableComponent: ticked items in a white box under a tilted title, dealt across four columns
-   (1st, 5th… in the first). *@
+@* A hostel's facilities on a black band: a white tile for each, with its icon (a tick for any we don't know), under a
+   tilted title. *@
 
-<div class="container-fluid">
-    <div class="container bg-white features-container has-parallax-scroll">
-        <div class="row d-flex justify-content-center align-items-center">
-            <div class="text-center col-lg-12 mb-n5">
-                <h4 class="tilted mb-0 d-inline-block position-relative">@Title</h4>
-            </div>
-        </div>
-        <div class="p-5 p-lg-8">
-            <div class="row justify-content-lg-between">
-                @for (var column = 0; column < Columns; column++)
-                {
-                    var index = column;
-                    <div class="col-12 col-lg-auto">
-                        <div class="row flex-column text-start">
-                            @foreach (var item in Items.Where((_, i) => i % Columns == index))
-                            {
-                                <p class="mb-0 mb-lg-2"><i class="fa-solid fa-check me-2 text-mustard"></i> @item</p>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
+<div class="features">
+    <div class="container">
+        <h4 class="tilted features__title">@Title</h4>
+        <ul class="features__grid">
+            @foreach (var item in Items)
+            {
+                <li class="features__tile"><i class="@($"fa-solid {Icon(item)}")" aria-hidden="true"></i><span>@item</span></li>
+            }
+        </ul>
     </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
-    [Parameter] public int Columns { get; set; } = 4;
+
+    /// <summary>Font Awesome icons for the facilities the admin lists, by a word in their name.</summary>
+    private static readonly (string Word, string Icon)[] Icons =
+    [
+        ("dorm", "fa-bed"), ("private", "fa-door-closed"), ("room", "fa-door-closed"), ("beach", "fa-umbrella-beach"),
+        ("ocean", "fa-water"), ("pool", "fa-person-swimming"), ("lock", "fa-lock"), ("bar", "fa-martini-glass-citrus"),
+        ("restaurant", "fa-utensils"), ("towel", "fa-shirt"), ("wifi", "fa-wifi"), ("wi-fi", "fa-wifi"), ("luggage", "fa-suitcase-rolling"),
+        ("air con", "fa-snowflake"), ("sauna", "fa-hot-tub-person"), ("gym", "fa-dumbbell"), ("laundry", "fa-jug-detergent"),
+        ("tour", "fa-map-location-dot"), ("breakfast", "fa-mug-hot"), ("kitchen", "fa-kitchen-set"), ("reception", "fa-bell-concierge"),
+        ("parking", "fa-square-parking"), ("bike", "fa-bicycle"), ("shuttle", "fa-van-shuttle"), ("tailor", "fa-scissors"),
+    ];
+
+    public static string Icon(string item) =>
+        Icons.FirstOrDefault(i => item.Contains(i.Word, StringComparison.OrdinalIgnoreCase)).Icon ?? "fa-check";
 }

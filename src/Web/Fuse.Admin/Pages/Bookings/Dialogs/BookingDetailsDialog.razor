@@ -5,6 +5,7 @@
 <MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">Booking @Reference</MudText>
+        <DialogHelp Guide="tour-bookings/change-a-booking" />
     </TitleContent>
     <DialogContent>
         <BookingDetails BookingId="BookingId" Version="_version" CanRefund="_abilities.CanRefund" CanEditTours="_canUpdate" IsAdmin="_abilities.IsAdmin" OnChanged="Changed" />

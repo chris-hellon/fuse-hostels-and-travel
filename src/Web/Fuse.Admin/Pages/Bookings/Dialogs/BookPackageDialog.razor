@@ -2,7 +2,7 @@
 @* Legacy Add a Package / Edit Package: choose a package and tier, a departure for each of its tours,
    then pick up and guests. The tours are priced by the package and grouped under it. *@
 
-<ModalWizard TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@(Editing is null ? "Add to Booking" : "Save Package")">
+<ModalWizard Help="tour-bookings/packages-and-packs" TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@(Editing is null ? "Add to Booking" : "Save Package")">
     <TitleContent>
         <MudIcon Icon="@Icons.Material.Filled.Inventory2" Class="mr-3 mb-n1" />@(Editing is null ? "Add a Package" : "Edit Package")
     </TitleContent>

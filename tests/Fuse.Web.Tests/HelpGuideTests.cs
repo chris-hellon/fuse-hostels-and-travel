@@ -122,4 +122,17 @@ public sealed class HelpGuideTests
         html.ShouldContain("<div class=\"help-box help-box--warning\"><b>Warning:</b> careful &lt;b&gt;now&lt;/b&gt;.</div>");
         html.ShouldContain("<ul><li>one</li><li>two</li></ul>");
     }
+
+    [Fact]
+    public void Every_dialog_and_wizard_help_button_opens_a_guide_that_exists()
+    {
+        var named = Directory.EnumerateFiles(AdminRoot(), "*.razor", SearchOption.AllDirectories)
+            .SelectMany(file => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), @"\b(?:Help|Guide)=""([a-z-]+/[a-z0-9-]+)""")
+                .Select(m => (File: Path.GetFileName(file), Guide: m.Groups[1].Value)))
+            .ToList();
+
+        named.Count.ShouldBeGreaterThan(30);
+        named.Where(n => n.Guide.Split('/') is not [var area, var slug] || HelpLibrary.Guide(area, slug) is null)
+            .Select(n => $"{n.File}: {n.Guide}").ShouldBeEmpty();
+    }
 }

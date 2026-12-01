@@ -1,23 +1,75 @@
 @using Fuse.Contracts.Tours
 
+@* The tour page's text. Each section's hint says where it shows; the booking confirmation email's own text is on the
+   Booking step (it's never on the website). *@
 <ContentSections @ref="_sections" Sections="_list" />
 
 @code {
     [Parameter, EditorRequired] public TourInput Tour { get; set; } = null!;
+    [Parameter, EditorRequired] public TourLookups Lookups { get; set; } = null!;
 
     private ContentSections? _sections;
     private IReadOnlyList<ContentSection> _list = [];
+    /// <summary>The tour's own meeting point (kept while the switch is off, in case it's turned back on).</summary>
+    private string? _ownMeetingPoint;
+    private bool _useHostel;
 
     protected override void OnInitialized() // once: the selected section is tracked by instance
     {
+        _ownMeetingPoint = Tour.MeetingPoint;
+        _useHostel = string.IsNullOrWhiteSpace(Tour.MeetingPoint);
         _list =
         [
             new("Short description", "A sentence or two summing up the tour", () => Tour.ShortDescription, v => Tour.ShortDescription = v),
             new("Full description", "The main text on the tour page", () => Tour.Description, v => Tour.Description = v ?? ""),
             new("What's included", "What the price covers", () => Tour.WhatsIncluded, v => Tour.WhatsIncluded = v),
             new("What's not included", "Extras and add-on services", () => Tour.WhatsNotIncluded, v => Tour.WhatsNotIncluded = v),
+            new("Know before you go", "What to wear or bring, and anything else guests should know. On the tour page",
+                () => Tour.ImportantInformation, v => Tour.ImportantInformation = v),
+            ContentSection.Fields("Meeting point", "Where guests meet. On the tour page", MeetingPointForm,
+                () => !_useHostel ? !string.IsNullOrWhiteSpace(Tour.MeetingPoint) : HostelPoints.Count > 0),
         ];
     }
+
+    /// <summary>The meeting point of each pick up hostel picked on Basic Information.</summary>
+    private IReadOnlyList<string> HostelPoints =>
+        [.. Lookups.Defaults.Pickups.Where(p => Tour.PickupPropertyIds.Contains(p.PropertyId)).Select(p => p.MeetingPoint)];
+
+    private void SetUseHostel(bool useHostel)
+    {
+        _useHostel = useHostel;
+        if (useHostel)
+            _ownMeetingPoint = Tour.MeetingPoint;
+        Tour.MeetingPoint = useHostel ? null : _ownMeetingPoint;
+    }
+
+    private RenderFragment MeetingPointForm => @<div>
+        <MudSwitch T="bool" Value="_useHostel" ValueChanged="SetUseHostel" Color="Color.Primary" Label="Meet at the pick up hostel" LabelPlacement="Placement.End" Class="ml-n2" />
+        @if (_useHostel)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mt-2">
+                @if (HostelPoints.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Choose the pick up locations on Basic Information first.</MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">
+                        @(HostelPoints.Count == 1 ? "Guests meet at:" : "Guests meet at the hostel they're picked up from:")
+                    </MudText>
+                    @foreach (var point in HostelPoints)
+                    {
+                        <MudText Typo="Typo.body2">@point</MudText>
+                    }
+                }
+            </MudPaper>
+        }
+        else
+        {
+            <MudTextField T="string" Label="Meeting point" @bind-Value="Tour.MeetingPoint" Lines="3" MaxLength="1000" Counter="1000" Variant="Variant.Outlined" Class="mt-2"
+                          HelperText="e.g. The jetty at 5 Bach Dang, opposite the night market" Immediate="true" />
+        }
+    </div>;
 
     /// <summary>Nothing here is required (a ticket-style tour may have no full description).</summary>
     public bool Validate() => _sections?.EnsureRequired() ?? true;

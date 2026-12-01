@@ -3,9 +3,9 @@
 @inject IApi Api
 @inject NavigationManager Navigation
 
-@* Legacy TravelGuide/Index: the guide's photos filling the screen with its title, date and author (and View Gallery
-   when it has more than one), then its subtitle, share buttons, a table of contents beside the text, and three
-   other guides. *@
+@* A travel guide: the hostels' header (its title, date, author and photo count, View gallery and Share, its photos as a
+   slideshow beside), then its subtitle and text beside a numbered "In this guide" that stays in view (and the share
+   buttons), and more guides as cards. *@
 
 @if (Guide is { } guide)
 {
@@ -14,91 +14,80 @@
         @((MarkupString)BlogPosting(guide))
     </SeoHead>
 
-    <section id="fullPageCarousel" class="carousel slide guide-hero" aria-label="@($"{guide.Title} photos")">
-        <Slideshow Images="guide.Images" />
-        <div class="mask guide-hero__mask"></div>
-        <div class="guide-hero__overlay">
-            <div class="text-white text-center full-cover-single-title-container">
-                <h1 class="full-cover-single-title">
-                    @guide.Title
-                    <span class="d-block full-cover-single-span">
-                        Published <u>@guide.Published.ToString("dd/MM/yyyy")</u>
-                        @if (guide.Author is { } author)
-                        {
-                            <br />@($"by {author}")
-                        }
-                    </span>
-                </h1>
+    <PageHero Headings="@(new PageHeadings(guide.Title, "Blogs & Tips", null))" Photo="@guide.ImagePath" Photos="guide.Images" Class="guide-hero">
+        <Details>
+            <ul class="hostel-hero__facts">
+                <li><i class="fa-regular fa-calendar" aria-hidden="true"></i>@guide.Published.ToString("dd/MM/yyyy")</li>
+                @if (guide.Author is { } author)
+                {
+                    <li><i class="fa-solid fa-user" aria-hidden="true"></i>@author</li>
+                }
                 @if (guide.Images.Count > 1)
                 {
-                    <button type="button" class="btn btn-primary mt-lg-5 mt-3 pe-5 ps-5" @onclick="() => _gallery = true">View Gallery</button>
+                    <li><i class="fa-regular fa-images" aria-hidden="true"></i>@guide.Images.Count photos</li>
                 }
-            </div>
-        </div>
-    </section>
+            </ul>
+        </Details>
+        <ChildContent>
+            @if (guide.Images.Count > 1)
+            {
+                <button type="button" class="btn btn-primary btn-lg" @onclick="() => _gallery = true"><i class="fa-regular fa-images me-2" aria-hidden="true"></i>View gallery</button>
+            }
+            <ShareButton Title="@guide.Title" Class="btn btn-outline-light btn-lg" />
+        </ChildContent>
+    </PageHero>
 
-    <section id="introduction" class="bg-light">
-        <div class="container-fluid">
-            <div class="container pt-8">
-                <div class="row">
-                    <div class="col-md-9 mb-4 mb-lg-3 has-parallax-scroll">
-                        @if (guide.SubTitle.Length > 0)
-                        {
-                            <h2 class="display-4" id="@guide.Contents[0].Id">@guide.SubTitle.ToUpperInvariant()</h2>
-                        }
-                    </div>
-                    <div class="col-md-3 mb-4 text-center text-md-end">
-                        <a class="btn text-white btn-lg btn-floating guide-share guide-share--facebook" target="_blank" rel="noopener"
-                           href="@($"https://www.facebook.com/sharer/sharer.php?u={Uri.EscapeDataString(Address)}")" aria-label="Share on Facebook">
-                            <i class="fab fa-facebook-f"></i>
-                        </a>
-                        <a class="btn text-white btn-lg btn-floating guide-share guide-share--twitter" target="_blank" rel="noopener"
-                           href="@($"https://twitter.com/intent/tweet?text={Uri.EscapeDataString(guide.Title)}&url={Uri.EscapeDataString(Address)}")" aria-label="Share on X (Twitter)">
-                            <i class="fab fa-twitter"></i>
-                        </a>
-                    </div>
-
-                    @if (guide.Contents.Count > 0)
-                    {
-                        <div class="col-lg-3 mb-5 mb-lg-0">
-                            <nav class="card sticky-top guide-contents" aria-label="Table of contents">
-                                <div class="card-header"><p class="mb-0"><strong>Table of Contents</strong></p></div>
-                                <div class="card-body">
-                                    <ul class="nav flex-column nav-pills menu-sidebar">
-                                        @foreach (var heading in guide.Contents)
-                                        {
-                                            <li class="nav-item" @key="heading.Id">
-                                                <a class="nav-link" href="@($"#{heading.Id}")" @onclick="() => ScrollAsync(heading.Id)" @onclick:preventDefault="true">@heading.Title</a>
-                                            </li>
-                                        }
-                                    </ul>
-                                </div>
-                            </nav>
-                        </div>
-                    }
-                    <div class="@($"col-md-12 col-lg-{(guide.Contents.Count > 0 ? 9 : 12)} mb-5 mb-lg-0 guide-body")">
-                        @((MarkupString)guide.Description)
-                    </div>
+    <section id="introduction" class="guide-page">
+        <div class="@($"container guide-page__grid{(guide.Contents.Count > 0 ? "" : " is-single")}")">
+            <aside class="guide-page__side">
+                @if (guide.Contents.Count > 0)
+                {
+                    <nav class="guide-toc" aria-label="In this guide">
+                        <span class="tilted guide-toc__label">In this guide</span>
+                        <ol>
+                            @foreach (var heading in guide.Contents)
+                            {
+                                <li @key="heading.Id">
+                                    <a href="@($"#{heading.Id}")" @onclick="() => ScrollAsync(heading.Id)" @onclick:preventDefault="true">@heading.Title</a>
+                                </li>
+                            }
+                        </ol>
+                    </nav>
+                }
+                <div class="guide-share">
+                    <a target="_blank" rel="noopener" href="@($"https://www.facebook.com/sharer/sharer.php?u={Uri.EscapeDataString(Address)}")" aria-label="Share on Facebook">
+                        <i class="fab fa-facebook-f" aria-hidden="true"></i>
+                    </a>
+                    <a target="_blank" rel="noopener" href="@($"https://twitter.com/intent/tweet?text={Uri.EscapeDataString(guide.Title)}&url={Uri.EscapeDataString(Address)}")" aria-label="Share on X (Twitter)">
+                        <i class="fab fa-twitter" aria-hidden="true"></i>
+                    </a>
                 </div>
+            </aside>
+            <div class="guide-page__main">
+                @if (guide.SubTitle.Length > 0)
+                {
+                    <h2 class="guide-page__sub" id="@(guide.Contents.Count > 0 ? guide.Contents[0].Id : null)">@guide.SubTitle</h2>
+                }
+                <div class="guide-body">@((MarkupString)guide.Description)</div>
             </div>
         </div>
-        @if (guide.Related.Count > 0)
-        {
-            <div class="container"><div class="border-top mt-4"></div></div>
-            <ToursCarousel Id="related" Title="Related Travel Guides" Text="" Tours="@([.. guide.Related.Select(TravelGuides.Card)])"
-                           Href="@(card => $"/blogs-and-tips/{card.Slug}")" ButtonText="Read More"
-                           Label="@(card => TravelGuides.Date(guide.Related.First(r => r.Id == card.Id)))" />
-        }
     </section>
+    @if (guide.Related.Count > 0)
+    {
+        <section id="related" class="guide-more">
+            <div class="container">
+                <h2 class="guide-more__title has-parallax-scroll">MORE GUIDES</h2>
+                <GuideCards Guides="guide.Related" />
+            </div>
+        </section>
+    }
 
     <GalleryLightbox @bind-Open="_gallery" Images="guide.Images" Label="@guide.Title" />
 }
 else
 {
-    @* Arriving from another page: the banner (its photo is the guide's) and content while they load. *@
-    <section id="headerBanner">
-        <HeaderBanner Headings="null" LoadingText="Loading the guide…" />
-    </section>
+    @* Arriving from another page: the header and content while they load. *@
+    <PageHero Headings="null" Photo="@null" LoadingText="Loading the guide…" Class="guide-hero" />
     <PageSkeleton />
 }
 

@@ -29,15 +29,46 @@ public sealed record BasketQuoteLine
     public decimal Total => UnitPrice * Guests;
 }
 
-public sealed record BasketQuote(IReadOnlyList<BasketQuoteLine> Lines)
+/// <summary>The basket's tours and its stay (if any), priced on the server.</summary>
+public sealed record BasketQuote(IReadOnlyList<BasketQuoteLine> Lines, BasketStayQuote? Stay = null)
 {
-    public decimal Total => Lines.Where(l => l.Problem is null).Sum(l => l.Total);
-    public bool Bookable => Lines.Count > 0 && Lines.All(l => l.Problem is null);
+    public decimal Total => Lines.Where(l => l.Problem is null).Sum(l => l.Total) + (Stay?.Total ?? 0);
+
+    public bool Bookable => Lines.Count + (Stay?.Rooms.Count ?? 0) > 0 && Lines.All(l => l.Problem is null)
+                            && (Stay is null || (Stay.Problem is null && Stay.Rooms.All(r => r.Problem is null)));
+
+    /// <summary>Payment can be taken: not yet for a stay (booking a stay online comes later).</summary>
+    public bool PaymentAvailable => Stay is null;
 }
 
-/// <summary>Prices the basket and checks each departure can still be booked (never trusts the browser's prices).</summary>
+/// <summary>A room type at one rate in the basket's stay: how many beds (a dorm) or rooms, and guests (a private room's, for the reservation).</summary>
+public sealed record BasketStayRoomRequest(string RoomTypeId, string RateId, int Quantity, int Guests);
+
+/// <summary>The basket's stay: one hostel, one set of dates.</summary>
+public sealed record BasketStayRequest(DefaultIdType HostelId, DateOnly CheckIn, DateOnly CheckOut, IReadOnlyList<BasketStayRoomRequest> Rooms);
+
+/// <summary>A stay line as it stands now: the whole stay's price a bed or room, the standard rate's when discounted, and a problem if it can't be booked.</summary>
+public sealed record BasketStayRoomQuote(string RoomTypeId, string RoomTypeName, bool Private, string RateId, string RateName, int Quantity, int Guests,
+    decimal UnitPrice, decimal? StandardUnitPrice, string? Problem)
+{
+    public decimal Total => UnitPrice * Quantity;
+}
+
+/// <summary>The basket's stay priced from Cloudbeds; <see cref="Problem"/> when it can't be priced at all.</summary>
+public sealed record BasketStayQuote(DefaultIdType HostelId, string HostelName, string HostelSlug, DateOnly CheckIn, DateOnly CheckOut, int Nights,
+    IReadOnlyList<BasketStayRoomQuote> Rooms, string? Problem)
+{
+    public decimal Total => Problem is null ? Rooms.Where(r => r.Problem is null).Sum(r => r.Total) : 0;
+
+    /// <summary>What the discounted rates save on the standard rate.</summary>
+    public decimal Saving => Problem is null
+        ? Rooms.Where(r => r.Problem is null && r.StandardUnitPrice is not null).Sum(r => (r.StandardUnitPrice!.Value - r.UnitPrice) * r.Quantity)
+        : 0;
+}
+
+/// <summary>Prices the basket and checks each departure (and the stay) can still be booked (never trusts the browser's prices).</summary>
 [Post("site/basket/quote"), Public]
-public sealed record QuoteBasket(IReadOnlyList<BasketLineRequest> Lines, DefaultIdType? StaffId = null) : IQuery<BasketQuote>;
+public sealed record QuoteBasket(IReadOnlyList<BasketLineRequest> Lines, DefaultIdType? StaffId = null, BasketStayRequest? Stay = null) : IQuery<BasketQuote>;
 
 /// <summary>The lead booker's details (legacy's checkout form: every field required).</summary>
 public sealed class CheckoutContact

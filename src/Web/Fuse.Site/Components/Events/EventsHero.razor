@@ -1,0 +1,55 @@
+@* The events page's header, as the hostels' and tours' (HostelHero's styles): WHAT'S ON, huge, on black, a ticket for
+   the next night out (tonight's, else the soonest; the every-day ones, happy hour and free drinks, only when there's
+   nothing else) to its page, See what's on (the week below) and Full calendar (the week's month calendar), and that
+   night's photo beside, cut on a slant with a stripe in its colour. *@
+@inherits JsComponent
+
+<section id="headerBanner" class="hostel-hero events-hero" style="@(Next is { } n ? $"--accent: {EventDisplay.Colour(n.Item.Colour)}" : null)">
+    <div class="hostel-hero__copy">
+        <h1 class="hostel-hero__name" style="@HeroTitle.Style("WHAT'S ON")">WHAT'S ON</h1>
+        @if (Next is { } next)
+        {
+            <a class="events-hero__ticket" href="@($"/events/{next.Item.Slug}")">
+                <span class="events-hero__stub" style="@EventDisplay.TileStyle(next.Item.Colour)">
+                    <small>@EventDates.Day(next.Date.Start).ToUpperInvariant()</small>
+                    <b>@next.Date.Start.Day</b>
+                </span>
+                <span class="events-hero__body">
+                    <span class="events-hero__when">@($"{EventDates.Time(next.Item, next.Date)}  ·  {Where(next.Item)}".ToUpperInvariant())</span>
+                    <strong>@EventDisplay.PlainLetters(next.Item.Name)</strong>
+                    @if (EventDisplay.Summary(next.Item.ShortDescription, 90) is { Length: > 0 } summary)
+                    {
+                        <span class="events-hero__text">@summary</span>
+                    }
+                </span>
+            </a>
+        }
+        <div class="hostel-hero__cta">
+            <a class="btn btn-primary btn-lg" href="#events" @onclick='() => ScrollAsync("events")' @onclick:preventDefault="true">See what's on</a>
+            <button type="button" class="btn btn-outline-light btn-lg" @onclick="OpenCalendar"><i class="far fa-calendar me-2" aria-hidden="true"></i>Full calendar</button>
+        </div>
+    </div>
+    <div class="hostel-hero__photo">
+        <div class="hostel-hero__frame" style="@($"background-image:{CdnImages.Background(Next?.Item.ImagePath ?? DefaultPhoto, 1800)};")"></div>
+    </div>
+</section>
+
+@code {
+    public const string DefaultPhoto = "https://travaloudcdn.azureedge.net/fuse/assets/images/26885dcf-2138-4b69-8540-5203a35e65dd.jpg";
+
+    /// <summary>The site's events (none while they load: the ticket waits).</summary>
+    [Parameter] public IReadOnlyList<SiteEvent> Events { get; set; } = [];
+    /// <summary>Full calendar: the page opens the week's month calendar.</summary>
+    [Parameter] public EventCallback OpenCalendar { get; set; }
+
+    /// <summary>The next night out, at its next date.</summary>
+    private (SiteEvent Item, SiteEventDate Date)? Next =>
+        Events.Select(e => (Item: e, Date: EventDates.Next(e))).Where(e => e.Date is not null)
+            .OrderBy(e => EventDates.EveryDay(e.Item)).ThenBy(e => e.Date!.Start)
+            .Select(e => ((SiteEvent, SiteEventDate)?)(e.Item, e.Date!)).FirstOrDefault();
+
+    private static string Where(SiteEvent item) =>
+        item.AllHostels || item.Hostels.Count == 0 ? "All hostels" : string.Join(", ", item.Hostels.Select(h => h.Name));
+
+    private Task ScrollAsync(string target) => Js.InvokeVoidAsync("scrollToSection", target).AsTask();
+}

@@ -5,10 +5,25 @@
 <AdminPageHeader Title="Tours" Description="Manage Tours." />
 
 <EntityTable @ref="_table" T="TourSummary" Fields="_fields" Load="LoadAsync" EntityNamePlural="Tours" Resource="@FuseResource.Tours"
-             OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync" />
+             OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync">
+    <ToolbarContent>
+        @if (_canUpdate)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Policy" Style="margin-left: 8px;"
+                       OnClick="EditStandardPolicyAsync">Cancellation policy</MudButton>
+        }
+    </ToolbarContent>
+</EntityTable>
 
 @code {
     private EntityTable<TourSummary>? _table;
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
+    private bool _canUpdate;
+
+    protected override async Task OnInitializedAsync() =>
+        _canUpdate = (await AuthState).User.HasPermission(FuseAction.Update, FuseResource.Tours);
+
+    private Task EditStandardPolicyAsync() => StandardCancellationPolicyDialog.ShowAsync(Dialogs);
 
     private readonly IReadOnlyList<EntityField<TourSummary>> _fields =
     [

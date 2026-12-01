@@ -31,6 +31,7 @@ public interface IAppDbContext
     DbSet<TourCategory> TourCategories { get; }
     DbSet<TourDate> TourDates { get; }
     DbSet<TourItinerary> TourItineraries { get; }
+    DbSet<TourSettings> TourSettings { get; }
     DbSet<TourCategoryLookup> TourCategoryLookups { get; }
     DbSet<TourDestinationLookup> TourDestinationLookups { get; }
     DbSet<Property> Properties { get; }

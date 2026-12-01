@@ -189,4 +189,115 @@ public sealed class SiteTourTests(TestApp app)
         (booking.Online, booking.Price, booking.TourId).ShouldBe((false, 25m, tourId));
         booking.TourName.ShouldNotBeNullOrEmpty();
     }
+
+    private Fuse.Web.Client.Api.HttpApi Site => new(app.Anonymous());
+
+    private async Task SqlAsync(string sql, params object[] args)
+    {
+        await using var scope = TestBookings.TenantScope(app);
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync(sql, args, Ct);
+    }
+
+    [Fact]
+    public async Task A_tours_page_carries_what_guests_need_to_know()
+    {
+        var (tourId, _, slug) = await PublishedTourAsync();
+        await SqlAsync("""
+            UPDATE Catalog.Tours SET WhatsIncluded = '<ul><li>Bamboo boats</li><li><span>Cooking class</span></li></ul>',
+                BookingConfirmationEmailDetails = '<p>Meet at Fuse Old Town</p>', TelephoneNumber = '+84 708 203084', MinCapacity = 1, MaxCapacity = 50,
+                ImportantInformation = '<p>Bring&nbsp;water</p>', CancellationPolicy = '<p>Own policy</p>',
+                TermsAndConditions = '<p>Waiver terms</p>', WaiverRequired = 0, Description = N'<p>This&nbsp;half-day&nbsp;trip</p>'
+            WHERE Id = {0};
+            DECLARE @now datetime2 = SYSUTCDATETIME(), @empty uniqueidentifier = '00000000-0000-0000-0000-000000000000';
+            INSERT INTO Catalog.TourImages (Id, TourId, ImagePath, ThumbnailImagePath, SortOrder, CreatedBy, CreatedOn, LastModifiedBy)
+            VALUES (NEWID(), {0}, 'https://img/2.jpg', 'https://img/2t.jpg', 2, @empty, @now, @empty),
+                   (NEWID(), {0}, 'https://img/1.jpg', 'https://img/1t.jpg', 1, @empty, @now, @empty);
+            """, tourId);
+
+        var tour = await Site.Send(new GetSiteTour(slug), Ct);
+
+        tour.Included.ShouldBe(["Bamboo boats", "Cooking class"]);
+        (tour.Phone, tour.GroupSize).ShouldBe(("+84 708 203084", "Up to 50"));
+        tour.MeetingPoints.ShouldBe(["Test Hostel, 1 Test Street"]); // the pick up hostel's address
+        tour.MeetingAtHostels.ShouldBeTrue(); // addresses: the page links them to a map
+        tour.KnowBeforeYouGo.ShouldBe("<p>Bring water</p>"); // non-breaking spaces made ordinary, so it wraps
+        tour.Description.ShouldBe("<p>This half-day trip</p>"); // the description too
+        tour.Images.ShouldBe(["https://img/1.jpg", "https://img/2.jpg"]);
+        tour.MoreInfo.ShouldBe([new SiteTourInfo("Cancellation policy", "<p>Own policy</p>")]); // no waiver: no waiver terms
+        System.Text.Json.JsonSerializer.Serialize(tour).ShouldNotContain("Meet at Fuse Old Town"); // the email's text is only for the email
+        tour.LocationName.ShouldNotBeNullOrEmpty();
+
+        await SqlAsync("UPDATE Catalog.Tours SET WaiverRequired = 1, MeetingPoint = N'The jetty, 5 Bạch Đằng' WHERE Id = {0}", tourId);
+        tour = await Site.Send(new GetSiteTour(slug), Ct);
+        tour.MoreInfo.Select(m => m.Title).ShouldBe(["Cancellation policy", "Waiver terms & conditions"]);
+        tour.MeetingPoints.ShouldBe(["The jetty, 5 Bạch Đằng"]);
+        tour.MeetingAtHostels.ShouldBeFalse(); // staff's own words, maybe not an address: no map link
+    }
+
+    [Fact]
+    public async Task A_tours_page_shows_its_itineraries_in_order()
+    {
+        var (tourId, _, slug) = await PublishedTourAsync();
+        var api = await app.AdminApiAsync();
+        var draft = Fuse.Admin.Pages.Tours.TourDraft.From(await api.Send(new Fuse.Contracts.Tours.GetTourEditor(tourId), Ct));
+        draft.SaveItinerary(null, new Fuse.Contracts.Tours.TourItineraryEdit
+        {
+            Header = "Half day", Title = "Market and boats", Description = "<p>Intro</p>",
+            Sections =
+            [
+                new() { Title = "Market", SubTitle = "With your chef", Description = "<p>Shop&nbsp;for food</p>", Highlights = "<ul><li>Spices</li></ul>" },
+                new() { Title = "Boats" },
+            ],
+        });
+        await api.Send(new Fuse.Contracts.Tours.UpdateTour(tourId, draft.ToChanges()), Ct);
+
+        var itinerary = (await Site.Send(new GetSiteTour(slug), Ct)).Itineraries.ShouldHaveSingleItem();
+
+        (itinerary.Header, itinerary.Title, itinerary.Introduction).ShouldBe(("Half day", "Market and boats", "<p>Intro</p>"));
+        itinerary.Sections.Select(s => s.Title).ShouldBe(["Market", "Boats"]);
+        itinerary.Sections[0].ShouldBe(new SiteItinerarySection("Market", "With your chef", "<p>Shop for food</p>", "<ul><li>Spices</li></ul>", []));
+        itinerary.Sections[1].Description.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_duration_of_zero_days_is_left_out()
+    {
+        var (tourId, _, slug) = await PublishedTourAsync();
+        await SqlAsync("UPDATE Catalog.Tours SET DayDuration = '0', HourDuration = '2.5' WHERE Id = {0}", tourId);
+
+        (await Site.Send(new GetSiteTour(slug), Ct)).Duration.ShouldBe("2.5 Hours");
+    }
+
+    [Fact]
+    public async Task No_group_limit_shows_no_group_size()
+    {
+        var (tourId, _, slug) = await PublishedTourAsync();
+        await SqlAsync("UPDATE Catalog.Tours SET MaxCapacity = 99999 WHERE Id = {0}", tourId);
+
+        (await Site.Send(new GetSiteTour(slug), Ct)).GroupSize.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_tours_page_suggests_other_tours_there_and_its_hostels_to_stay_at()
+    {
+        var (tourId, _, slug) = await PublishedTourAsync();
+        var (otherId, _, _) = await PublishedTourAsync(); // the same location (the tests' first)
+        await SqlAsync("UPDATE Catalog.Tours SET Name = {1} WHERE Id = {0}", otherId, $"0 First {otherId:N}"); // among the three shown (by name)
+        var hostel = DefaultIdType.NewGuid();
+        var location = (await (await app.AdminApiAsync()).Send(new Fuse.Contracts.Locations.ListLocations(), Ct))[0].Id;
+        await SqlAsync("""
+            DECLARE @now datetime2 = SYSUTCDATETIME(), @empty uniqueidentifier = '00000000-0000-0000-0000-000000000000';
+            INSERT INTO Catalog.Properties (Id, Name, Description, AddressLine1, TelephoneNumber, PublishToSite, CloudbedsKey, CloudbedsPropertyId, CloudbedsApiKey, UrlSlug, TenantId, CreatedBy, CreatedOn, LastModifiedBy)
+            VALUES ({0}, {1}, 'A hostel', '1 Test Street', '000', 1, 'abc123', 'cb-tour-stay', 'key', {1}, 'fuse', @empty, @now, @empty);
+            INSERT INTO Catalog.PropertyDestinationLookups (Id, PropertyId, DestinationId, CreatedBy, CreatedOn, LastModifiedBy)
+            VALUES (NEWID(), {0}, {2}, @empty, @now, @empty);
+            """, hostel, $"tour-stay-{hostel:N}", location);
+
+        var tour = await Site.Send(new GetSiteTour(slug), Ct);
+
+        tour.MoreTours.ShouldContain(t => t.Id == otherId && t.FromPrice == 25m);
+        tour.MoreTours.ShouldNotContain(t => t.Id == tourId);
+        tour.MoreTours.Count.ShouldBeLessThanOrEqualTo(3);
+        tour.StayHostels.ShouldContain(h => h.Id == hostel && h.Slug == $"tour-stay-{hostel:N}");
+    }
 }

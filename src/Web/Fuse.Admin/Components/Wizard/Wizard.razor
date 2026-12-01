@@ -37,6 +37,8 @@
     public int Reached => _reached;
     /// <summary>Step titles in order (the host shows them, e.g. <see cref="WizardSteps"/> in a dialog's title row).</summary>
     public IReadOnlyList<string> StepTitles => [.. _steps.Select(s => s.Title)];
+    /// <summary>The current step's help guide, if it names one.</summary>
+    public string? CurrentHelp => CurrentStep?.Help;
     private WizardStep<TModel>? CurrentStep => _activeIndex >= 0 && _activeIndex < _steps.Count ? _steps[_activeIndex] : null;
 
     internal void RegisterStep(WizardStep<TModel> step)

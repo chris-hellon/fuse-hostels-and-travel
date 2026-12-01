@@ -14,17 +14,45 @@ public static partial class EventDisplay
     /// <summary>An event's tile colour when it hasn't one of its own.</summary>
     public const string DefaultColour = "#e173a6";
 
+    /// <summary>
+    /// A name with plain letters: staff paste names in Unicode's bold letters ("𝗗𝗮𝗶𝗹𝘆 𝗛𝗮𝗽𝗽𝘆 𝗛𝗼𝘂𝗿"), which the site's font
+    /// doesn't have and can't be capitalised. Emoji are kept. (string.Normalize isn't in the browser's .NET.)
+    /// </summary>
+    public static string PlainLetters(string name)
+    {
+        if (!name.Any(char.IsSurrogate))
+            return name;
+        var text = new System.Text.StringBuilder(name.Length);
+        foreach (var rune in name.EnumerateRunes())
+            text.Append(rune.Value switch
+            {
+                // Unicode's styled alphabets (bold, italic, sans-serif…), 52 letters each, A to Z then a to z.
+                >= 0x1D400 and <= 0x1D6A3 when (rune.Value - 0x1D400) % 52 is var i => ((char)(i < 26 ? 'A' + i : 'a' + i - 26)).ToString(),
+                >= 0x1D7CE and <= 0x1D7FF => ((char)('0' + (rune.Value - 0x1D7CE) % 10)).ToString(), // and their digits
+                _ => rune.ToString(),
+            });
+        return text.ToString();
+    }
+
     public static string Colour(string? colour) => string.IsNullOrWhiteSpace(colour) ? DefaultColour : colour;
 
     /// <summary>The tile in the event's colour, its text dark or white (whichever reads on it).</summary>
-    public static string TileStyle(string? colour)
+    public static string TileStyle(string? colour) =>
+        $"background: {Colour(colour)}; color: {OnColour(colour)}";
+
+    /// <summary>The text that reads on the event's colour: ink on a light one ("#ecc94b", "#fc0"), else white.</summary>
+    public static string OnColour(string? colour) => IsLight(Colour(colour)) ? "#090511" : "#fff";
+
+    /// <summary>WCAG luminance over .18, where ink and white read equally well on it.</summary>
+    private static bool IsLight(string colour)
     {
-        var background = Colour(colour);
-        var light = true;
-        var hex = background.TrimStart('#');
-        if (hex.Length == 6 && int.TryParse(hex, NumberStyles.HexNumber, null, out var rgb))
-            light = 0.299 * (rgb >> 16 & 255) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255) > 150;
-        return $"background: {background}; color: {(light ? "#090511" : "#fff")}";
+        var hex = colour.Trim().TrimStart('#');
+        if (hex.Length == 3)
+            hex = string.Concat(hex.Select(c => $"{c}{c}"));
+        if (hex.Length != 6 || !int.TryParse(hex, NumberStyles.HexNumber, null, out var rgb))
+            return false;
+        static double Channel(int v) => v / 255.0 is var c && c <= .04045 ? c / 12.92 : Math.Pow((c + .055) / 1.055, 2.4);
+        return .2126 * Channel(rgb >> 16 & 255) + .7152 * Channel(rgb >> 8 & 255) + .0722 * Channel(rgb & 255) > .18;
     }
 
     /// <summary>"7 - 10 PM", "7:30 - 10 PM", "11 AM - 2 PM", "7 PM" (no end), "All day".</summary>

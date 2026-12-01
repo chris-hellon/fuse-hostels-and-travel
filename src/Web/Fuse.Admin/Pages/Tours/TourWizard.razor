@@ -7,7 +7,7 @@
     make it jump.
 *@
 
-<ModalWizard TModel="TourDraft" Model="_draft" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
+<ModalWizard Help="tours/create-a-tour" TModel="TourDraft" Model="_draft" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Tour" : "Edit Tour")
@@ -19,15 +19,18 @@
                 <TourBasicStep Tour="_draft.Details" Lookups="_lookups" />
             </WizardStep>
             <WizardStep TModel="TourDraft" Title="Content" OnLeaveAsync="_ => Task.FromResult(_content?.Validate() ?? true)">
-                <TourContentStep @ref="_content" Tour="_draft.Details" />
+                <TourContentStep @ref="_content" Tour="_draft.Details" Lookups="_lookups" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Pricing" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["Prices"])">
+            <WizardStep TModel="TourDraft" Title="Itinerary" Help="tours/tour-itineraries">
+                <TourItinerariesStep Draft="_draft" />
+            </WizardStep>
+            <WizardStep TModel="TourDraft" Title="Pricing" Help="tours/tour-prices-and-commission" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["Prices"])">
                 <TourPricingStep Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Dates" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["AddedDates", "AddedDates.Count", "ChangedDates"])">
+            <WizardStep TModel="TourDraft" Title="Dates" Help="tours/tour-dates" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["AddedDates", "AddedDates.Count", "ChangedDates"])">
                 <TourDatesStep Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Booking">
+            <WizardStep TModel="TourDraft" Title="Booking" Help="tours/tour-booking-settings">
                 <TourBookingStep Tour="_draft.Details" Lookups="_lookups" />
             </WizardStep>
             <WizardStep TModel="TourDraft" Title="SEO">

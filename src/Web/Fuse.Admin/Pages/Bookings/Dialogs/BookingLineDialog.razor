@@ -6,7 +6,7 @@
    departure and pick up are fixed. A package's tour only moves to another departure of the same tour (at the
    package's set price of it, if any): its price, tour and guests are the package's. *@
 
-<ModalWizard TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@(SaveNow ? "Save" : "Done")" Loading="_loading"
+<ModalWizard Help="tour-bookings/edit-a-tour" TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@(SaveNow ? "Save" : "Done")" Loading="_loading"
              CanSave="@(!SaveNow || _changes.Count > 0)">
     <TitleContent>
         <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-3 mb-n1" />@("Edit Tour")

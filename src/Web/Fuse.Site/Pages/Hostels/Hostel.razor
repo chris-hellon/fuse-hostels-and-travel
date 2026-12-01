@@ -6,38 +6,52 @@
 {
     <SeoHead Page="hostel.Seo" PageName="@hostel.Name" Parent="@(("Hostels", "/hostels"))" ImageUrl="@hostel.ImagePath" />
 
-    <section id="headerBanner">
-        <HeaderBanner Headings="PageHeadings.ForRecord(hostel.Seo, hostel.Name)" Images="hostel.Images" ImageUrl="@hostel.ImagePath"
-                      Style="@(hostel.Id == NhaTrang ? "background-position-y:50%; background-position:left !important;" : null)">
-            <NavPills Items="Pills" />
-        </HeaderBanner>
+    <HostelHero Headings="PageHeadings.ForRecord(hostel.Seo, hostel.Name)" Images="hostel.Images" ImageUrl="@hostel.ImagePath"
+                Facilities="hostel.Facilities" BookTarget="@(StayMode ? "book" : "book-now")" HasVideo="@(!string.IsNullOrEmpty(hostel.VideoPath))" />
+    <HostelJumpLinks Items="Pills" />
+    @if (StayMode)
+    {
+        @* Stays booked here with tours (Site:HostelBooking = Basket): first, before About. *@
+        <section id="book" class="stay-booking-section">
+            <div class="container">
+                <StayBooking Hostel="hostel" Details="@(Rooms ?? [])" StartIn="Date(CheckInQuery)" StartOut="Date(CheckOutQuery)" />
+            </div>
+        </section>
+    }
+    <section id="about" class="hostel-about">
+        <div class="container">
+            <div class="hostel-about__grid">
+                <div class="hostel-about__text">
+                    <span class="tilted display-5">About</span>
+                    @((MarkupString)(hostel.Description ?? ""))
+                </div>
+                <HostelVideo Src="@hostel.VideoPath" Poster="@AboutImage(hostel)" Alt="@($"{hostel.Name} hostel")" />
+            </div>
+        </div>
     </section>
-    <section id="about" class="overflow-hidden inherit-sticky-parent">
-        <RoundedImageSection Titles="@(["ABOUT"])" VideoSrc="@hostel.VideoPath"
-                             ImageUrl="@(hostel.Id == NhaTrang ? "https://travaloudcdn.azureedge.net/fuse/assets/images/99c08e57-cd8a-4fd0-aaad-ffb87a6c581d.jpg" : "https://travaloudcdn.azureedge.net/fuse/assets/images/OT soft opening _ more (40 of 154).jpg")">
-            <Body>
-                <p></p>
-                @((MarkupString)(hostel.Description ?? ""))
-                <p></p>
-            </Body>
-            <Ovals>
-                <OvalContainer Id="hostelPageIntroductionOvals1" Top="15" Right="-28" />
-                <OvalContainer Id="hostelPageIntroductionOvals2" Bottom="15" Right="18" />
-            </Ovals>
-        </RoundedImageSection>
-    </section>
-    <section id="book-now" class="bg-gray px-3 px-lg-0 py-5">
-        <BookNowBanner HostelId="hostel.Id" DatesChosen="range => _dates = range" />
-    </section>
-    <section id="accommodation" class="pb-8">
-        <RoomCards Rooms="@(Rooms is { Count: > 0 } rooms ? rooms : hostel.Rooms)" Intro="@AccommodationIntro(hostel)" HostelSlug="@hostel.Slug" HostelId="hostel.Id"
-                   CheckIn="_dates?.Start" CheckOut="_dates?.End" />
-    </section>
-    <section id="facilities" class="bg-light pb-8 pt-8">
-        <FeaturesTable Title="Facilities & Amenities" Items="hostel.Facilities" />
-    </section>
-    <ToursCarousel Id="@ExperiencesId" Title="@($"{Area} EXPERIENCES")" Tours="hostel.Tours" />
-    <section id="@DirectionsId" class="bg-light">
+    @if (StayMode)
+    {
+        @* With stays booked here (above About), Book Now, Accommodation and Experiences go. *@
+        <section id="facilities">
+            <FeaturesTable Title="Facilities & Amenities" Items="hostel.Facilities" />
+        </section>
+        <WhatsOn Events="@(Events ?? [])" HostelId="hostel.Id" HostelName="@hostel.Name" />
+    }
+    else
+    {
+        <section id="book-now" class="bg-gray px-3 px-lg-0 py-5">
+            <BookNowBanner HostelId="hostel.Id" DatesChosen="range => _dates = range" />
+        </section>
+        <section id="accommodation" class="pb-8">
+            <RoomCards Rooms="@(Rooms is { Count: > 0 } rooms ? rooms : hostel.Rooms)" Intro="@AccommodationIntro(hostel)" HostelSlug="@hostel.Slug" HostelId="hostel.Id"
+                       CheckIn="_dates?.Start" CheckOut="_dates?.End" />
+        </section>
+        <section id="facilities">
+            <FeaturesTable Title="Facilities & Amenities" Items="hostel.Facilities" />
+        </section>
+        <ToursCarousel Id="@ExperiencesId" Title="@($"{Area} EXPERIENCES")" Tours="hostel.Tours" />
+    }
+    <section id="@DirectionsId" class="hostel-go">
         <PillTabs Title="@($"GETTING TO {hostel.PageSubTitle?.ToUpperInvariant()} {hostel.PageTitle?.ToUpperInvariant()}")" Items="hostel.Directions" TabTitle="d => d.Title">
             <ItemTemplate Context="direction">
                 <div class="row">
@@ -51,14 +65,15 @@
             </ItemTemplate>
         </PillTabs>
     </section>
-    <WhatsOn Events="@(Events ?? [])" HostelId="hostel.Id" HostelName="@hostel.Name" />
+    @if (!StayMode)
+    {
+        <WhatsOn Events="@(Events ?? [])" HostelId="hostel.Id" HostelName="@hostel.Name" />
+    }
 }
 else
 {
     @* Arriving from another page: the banner (its photos are the hostel's) and content while they load. *@
-    <section id="headerBanner">
-        <HeaderBanner Headings="null" LoadingText="Loading the hostel…" />
-    </section>
+    <HostelHero Headings="null" />
     <PageSkeleton />
 }
 
@@ -68,6 +83,15 @@ else
     private static readonly DefaultIdType Beachside = DefaultIdType.Parse("7335037b-853f-4e66-b61b-8e02bdca9251");
 
     [Parameter] public string Slug { get; set; } = "";
+    [CascadingParameter] private SiteChrome? Chrome { get; set; }
+    [SupplyParameterFromQuery(Name = "checkin")] public string? CheckInQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "checkout")] public string? CheckOutQuery { get; set; }
+
+    /// <summary>Stays are booked on this page, with tours: Site:HostelBooking = Basket and the hostel is connected to Cloudbeds.</summary>
+    private bool StayMode => Chrome?.StayBooking == true && Details?.StayBookable == true;
+
+    private static DateOnly? Date(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date) ? date : null;
 
     /// <summary>The dates chosen in the Book Now banner: the rooms are priced for them (tonight until then).</summary>
     private (DateOnly Start, DateOnly End)? _dates;
@@ -83,7 +107,16 @@ else
     private string ExperiencesId => $"{Slugs.From(Area)}-experiences";
     private string DirectionsId => $"getting-to-{Slugs.From(Details?.PageTitle)}";
 
-    private (string, string)[] Pills =>
+    private (string, string)[] Pills => StayMode
+        ?
+        [
+            ("BOOK", "book"),
+            ("ABOUT", "about"),
+            ("FACILITIES", "facilities"),
+            ("WHAT'S ON", "events"),
+            ($"GETTING TO {PageHeadings.ForRecord(Details!.Seo, Details.Name).Title.ToUpperInvariant()}", DirectionsId),
+        ]
+        :
     [
         ("ABOUT", "about"),
         ("BOOK NOW", "book-now"),
@@ -122,6 +155,11 @@ else
             return [];
         }
     }
+
+    /// <summary>About's photo (the video's poster): legacy's, by hostel.</summary>
+    private static string AboutImage(SiteHostel hostel) => hostel.Id == NhaTrang
+        ? "https://travaloudcdn.azureedge.net/fuse/assets/images/99c08e57-cd8a-4fd0-aaad-ffb87a6c581d.jpg"
+        : "https://travaloudcdn.azureedge.net/fuse/assets/images/OT soft opening _ more (40 of 154).jpg";
 
     /// <summary>Legacy's introduction to each hostel's rooms.</summary>
     private static string AccommodationIntro(SiteHostel hostel) =>

@@ -1,24 +1,106 @@
 @using Fuse.Contracts.Tours
 
-@* Laid out like the Content step: booking settings in a "Details" section, with the booking
-   confirmation email and waiver terms as text sections beside it. *@
-<ContentSections Sections="_list" />
+@* Laid out like the Content step: booking settings in a "Details" section, beside the confirmation email's own text,
+   the cancellation policy (the standard one unless the tour has its own) and, for a tour needing a waiver, its terms. *@
+<ContentSections Sections="Sections" />
 
 @code {
     [Parameter, EditorRequired] public TourInput Tour { get; set; } = null!;
     [Parameter, EditorRequired] public TourLookups Lookups { get; set; } = null!;
 
-    private IReadOnlyList<ContentSection> _list = [];
+    private ContentSection _details = null!;
+    private ContentSection _email = null!;
+    private ContentSection _policy = null!;
+    private ContentSection _waiver = null!;
+    private bool _useStandard;
+    /// <summary>The tour's own policy, kept while the standard one is picked (in case it's picked back).</summary>
+    private string? _ownPolicy;
+
+    /// <summary>The waiver's terms only for a tour that needs one.</summary>
+    private IReadOnlyList<ContentSection> Sections => Tour.WaiverRequired ? [_details, _email, _policy, _waiver] : [_details, _email, _policy];
 
     protected override void OnInitialized() // once: the selected section is tracked by instance
     {
-        _list =
-        [
-            ContentSection.Fields("Details", "Supplier, waiver, QR code and commission", DetailsForm, () => true),
-            new("Booking confirmation email", "Added to the guest's booking confirmation", () => Tour.BookingConfirmationEmailDetails, v => Tour.BookingConfirmationEmailDetails = v),
-            new("Waiver terms & conditions", "Guests sign these when a waiver is required", () => Tour.TermsAndConditions, v => Tour.TermsAndConditions = v),
-        ];
+        _ownPolicy = Tour.CancellationPolicy;
+        _useStandard = !ContentSection.HasVisibleText(Tour.CancellationPolicy);
+        _details = ContentSection.Fields("Details", "Supplier, waiver, QR code and commission", DetailsForm, () => true);
+        _email = new("Booking confirmation email", "Only in the guest's confirmation email, never on the website",
+            () => Tour.BookingConfirmationEmailDetails, v => Tour.BookingConfirmationEmailDetails = v)
+        {
+            Action = new("Generate from the tour", Icons.Material.Outlined.AutoAwesome, GenerateEmailAsync),
+        };
+        _policy = ContentSection.Fields("Cancellation policy", "The standard policy, or the tour's own. On the tour page",
+            PolicyForm, () => _useStandard ? ContentSection.HasVisibleText(Lookups.StandardCancellationPolicy) : ContentSection.HasVisibleText(Tour.CancellationPolicy));
+        _waiver = new("Waiver terms & conditions", "Guests sign these before the tour", () => Tour.TermsAndConditions, v => Tour.TermsAndConditions = v);
     }
+
+    /// <summary>
+    /// Fills the email from the tour's fields (meeting point, duration, know before you go, what's included, cancellation
+    /// policy), asking first when it already has text. Staff then edit it as they like.
+    /// </summary>
+    private async Task GenerateEmailAsync()
+    {
+        var draft = TourEmailDraft.Compose(Tour, Lookups.Defaults.Pickups, Lookups.StandardCancellationPolicy);
+        if (draft.Length == 0)
+        {
+            Snackbar.Add("There's nothing to build it from yet: add the meeting point, know before you go or a cancellation policy first.", Severity.Info);
+            return;
+        }
+        if (ContentSection.HasVisibleText(Tour.BookingConfirmationEmailDetails)
+            && !await Dialogs.ConfirmAsync("Replace the email text?", "The text here is replaced with one made from the tour's fields. You can change it afterwards.",
+                "Replace text", "Keep my text"))
+            return;
+        Tour.BookingConfirmationEmailDetails = draft;
+    }
+
+    private void SetUseStandard(bool useStandard)
+    {
+        _useStandard = useStandard;
+        if (useStandard)
+        {
+            _ownPolicy = Tour.CancellationPolicy;
+            Tour.CancellationPolicy = null;
+        }
+        else
+        {
+            // Start from the standard policy when the tour has none of its own yet.
+            Tour.CancellationPolicy = ContentSection.HasVisibleText(_ownPolicy) ? _ownPolicy : Lookups.StandardCancellationPolicy;
+        }
+    }
+
+    private async Task EditStandardAsync()
+    {
+        if (await StandardCancellationPolicyDialog.ShowAsync(Dialogs) is { } saved)
+            Lookups.StandardCancellationPolicy = saved;
+    }
+
+    private RenderFragment PolicyForm => @<div class="tour-policy">
+        <MudSwitch T="bool" Value="_useStandard" ValueChanged="SetUseStandard" Color="Color.Primary" Label="Use the standard cancellation policy" LabelPlacement="Placement.End" Class="ml-n2" />
+        @if (_useStandard)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mt-2 tour-policy__standard">
+                <div class="d-flex align-center mb-2">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">The standard policy, shared by every tour without its own:</MudText>
+                    <MudSpacer />
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit" OnClick="EditStandardAsync">Edit standard policy</MudButton>
+                </div>
+                @if (ContentSection.HasVisibleText(Lookups.StandardCancellationPolicy))
+                {
+                    <div class="admin-rich-preview">@((MarkupString)Lookups.StandardCancellationPolicy!)</div>
+                }
+                else
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true">There's no standard policy yet. Use <b>Edit standard policy</b> to write it.</MudAlert>
+                }
+            </MudPaper>
+        }
+        else
+        {
+            <div class="tour-policy__own mt-2">
+                <RichText Value="@Tour.CancellationPolicy" ValueChanged="v => Tour.CancellationPolicy = v" Fill="true" />
+            </div>
+        }
+    </div>;
 
     private RenderFragment DetailsForm => @<MudGrid Spacing="3">
         <MudItem xs="12">

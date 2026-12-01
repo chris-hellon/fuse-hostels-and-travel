@@ -1,0 +1,150 @@
+@* The tour page's "Staying in {location}?" (Site:HostelBooking = Basket, a tour with a hostel there connected to
+   Cloudbeds), under the booking card: the hostel (a choice when there are several), the stay's dates (the night before
+   the tour day picked to the day after; the next departure's before one is picked; Change for others), the cheapest
+   rate a night, and Choose a room, which opens the hostel's rooms in a pop-up (StayRoomsModal, drawn by the page). Once the basket has a
+   stay it's one line, with Change to open the rooms at that stay's dates. *@
+@implements IDisposable
+
+@if (Hostels.Count > 0)
+{
+    @if (Basket.Stay is { } stay)
+    {
+        <div class="stay-offer stay-offer--kept offcut-image-border">
+            <i class="fa-solid fa-bed" aria-hidden="true"></i>
+            <span>
+                <b>Your stay:</b> @string.Join(", ", stay.Rooms.Select(r => $"{r.Quantity} × {r.RoomTypeName}")), @StayDates(stay.CheckIn, stay.CheckOut)
+                <small>@stay.HostelName</small>
+            </span>
+            <button type="button" class="stay-link" @onclick="OpenKept">CHANGE</button>
+        </div>
+    }
+    else
+    {
+        <div class="stay-offer offcut-image-border">
+            <div class="stay-offer__top">
+                <div class="offcut-image-border stay-offer__frame">
+                    <div class="stay-offer__photo" style="@(CdnImages.Sized(Hostel.ImagePath, 400) is { } photo ? $"background-image:url('{photo}')" : "")"></div>
+                </div>
+                <div>
+                    <h5>Staying in @(Location ?? Hostel.Name)?</h5>
+                    <p>
+                        Add a bed at FUSE @Hostel.Name to the same booking@(_from is null ? "." : "")
+                        @if (_from is { } price)
+                        {
+                            <span> — from <b>@Money.Usd(price)</b> a night.</span>
+                        }
+                    </p>
+                </div>
+            </div>
+            @if (Hostels.Count > 1)
+            {
+                <div class="stay-offer__hostels" role="radiogroup" aria-label="Hostel">
+                    @foreach (var hostel in Hostels)
+                    {
+                        <button type="button" role="radio" aria-checked="@(hostel.Id == Hostel.Id ? "true" : "false")"
+                                class="@($"btn btn-sm {(hostel.Id == Hostel.Id ? "btn-primary" : "btn-outline-primary")}")" @onclick="() => _hostel = hostel">@hostel.Name</button>
+                    }
+                </div>
+            }
+            <div class="stay-offer__dates">
+                <span>Check in <b>@CheckIn.ToString("ddd d MMM")</b> → check out <b>@CheckOut.ToString("ddd d MMM")</b> · @Nights night@(Nights == 1 ? "" : "s")</span>
+                <button type="button" class="stay-link" @onclick="ChangeDates">CHANGE</button>
+            </div>
+            @if (_picked is null && _own is null)
+            {
+                <p class="stay-offer__hint">Pick a tour date to match your stay.</p>
+            }
+            <button type="button" class="btn btn-primary w-100" @onclick="() => Open(Hostel, CheckIn, CheckOut)">Choose a room</button>
+        </div>
+        @if (RendererInfo.IsInteractive)
+        {
+            @* The rooms load here too (quietly) for the "from" price; Cloudbeds' answer is kept, so the pop-up opens on it. *@
+            <div hidden><StayRoomPicker @key="(Hostel.Id, CheckIn, CheckOut)" HostelId="Hostel.Id" HostelName="@Hostel.Name" HostelSlug="@Hostel.Slug"
+                                        CheckIn="CheckIn" CheckOut="CheckOut" Loaded="PricedAsync" /></div>
+        }
+    }
+
+}
+
+@code {
+    [CascadingParameter] private Basket Basket { get; set; } = null!;
+    [CascadingParameter] private ISiteDialogs Dialogs { get; set; } = null!;
+
+    /// <summary>The hostels in the tour's location that stays can be booked at.</summary>
+    [Parameter] public IReadOnlyList<SiteStayHostel> Hostels { get; set; } = [];
+    /// <summary>"Hoi An" (the tour's location).</summary>
+    [Parameter] public string? Location { get; set; }
+    /// <summary>The tour day picked, else the next departure's day.</summary>
+    [Parameter] public DateOnly? PickedDay { get; set; }
+    [Parameter] public DateOnly? FirstDay { get; set; }
+
+    private SiteStayHostel? _hostel;
+    private SiteStayHostel Hostel => _hostel ?? Hostels[0];
+    /// <summary>Dates the guest chose themselves (Change), over the tour day's.</summary>
+    private (DateOnly In, DateOnly Out)? _own;
+    private DateOnly? _picked => PickedDay;
+    private decimal? _from;
+
+    private static DateOnly Today => DateOnly.FromDateTime(EventDates.Now);
+
+    /// <summary>The night before the tour day (not before tonight) to the day after.</summary>
+    private (DateOnly In, DateOnly Out) Dates
+    {
+        get
+        {
+            if (_own is { } own)
+                return own;
+            var day = PickedDay ?? FirstDay ?? Today;
+            var checkIn = day.AddDays(-1) < Today ? Today : day.AddDays(-1);
+            return (checkIn, day.AddDays(1) > checkIn ? day.AddDays(1) : checkIn.AddDays(1));
+        }
+    }
+
+    private DateOnly CheckIn => Dates.In;
+    private DateOnly CheckOut => Dates.Out;
+    private int Nights => CheckOut.DayNumber - CheckIn.DayNumber;
+
+    protected override void OnInitialized() => Basket.Changed += Refresh;
+
+    private DateOnly? _lastPicked;
+
+    protected override void OnParametersSet()
+    {
+        if (PickedDay is not null && PickedDay != _lastPicked)
+            _own = null; // another tour day picked: the stay follows it again
+        _lastPicked = PickedDay;
+    }
+
+    /// <summary>Opens the rooms (StayRoomsModal, drawn by the page: this card sits in an animated column a pop-up can't escape).</summary>
+    [Parameter, EditorRequired] public EventCallback<StayRoomsRequest> OpenRooms { get; set; }
+
+    private Task Open(SiteStayHostel hostel, DateOnly checkIn, DateOnly checkOut) => OpenRooms.InvokeAsync(new StayRoomsRequest(hostel, checkIn, checkOut));
+
+    private Task OpenKept()
+    {
+        if (Basket.Stay is not { } stay)
+            return Task.CompletedTask;
+        var hostel = Hostels.FirstOrDefault(h => h.Id == stay.HostelId) ?? new SiteStayHostel(stay.HostelId, stay.HostelName, stay.HostelSlug, null);
+        return Open(hostel, stay.CheckIn, stay.CheckOut);
+    }
+
+    private void ChangeDates() => Dialogs.PickDates(CheckIn, CheckOut, (start, end) =>
+    {
+        _own = (start, end);
+        return InvokeAsync(StateHasChanged);
+    });
+
+    /// <summary>The cheapest rate a night for the dates.</summary>
+    private Task PricedAsync(SiteStayOptions options)
+    {
+        _from = options.Problem is null ? options.Rooms.SelectMany(r => r.Rates).Select(r => (decimal?)r.NightPrice).Min() : null;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private static string StayDates(DateOnly checkIn, DateOnly checkOut) =>
+        $"{checkIn.ToString(checkIn.Month == checkOut.Month ? "%d" : "d MMM")}–{checkOut:d MMM}";
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Basket.Changed -= Refresh;
+}

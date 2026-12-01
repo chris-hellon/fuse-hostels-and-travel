@@ -39,7 +39,10 @@ public sealed record TourInput : ISeoFields
     public bool AdditionalGuestDetailsRequired { get; set; }
     public string? BookingConfirmationEmailDetails { get; set; }
     public string? TermsAndConditions { get; set; }
+    /// <summary>The tour's own policy; null uses the standard one (<see cref="TourDefaults"/>).</summary>
     public string? CancellationPolicy { get; set; }
+    /// <summary>Where guests meet (plain text); null uses the pick up hostel's address.</summary>
+    public string? MeetingPoint { get; set; }
     public string? SeoPageTitle { get; set; }
     public string? H1 { get; set; }
     public string? H2 { get; set; }
@@ -62,6 +65,7 @@ public sealed record TourEditor
     public int Capacity { get; init; }
     public string? ImagePath { get; init; }
     public IReadOnlyList<TourImageItem> Gallery { get; init; } = [];
+    public IReadOnlyList<TourItineraryEdit> Itineraries { get; init; } = [];
 }
 
 /// <summary>An image in the gallery: an existing one (<see cref="Id"/>) or a new upload (<see cref="Url"/>).</summary>
@@ -83,6 +87,8 @@ public sealed record TourChanges
     public string? NewBanner { get; init; }
     public bool RemoveBanner { get; init; }
     public List<TourGalleryRef> Gallery { get; init; } = [];
+    /// <summary>The complete wanted list, in order (anything missing is removed); null leaves them as they are.</summary>
+    public List<TourItineraryEdit>? Itineraries { get; init; }
 }
 
 [Post("tours/search"), Permission(FuseAction.Search, FuseResource.Tours)]
@@ -135,6 +141,7 @@ public sealed class TourInputValidator : AbstractValidator<TourInput>
         RuleFor(x => x).Must(x => !string.IsNullOrWhiteSpace(x.DayDuration) || !string.IsNullOrWhiteSpace(x.NightDuration) || !string.IsNullOrWhiteSpace(x.HourDuration))
             .WithName("Duration").WithMessage("Enter a day, night or hour duration.");
         RuleFor(x => x.LocationIds).NotEmpty().WithName("Location").WithMessage("Choose at least one location.");
+        RuleFor(x => x.MeetingPoint).MaximumLength(1000).WithName("Meeting point");
         RuleFor(x => x.PickupPropertyIds).NotEmpty().WithName("Pick Up Location").WithMessage("Choose at least one pick up location.");
     }
 }
@@ -149,6 +156,7 @@ public sealed class TourChangesValidator : AbstractValidator<TourChanges>
         RuleFor(x => x.AddedDates.Count).LessThanOrEqualTo(TourSchedule.MaxNewDates).WithName("Dates")
             .WithMessage($"That's too many new dates for one save (the limit is {TourSchedule.MaxNewDates:N0}).");
         RuleForEach(x => x.AddedDates).Must((changes, d) => changes.Prices.Any(p => p.Key == d.PriceKey)).WithMessage("A new date refers to a price that isn't on the tour.");
+        RuleForEach(x => x.Itineraries).SetValidator(new TourItineraryEditValidator());
         RuleForEach(x => x.ChangedDates).Must((changes, d) => changes.Prices.Any(p => p.Key == d.PriceKey)).WithMessage("A date refers to a price that isn't on the tour.");
     }
 }

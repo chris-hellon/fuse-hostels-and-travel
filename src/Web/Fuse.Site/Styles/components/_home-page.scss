@@ -1,0 +1,433 @@
+// The home page (Pages/Home): its header, introduction and video, hostels and tours. What's On is _whats-on.scss.
+
+$home-ink: #090511;
+$home-purple: #ab3dff;
+$home-pink: #eacfff;
+$home-mustard: #d1ac00;
+
+@mixin home-dots($colour, $size: 18px) {
+  background: radial-gradient(ellipse at center, $colour 0%, $colour 30%, transparent 30%);
+  background-size: $size $size;
+}
+
+// ---- Header: the headline on black, the form under it, the photo framed beside -------------------------------
+
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh; // the whole window, less any phone browser bar
+  padding: 150px 0 90px; // room for the see-through header over it
+  background: $home-ink;
+
+  &::before { // the site's oval dots, faint, off the left
+    content: "";
+    position: absolute;
+    left: -80px;
+    bottom: -40px;
+    width: 460px;
+    height: 460px;
+    @include home-dots(#fff);
+    opacity: .1;
+    transform: rotate(63deg);
+    pointer-events: none;
+  }
+}
+
+.home-hero__grid { position: relative; z-index: 2; width: 100%; }
+
+.home-hero__copy { position: relative; max-width: 560px; color: #fff; }
+
+h1.home-hero__name {
+  margin: 0 0 2.2rem;
+  text-shadow: none;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 11rem;
+  line-height: .82;
+  text-transform: uppercase;
+  color: #fff;
+
+  .hero-title-skeleton { display: block; width: 70%; margin-top: 1rem; }
+}
+
+.home-hero__title { display: block; text-shadow: -6px 0 $home-purple; }
+
+span.tilted.home-hero__sub {
+  display: table;
+  position: relative;
+  z-index: 3;
+  margin: 0 0 -.5rem .2rem;
+  background: $home-purple;
+  font-size: 2.2rem;
+  line-height: 1.34;
+  text-shadow: none;
+}
+
+.home-hero__line { display: block; margin: .9rem 0 0 .2rem; font-size: 2.2rem; line-height: 1; text-shadow: none; }
+
+// The booking form, stacked in a white box with a purple offset shadow.
+.home-hero__form {
+  max-width: 500px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 8px 8px 0 0 $home-purple;
+
+  form.row { margin: 0; padding: 0 !important; background: none !important; border-radius: 0 !important; gap: 14px; }
+  form.row > [class*="col-"] { flex: 0 0 100%; max-width: 100%; width: 100%; padding: 0; margin: 0 !important; }
+  form.row .btn { min-height: 47px; }
+}
+
+// The photo: the header's right side, top to bottom and out to the screen's edge, its left edge on a slant with a
+// purple stripe along it.
+.home-hero__photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: max(46%, calc((100vw - 1296px) / 2 + 600px));
+  z-index: 1;
+
+  &::before { // the stripe: the same slant, a little further left
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -26px;
+    background: $home-purple;
+    clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+.home-hero__image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #1b1622;
+  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.home-hero__pic { position: absolute; inset: 0; background: center / cover no-repeat; }
+
+// A shade along the top, so the header's links read over the photo.
+.home-hero__image::after { content: ""; position: absolute; inset: 0 0 auto; height: 160px; background: linear-gradient(rgba(9, 5, 17, .65), transparent); }
+
+// As the page loads: the label drops in, FUSE rises, the line and the form follow, the photo slides in and drifts
+// closer. Only once Blazor has taken over the page (body.blazor-ready, set by fuse.js): the prerendered page is replaced
+// as it starts, which would play them all again. Until then they're hidden, and show after 3s if that never comes.
+@keyframes home-show { to { opacity: 1; } }
+@keyframes home-drop { from { opacity: 0; transform: translateY(-30px) rotate(-14deg); } to { opacity: 1; transform: rotate(-4deg); } }
+@keyframes home-rise { from { opacity: 0; transform: translateY(50px); } to { opacity: 1; transform: none; } }
+@keyframes home-slide { from { opacity: 0; transform: translateX(120px); } to { opacity: 1; transform: none; } }
+@keyframes home-zoom { from { transform: scale(1.12); } to { transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  span.tilted.home-hero__sub, .home-hero__title, .home-hero__line, .home-hero__form, .home-hero__photo {
+    opacity: 0;
+    animation: home-show 0s 3s forwards;
+  }
+
+  body.blazor-ready {
+    span.tilted.home-hero__sub { animation: home-drop .7s .15s cubic-bezier(.2, .8, .2, 1.2) both; }
+    .home-hero__title { animation: home-rise .8s .3s cubic-bezier(.2, .7, .2, 1) both; }
+    .home-hero__line { animation: home-rise .8s .45s cubic-bezier(.2, .7, .2, 1) both; }
+    .home-hero__form { animation: home-rise .8s .6s cubic-bezier(.2, .7, .2, 1) both; }
+    .home-hero__photo { animation: home-slide 1.1s .1s cubic-bezier(.2, .7, .2, 1) both; }
+    .home-hero__pic { animation: home-zoom 9s ease-out both; }
+  }
+}
+
+
+// ---- Introduction: the promises set big beside the welcome ----------------------------------------------------
+
+.home-intro {
+  position: relative;
+  overflow: hidden;
+  padding: 120px 0 130px;
+  background: #fff;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: -80px;
+    top: 40px;
+    width: 360px;
+    height: 360px;
+    @include home-dots($home-pink, 20px);
+    pointer-events: none;
+  }
+}
+
+.home-intro__grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 72px;
+  align-items: center;
+}
+
+.home-intro__words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 5.6rem;
+  line-height: .92;
+  text-transform: uppercase;
+
+  span { display: block; }
+  span:nth-child(2) { padding-left: 1.4em; }
+  span:nth-child(4) { padding-left: .7em; }
+  .is-solid { color: $home-ink; }
+  .is-outline { color: transparent; -webkit-text-stroke: 2px $home-ink; }
+  .is-purple { color: $home-purple; text-shadow: -4px 0 $home-pink; }
+  em { font-style: normal; color: transparent; -webkit-text-stroke: 2px $home-purple; }
+}
+
+.home-intro__copy {
+  padding: 8px 0 8px 36px;
+  border-left: 4px solid $home-purple;
+
+  p { line-height: 1.7; }
+}
+
+span.tilted.home-intro__kicker { margin-bottom: 1.6rem; }
+
+p.home-intro__lead {
+  margin-bottom: 1.2rem;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 2rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+// The promises slide in from alternate sides, one after another.
+.home-intro__words.reveal-stagger > :nth-child(odd) { transform: translateX(-60px); }
+.home-intro__words.reveal-stagger > :nth-child(even) { transform: translateX(60px); }
+.home-intro__words.reveal-stagger.fade-in > * { transform: none; }
+
+// ---- The video, across the page ---------------------------------------------------------------------------------
+
+.home-video {
+  position: relative;
+  height: 620px;
+  background: #000;
+  cursor: pointer;
+
+  video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  &::after { // a mustard strip off its foot
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 35%;
+    bottom: -18px;
+    z-index: 2;
+    height: 36px;
+    background: $home-mustard;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1s .5s cubic-bezier(.2, .7, .2, 1);
+  }
+
+  &.fade-in::after { transform: none; }
+}
+
+.home-video__play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 0;
+  background: rgba(9, 5, 17, .4);
+  color: #fff;
+  transition: opacity .3s;
+
+  i { font-size: 7.5rem; transition: transform .3s cubic-bezier(.2, .7, .2, 1.4); }
+  &:hover i { transform: scale(1.1); }
+  span { font-family: var(--mdb-font-din-2014-demi); font-size: .85rem; letter-spacing: .2em; }
+
+  &.is-playing { opacity: 0; }
+  &.is-playing:hover { opacity: .6; }
+}
+
+// ---- Hostels: a framed photo overlapped by its card -------------------------------------------------------------
+
+.home-hostels { padding: 140px 0 140px; background: #fff; }
+
+h2.home-hostels__title { margin: 0 0 4rem; text-shadow: -3px 0 $home-pink; }
+
+.home-hostel {
+  display: grid;
+  grid-template-columns: 8fr 5fr;
+  align-items: center;
+
+  & + & { margin-top: 140px; }
+}
+
+.home-hostel__photo {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  isolation: isolate;
+
+  &::before { content: ""; position: absolute; inset: 48px -48px -48px 48px; z-index: -1; background: $home-pink; }
+  img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+}
+
+.home-hostel__card {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  z-index: 3;
+  margin-left: -120px;
+  padding: 48px 44px 44px;
+  background: #fff;
+  box-shadow: 10px 10px 0 0 $home-ink;
+}
+
+span.tilted.home-hostel__name { margin: -80px 0 1.6rem -10px; background: $home-purple; font-size: 2.4rem; }
+
+.home-hostel__text { line-height: 1.7; * { text-align: left !important; } }
+
+// Every other hostel the other way round.
+.home-hostel.is-swapped {
+  grid-template-columns: 5fr 8fr;
+
+  .home-hostel__photo { grid-column: 2; &::before { inset: 48px 48px -48px -48px; } }
+  .home-hostel__card { grid-column: 1; margin: 0 -120px 0 0; }
+}
+
+// ---- Tours: a wall of framed photos that fills its grid -------------------------------------------------------------
+
+.home-tours { padding: 110px 0; background: #f9f9f9; }
+
+.home-tours__head {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 64px;
+  align-items: end;
+  margin-bottom: 4rem;
+
+  h2 { margin: 0; text-shadow: -3px 0 $home-pink; }
+  p { margin: 0; }
+}
+
+span.tilted.home-tours__kicker { background: var(--mdb-primary); margin-bottom: 1.2rem; }
+
+// Equal-height columns; in each, the photos stretch so its foot meets the others'.
+.home-tours__wall {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 0 48px;
+}
+
+.home-tours__column { display: flex; flex-direction: column; gap: 64px; }
+
+.home-tour {
+  display: flex;
+  flex-direction: column;
+  flex: 2 1 0;
+  color: $home-ink;
+
+  &.is-tall { flex-grow: 3; }
+  &:hover { color: $home-ink; }
+}
+
+.home-tour__photo {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  min-height: 220px;
+  margin-right: 18px;
+
+  &::before { content: ""; position: absolute; inset: 18px -18px -18px 18px; z-index: -1; background: $home-pink; transition: transform .3s ease; }
+
+  .offcut-image-border { display: flex; flex: 1; }
+  img { display: block; width: 100%; height: 100%; min-height: 220px; object-fit: cover; transition: filter .4s ease; }
+}
+
+.home-tour.is-mustard .home-tour__photo::before { background: $home-mustard; }
+.home-tour:hover .home-tour__photo::before { transform: translate(6px, 6px); }
+.home-tour:hover .home-tour__photo img { filter: saturate(1.25) brightness(1.05); }
+.home-tour span.tilted.home-tour__name { transition: transform .3s ease; }
+.home-tour:hover span.tilted.home-tour__name { transform: rotate(-1deg) translateY(-3px); }
+.home-tour:nth-child(even):hover span.tilted.home-tour__name { transform: rotate(1deg) translateY(-3px); }
+
+span.tilted.home-tour__name {
+  position: relative;
+  z-index: 4;
+  max-width: 95%;
+  margin: -26px 0 1rem -8px;
+  font-size: 1.55rem;
+}
+
+.home-tour:nth-child(even) span.tilted.home-tour__name { margin-left: auto; margin-right: 0; transform: rotate(3deg); }
+
+.home-tour__text { display: block; margin-bottom: .6rem; padding-right: 18px; line-height: 1.6; }
+
+.home-tour__more {
+  font-family: var(--mdb-font-din-2014-demi);
+  font-size: .8rem;
+  letter-spacing: .14em;
+  color: $home-purple;
+
+  i { margin-left: 4px; transition: transform .2s ease; }
+}
+
+.home-tour:hover .home-tour__more i { transform: translateX(4px); }
+
+.home-tours__all { margin-top: 5rem; }
+
+// ---- Tablets and phones ------------------------------------------------------------------------------------------
+
+@media (max-width: 991px) {
+  // Phones and tablets: the photo across the top, its foot on the slant, the headline and form under it.
+  .home-hero { flex-direction: column; align-items: stretch; min-height: 0; padding: 0 0 64px; }
+  .home-hero__photo { position: relative; order: -1; left: auto; width: 100%; height: 380px; margin-bottom: 8px; }
+  .home-hero__photo::before { inset: 0 0 -14px 0; clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); }
+  .home-hero__image { clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); }
+  .home-hero__copy { max-width: none; padding-top: 24px; }
+  h1.home-hero__name { font-size: 6.5rem; margin-bottom: 1.5rem; }
+  span.tilted.home-hero__sub { font-size: 1.5rem !important; }
+  .home-hero__line { font-size: 1.4rem; }
+  .home-hero__form { max-width: none; box-shadow: 6px 6px 0 0 $home-purple; }
+
+  .home-intro { padding: 64px 0 72px; &::after { width: 200px; height: 200px; right: -60px; top: 20px; } }
+  .home-intro__grid { grid-template-columns: 1fr; gap: 40px; }
+  .home-intro__words { font-size: 3rem; }
+  .home-intro__copy { padding-left: 20px; }
+  p.home-intro__lead { font-size: 1.5rem; }
+
+  .home-video { height: 320px; &::after { height: 22px; bottom: -11px; } }
+  .home-video__play i { font-size: 5rem; }
+
+  .home-hostels { padding: 80px 0 72px; }
+  h2.home-hostels__title { margin-bottom: 2.5rem; }
+  .home-hostel, .home-hostel.is-swapped { grid-template-columns: 1fr; & + & { margin-top: 96px; } }
+  .home-hostel__photo, .home-hostel.is-swapped .home-hostel__photo { grid-column: 1; margin-right: 24px; &::before { inset: 24px -24px -24px 24px; } }
+  .home-hostel__card, .home-hostel.is-swapped .home-hostel__card { grid-column: 1; grid-row: 2; margin: -40px 0 0; padding: 44px 20px 28px; box-shadow: 6px 6px 0 0 $home-ink; }
+  span.tilted.home-hostel__name { font-size: 1.6rem !important; margin-top: -66px; }
+
+  // Tablets: two to a row in the tours' own order (the odd last one across both), photos one shape.
+  .home-tours { padding: 64px 0; }
+  .home-tours__head { grid-template-columns: 1fr; gap: 16px; margin-bottom: 2.5rem; }
+  .home-tours__wall { grid-template-columns: 1fr 1fr; gap: 56px 32px; }
+  .home-tours__column { display: contents; }
+  .home-tour { flex: none; }
+  .home-tour.is-last-odd { grid-column: 1 / -1; }
+  .home-tour__photo { flex: none; min-height: 0; }
+  .home-tour__photo img { aspect-ratio: 4 / 3; height: auto; min-height: 0; }
+  .home-tour.is-last-odd .home-tour__photo img { aspect-ratio: 16 / 9; }
+  .home-tours__all { margin-top: 3rem; }
+}
+
+@media (max-width: 575px) {
+  .home-tours__wall { grid-template-columns: 1fr; gap: 48px; }
+  .home-tour.is-last-odd .home-tour__photo img { aspect-ratio: 4 / 3; }
+}

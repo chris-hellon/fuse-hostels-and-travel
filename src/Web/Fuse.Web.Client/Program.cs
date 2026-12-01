@@ -14,6 +14,7 @@ Fuse.Shared.Globalization.MonthAbbreviations.UseThreeLetterMonths();
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddScoped<IApi, HttpApi>();
 builder.Services.AddScoped<Fuse.UI.FileSaver>();
+builder.Services.AddScoped<Fuse.UI.HelpRequests>();
 builder.Services.AddScoped<LazyAssemblyLoader>();
 builder.Services.AddMudServices();
 

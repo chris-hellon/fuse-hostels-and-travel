@@ -148,11 +148,22 @@
                             }
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-5">
                                 <a href="/basket" class="text-body"><i class="fas fa-long-arrow-alt-left me-2"></i>Back to Basket</a>
-                                <button type="button" class="btn btn-primary btn-lg" disabled="@(!Complete || _busy)" @onclick="PayAsync">
+                                <button type="button" class="btn btn-primary btn-lg" disabled="@(!Complete || _busy || !PaymentAvailable)" @onclick="PayAsync">
                                     @(_busy ? "Just a moment…" : "Proceed to Payment")
                                 </button>
                             </div>
-                            @if (!Complete)
+                            @if (!PaymentAvailable)
+                            {
+                                <p class="checkout__stay-note mt-3 mb-0">
+                                    Booking a stay online is coming soon. Your basket is saved — you can book the beds with us directly in the meantime.
+                                    <a href="/contact">Contact us</a>@(_quote?.Lines.Count > 0 ? "" : ".")
+                                    @if (_quote?.Lines.Count > 0)
+                                    {
+                                        <span> · To book your tours now, <a href="/basket">remove the stay from your basket</a>.</span>
+                                    }
+                                </p>
+                            }
+                            else if (!Complete)
                             {
                                 <p class="small text-muted text-end mt-2 mb-0">Add every guest's details to continue.</p>
                             }
@@ -165,6 +176,10 @@
                         <p class="text-muted mb-4">@($"{Basket.Count} item{(Basket.Count == 1 ? "" : "s")}")</p>
                         @if (_quote is not null)
                         {
+                            @if (_quote.Stay is { } stay)
+                            {
+                                <StayLines Stay="stay" />
+                            }
                             <BasketLines Lines="_quote.Lines" Compact="true" />
                         }
                         <div class="d-flex justify-content-between mt-4">
@@ -230,6 +245,9 @@
     private Dictionary<string, string> _guestErrors = [];
 
     /// <summary>Every tour has all its guests.</summary>
+    /// <summary>Payment can be taken: not yet with a stay in the basket (booking a stay online comes later).</summary>
+    private bool PaymentAvailable => _quote?.PaymentAvailable != false && Basket.Stay is null;
+
     private bool Complete => _quote is { Bookable: true } && _quote.Lines.All(l => Assigned(l.DepartureId).Count == l.Guests - 1);
 
     protected override async Task OnInitializedAsync()
@@ -277,7 +295,8 @@
     private async Task QuoteAsync()
     {
         _quote = Basket.Count == 0 ? new BasketQuote([])
-            : await Api.Send(new QuoteBasket([.. Basket.Items.Select(i => new BasketLineRequest(i.DepartureId, i.Guests, i.Pickup))], Basket.StaffId));
+            : await Api.Send(new QuoteBasket([.. Basket.Items.Select(i => new BasketLineRequest(i.DepartureId, i.Guests, i.Pickup))], Basket.StaffId,
+                Basket.StayRequest()));
         // Guests no longer needed (fewer guests, or a tour removed) drop off.
         foreach (var line in _quote.Lines)
         {
@@ -335,6 +354,8 @@
 
     private async Task PayAsync()
     {
+        if (!PaymentAvailable)
+            return; // a stay can't be paid for yet
         if (!Complete)
             return;
         _busy = true;

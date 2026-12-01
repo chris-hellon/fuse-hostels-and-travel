@@ -13,6 +13,9 @@ public sealed partial record ContentSection(string Label, string? Hint, Func<str
     /// <summary>Ordinary fields shown instead of the editor (see <see cref="Fields"/>).</summary>
     public RenderFragment? Form { get; init; }
 
+    /// <summary>A button beside the editor's Expand (e.g. the booking email's Generate from the tour).</summary>
+    public ContentSectionAction? Action { get; init; }
+
     /// <summary>Whether a <see cref="Form"/> section is filled in (drives its marker and required check).</summary>
     public Func<bool>? Filled { get; init; }
 
@@ -29,3 +32,6 @@ public sealed partial record ContentSection(string Label, string? Hint, Func<str
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();
 }
+
+/// <summary>A section's own button: its label, icon and what it does.</summary>
+public sealed record ContentSectionAction(string Label, string Icon, Func<Task> Run);

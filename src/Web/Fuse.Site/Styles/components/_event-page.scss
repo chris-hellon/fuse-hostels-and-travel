@@ -1,0 +1,143 @@
+// An event's own page (Pages/Events/Event.razor), in the event's colour (--accent; --on-accent is the text on it): the
+// hostels' header (its tilted label and stripe in that colour), what it is beside an "Admit one" ticket, and its next
+// days as tear-off stubs. The hostels it's at are HostelDetails; what else is on, WhatsOn.
+
+$event-ink: #090511;
+$event-mute: #6b6578;
+
+// ---- Header ----------------------------------------------------------------------------------------------
+
+.event-hero .hostel-hero__photo::before { background: var(--accent); }
+.event-hero span.tilted.hostel-hero__sub { background: var(--accent); color: var(--on-accent, #fff); }
+.event-hero .hostel-hero__facts i { color: var(--accent); }
+
+
+// ---- What it is, and its ticket ----------------------------------------------------------------------------
+
+.event-page { padding: 96px 0; background: #fff; color: $event-ink; }
+.event-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 80px; align-items: start; }
+.event-page__story { min-width: 0; }
+
+.event-page__lead {
+  margin: 0 0 1.6rem;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: 2.2rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.event-page__text {
+  font-size: 1.15rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+
+  // Rich text from the admin: centred, with blank lines between and pasted colours, for the old cards.
+  * { text-align: left !important; color: inherit !important; }
+  p { margin: 0 0 1rem; }
+  p:empty, p:has(> br:only-child) { display: none; }
+  a { color: var(--mdb-primary) !important; text-decoration: underline; }
+}
+
+.event-page__side { position: sticky; top: 110px; }
+
+// Admit one: the next date on a stub torn along a dashed line, notched either side.
+.event-ticket { position: relative; border: 2px solid $event-ink; background: #fff; box-shadow: 10px 10px 0 0 $event-ink; }
+
+.event-ticket__head {
+  position: relative;
+  padding: 22px 26px 18px;
+  border-bottom: 2px dashed $event-ink;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    bottom: -13px;
+    width: 24px;
+    height: 24px;
+    border: 2px solid $event-ink;
+    border-radius: 50%;
+    background: #fff;
+  }
+  &::before { left: -13px; clip-path: inset(0 0 0 50%); }
+  &::after { right: -13px; clip-path: inset(0 50% 0 0); }
+
+  small { font-family: var(--mdb-font-din-2014-demi); font-size: .75rem; letter-spacing: .2em; }
+  b { display: block; margin-top: .3rem; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 2.4rem; font-weight: normal; line-height: 1; }
+}
+
+.event-ticket__body {
+  padding: 24px 26px 26px;
+
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem 1.2rem; margin: 0 0 1.5rem; }
+  dt { padding-top: .2rem; font-family: var(--mdb-font-din-2014-demi); font-size: .72rem; letter-spacing: .14em; color: $event-mute; }
+  dd { margin: 0; font-weight: 600; }
+}
+
+.event-ticket__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  .btn { margin: 0; padding-left: .5rem; padding-right: .5rem; white-space: normal; }
+  > :first-child { grid-column: 1 / -1; } // what to do first (Book, else Add to calendar) the full width
+  > :last-child:nth-child(even) { grid-column: 1 / -1; } // an odd one out at the foot, the full width too
+}
+
+.event-page__stay { margin: 28px 0 0 !important; }
+
+// The next days, as tear-off stubs (the next one in its colour).
+.event-dates { margin-top: 36px; }
+h4.tilted.event-dates__title { margin-bottom: 1.2rem; background: $event-ink; }
+
+.event-dates ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.event-dates li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px 8px;
+  border: 2px solid $event-ink;
+  background: #fff;
+  line-height: 1;
+  text-align: center;
+
+  small { font-family: var(--mdb-font-din-2014-demi); font-size: .68rem; letter-spacing: .14em; color: $event-mute; }
+  b { margin: .2rem 0; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 2rem; font-weight: normal; }
+  > span { font-size: .75rem; }
+
+  &.is-next { background: var(--accent); color: var(--on-accent, #fff); box-shadow: 4px 4px 0 0 $event-ink; small { color: inherit; } }
+}
+
+.event-dates__book {
+  margin-top: .55rem;
+  padding: .35rem .6rem;
+  border: 0;
+  background: $event-ink;
+  color: #fff;
+  font-family: var(--mdb-font-din-2014-narrow-bold);
+  font-size: .8rem;
+  letter-spacing: .08em;
+  cursor: pointer;
+
+  &:hover, &:focus { background: var(--mdb-primary); color: #fff; }
+  &.is-full { background: #e9e9ee; color: $event-mute; cursor: default; }
+}
+
+.event-page__none { font-family: var(--mdb-font-din-2014-demi); color: $event-mute; }
+
+// ---- Phones and tablets ------------------------------------------------------------------------------------
+
+@media (max-width: 991px) {
+
+  .event-page { padding: 56px 0; }
+  .event-page__grid { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .event-page__lead { font-size: 1.7rem; }
+  .event-page__text { font-size: 1.05rem; }
+  .event-page__side { position: static; }
+  .event-ticket { box-shadow: 6px 6px 0 0 $event-ink; }
+  .event-ticket__head b { font-size: 2rem; }
+  .event-ticket__body { padding: 20px 18px 22px; }
+}

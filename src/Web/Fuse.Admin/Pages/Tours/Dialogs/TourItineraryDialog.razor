@@ -1,0 +1,208 @@
+@using System.Text.Json
+@using Fuse.Contracts.Tours
+
+@* Add or edit one of a tour's itineraries (saved with the tour). On the left: the itinerary itself (header, title and
+   introduction), then its sections in order, with Add and up / down. On the right: what's picked, as content sections.
+   Edits a copy; Done returns it, Cancel drops it. *@
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@(Itinerary is null ? Icons.Material.Filled.Add : Icons.Material.Outlined.Edit)" Class="mr-3 mb-n1" />
+            @(Itinerary is null ? "Add itinerary" : "Edit itinerary")
+        </MudText>
+        <DialogHelp Guide="tours/tour-itineraries" />
+    </TitleContent>
+    <DialogContent>
+        <div class="itinerary-editor">
+            <nav class="itinerary-editor__nav" aria-label="Itinerary">
+                <button type="button" class="@($"content-sections__item{(_section is null ? " is-selected" : "")}")" aria-current="@(_section is null ? "true" : null)"
+                        @onclick="() => _section = null">
+                    <span class="@($"content-sections__dot{(HasHeader ? " is-filled" : " is-missing")}")" aria-hidden="true"></span>
+                    <span class="content-sections__text">
+                        <span class="content-sections__label">@(HasHeader ? _model.Header : "Itinerary") *</span>
+                        <span class="content-sections__hint">Header, title and introduction</span>
+                    </span>
+                </button>
+
+                <div class="itinerary-editor__sections-head">
+                    <MudText Typo="Typo.overline" Class="mud-text-secondary">Sections</MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddSection">Add</MudButton>
+                </div>
+                @if (_model.Sections.Count == 0)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary itinerary-editor__none">No sections yet, e.g. one for each day. Use <b>Add</b>.</MudText>
+                }
+                @for (var i = 0; i < _model.Sections.Count; i++)
+                {
+                    var index = i;
+                    var section = _model.Sections[i];
+                    var selected = section == _section;
+                    <div class="itinerary-editor__section" @key="section">
+                        <button type="button" class="@($"content-sections__item{(selected ? " is-selected" : "")}")" aria-current="@(selected ? "true" : null)"
+                                @onclick="() => _section = section">
+                            <span class="itinerary-editor__number">@(index + 1)</span>
+                            <span class="content-sections__text">
+                                <span class="@($"content-sections__label{(string.IsNullOrWhiteSpace(section.Title) ? " mud-error-text" : "")}")">@(string.IsNullOrWhiteSpace(section.Title) ? "No title yet" : section.Title)</span>
+                                @if (!string.IsNullOrWhiteSpace(section.SubTitle))
+                                {
+                                    <span class="content-sections__hint">@section.SubTitle</span>
+                                }
+                            </span>
+                        </button>
+                        <span class="itinerary-editor__move">
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small" Disabled="index == 0" aria-label="Move up" OnClick="() => Move(index, -1)" />
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" Disabled="index == _model.Sections.Count - 1" aria-label="Move down" OnClick="() => Move(index, 1)" />
+                        </span>
+                    </div>
+                }
+            </nav>
+            <div class="itinerary-editor__pane">
+                @if (_section is { } current)
+                {
+                    <div class="itinerary-editor__pane-head">
+                        <MudText Typo="Typo.subtitle1">Section @(_model.Sections.IndexOf(current) + 1)</MudText>
+                        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Delete" OnClick="() => RemoveSectionAsync(current)">Remove section</MudButton>
+                    </div>
+                    <ContentSections @key="current" Sections="Parts(current)" />
+                }
+                else
+                {
+                    <ContentSections @key="_model" Sections="_overview" />
+                }
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_uploading" OnClick="Done">@(Itinerary is null ? "Add itinerary" : "Done")</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    /// <summary>The itinerary to edit; null to add one.</summary>
+    [Parameter] public TourItineraryEdit? Itinerary { get; set; }
+
+    private static readonly TourItineraryEditValidator Rules = new();
+
+    private TourItineraryEdit _model = new();
+    /// <summary>The section being edited; null for the itinerary's own fields.</summary>
+    private TourItinerarySectionEdit? _section;
+    private IReadOnlyList<ContentSection> _overview = [];
+    private readonly Dictionary<TourItinerarySectionEdit, IReadOnlyList<ContentSection>> _parts = [];
+    private bool _uploading;
+
+    private bool HasHeader => !string.IsNullOrWhiteSpace(_model.Header);
+
+    protected override void OnInitialized()
+    {
+        // A copy all the way down: Cancel leaves the tour's itinerary as it was.
+        _model = Itinerary is null
+            ? new TourItineraryEdit { Sections = [new TourItinerarySectionEdit()] }
+            : JsonSerializer.Deserialize<TourItineraryEdit>(JsonSerializer.Serialize(Itinerary))!;
+        var model = _model;
+        _overview =
+        [
+            ContentSection.Fields("Details", "Header and title", OverviewForm(model), () => !string.IsNullOrWhiteSpace(model.Header), required: true),
+            new("Introduction", "A few lines before the sections", () => model.Description, v => model.Description = v),
+        ];
+    }
+
+    private RenderFragment OverviewForm(TourItineraryEdit model) =>
+        @<MudGrid Spacing="3">
+            <MudItem xs="12" md="5">
+                <MudTextField Label="Header" @bind-Value="model.Header" Required="true" RequiredError="Header is required" MaxLength="100" HelperText="e.g. 3 Days" Variant="Variant.Outlined" Immediate="true" />
+            </MudItem>
+            <MudItem xs="12" md="7">
+                <MudTextField Label="Title" @bind-Value="model.Title" MaxLength="200" HelperText="e.g. Ha Giang Loop – Classic" Variant="Variant.Outlined" />
+            </MudItem>
+        </MudGrid>;
+
+    /// <summary>A section's parts (kept per section, so each keeps the part picked in it).</summary>
+    private IReadOnlyList<ContentSection> Parts(TourItinerarySectionEdit section)
+    {
+        if (_parts.TryGetValue(section, out var parts))
+            return parts;
+        return _parts[section] =
+        [
+            ContentSection.Fields("Details", "Title and subtitle", SectionForm(section), () => !string.IsNullOrWhiteSpace(section.Title), required: true),
+            new("Description", "What happens in this part", () => section.Description, v => section.Description = v),
+            new("Highlights", "The best bits, e.g. a short list", () => section.Highlights, v => section.Highlights = v),
+            ContentSection.Fields("Photos", "Shown with the section", PhotosForm(section), () => section.Images.Count > 0),
+        ];
+    }
+
+    private RenderFragment SectionForm(TourItinerarySectionEdit section) =>
+        @<MudGrid Spacing="3">
+            <MudItem xs="12" md="5">
+                <MudTextField Label="Title" @bind-Value="section.Title" Required="true" RequiredError="Title is required" MaxLength="300" HelperText="e.g. Day 1" Variant="Variant.Outlined" Immediate="true" />
+            </MudItem>
+            <MudItem xs="12" md="7">
+                <MudTextField Label="Subtitle" @bind-Value="section.SubTitle" MaxLength="300" HelperText="e.g. Ha Giang → Du Gia" Variant="Variant.Outlined" Immediate="true" />
+            </MudItem>
+        </MudGrid>;
+
+    private RenderFragment PhotosForm(TourItinerarySectionEdit section) =>
+        @<ImageGallery TItem="TourItineraryImage" Items="section.Images" Url="p => p.Url" Badge="@(p => p.Id is null ? "Unsaved" : null)" Busy="_uploading" CanMove="false"
+                       OnAdd="e => AddPhotosAsync(section, e)" OnRemove="p => section.Images.Remove(p)" />;
+
+    private void AddSection()
+    {
+        var section = new TourItinerarySectionEdit();
+        _model.Sections.Add(section);
+        _section = section;
+    }
+
+    private void Move(int index, int by)
+    {
+        var sections = _model.Sections;
+        (sections[index], sections[index + by]) = (sections[index + by], sections[index]);
+    }
+
+    private async Task RemoveSectionAsync(TourItinerarySectionEdit section)
+    {
+        var name = string.IsNullOrWhiteSpace(section.Title) ? "this section" : section.Title.Trim();
+        if (!await Dialogs.ConfirmAsync("Remove this section?", $"{name} and its photos will be removed when you save the tour.", "Remove section", "Keep section"))
+            return;
+        var index = _model.Sections.IndexOf(section);
+        _model.Sections.Remove(section);
+        _parts.Remove(section);
+        _section = _model.Sections.Count == 0 ? null : _model.Sections[Math.Min(index, _model.Sections.Count - 1)];
+    }
+
+    private async Task AddPhotosAsync(TourItinerarySectionEdit section, InputFileChangeEventArgs e)
+    {
+        _uploading = true;
+        foreach (var file in e.GetMultipleFiles(20))
+        {
+            // One at a time: a bad file doesn't lose the good ones.
+            await Snackbar.TryAsync(async () => section.Images.Add(new TourItineraryImage(null, await Api.Send(new UploadTourImage(await file.ToUploadAsync())))));
+            StateHasChanged();
+        }
+        _uploading = false;
+    }
+
+    private void Done()
+    {
+        if (!HasHeader)
+        {
+            _section = null;
+            Snackbar.Add("Give the itinerary a header, e.g. 3 Days.", Severity.Warning);
+            return;
+        }
+        if (_model.Sections.FirstOrDefault(s => string.IsNullOrWhiteSpace(s.Title)) is { } untitled)
+        {
+            _section = untitled;
+            Snackbar.Add($"Give section {_model.Sections.IndexOf(untitled) + 1} a title, e.g. Day 1.", Severity.Warning);
+            return;
+        }
+        var problems = Rules.Validate(_model);
+        if (!problems.IsValid)
+        {
+            Snackbar.Add(problems.Errors[0].ErrorMessage, Severity.Warning);
+            return;
+        }
+        Dialog.Close(DialogResult.Ok(_model));
+    }
+}

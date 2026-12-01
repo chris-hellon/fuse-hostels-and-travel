@@ -1,0 +1,139 @@
+@using Fuse.Contracts.Tours
+
+@* The standard cancellation policy: used by every tour without one of its own. Beside it, the tours that have their own
+   (they keep it), each with View (its policy, with what differs from the standard marked) and a tick to switch it to the
+   standard instead. Saved straight away, not with a tour: only ticked tours change. *@
+
+<MudDialog ContentClass="policy-dialog__content">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Standard cancellation policy</MudText>
+        <DialogHelp Guide="tours/tour-booking-settings" />
+        <MudText Typo="Typo.caption" Class="mud-text-secondary policy-dialog__lead">
+            Tours without a policy of their own use this one. Tours with their own keep theirs, unless you tick them on the right.
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (!_loaded)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else
+        {
+            <div class="policy-dialog">
+                <div class="policy-dialog__editor">
+                    <RichText @ref="_editor" Value="@_policy" ValueChanged="v => _policy = v" Fill="true" />
+                </div>
+                <aside class="policy-dialog__own">
+                    <div class="policy-dialog__own-head">
+                        <MudText Typo="Typo.subtitle2">Tours with their own policy (@_own.Count)</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">These keep their own. Tick any that should use the standard policy instead.</MudText>
+                    </div>
+                    @if (_own.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">Every tour uses the standard policy.</MudText>
+                    }
+                    else
+                    {
+                        <div class="policy-dialog__all">
+                            <MudCheckBox T="bool" Value="AllTicked" ValueChanged="TickAll" Color="Color.Primary" Dense="true" Label="@($"Use the standard policy on all {_own.Count}")" />
+                        </div>
+                        <div class="policy-dialog__list">
+                            @foreach (var tour in _own)
+                            {
+                                <div class="policy-dialog__row" @key="tour.TourId">
+                                    <MudCheckBox T="bool" Value="_ticked.Contains(tour.TourId)" ValueChanged="on => Tick(tour.TourId, on)" Color="Color.Primary" Dense="true" />
+                                    <div class="policy-dialog__tour">
+                                        <span class="policy-dialog__name">@tour.Name</span>
+                                        @if (!tour.Published)
+                                        {
+                                            <span class="policy-dialog__tag">hidden</span>
+                                        }
+                                        <small>@(Differs(tour) ? "Different from the standard" : "The same as the standard")</small>
+                                    </div>
+                                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="() => Toggle(tour.TourId)">@(_viewing == tour.TourId ? "Hide" : "View")</MudButton>
+                                    @if (_viewing == tour.TourId)
+                                    {
+                                        <div class="policy-dialog__preview">@((MarkupString)PolicyDiff.Highlight(_policy, tour.Policy))</div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </aside>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_ticked.Count > 0)
+        {
+            <MudText Typo="Typo.body2" Class="policy-dialog__note">
+                @_ticked.Count tour@(_ticked.Count == 1 ? "" : "s") ticked will switch to the standard policy.
+            </MudText>
+        }
+        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_loaded || _saving)" OnClick="SaveAsync">Save policy</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    private RichText? _editor;
+    private string? _policy;
+    private IReadOnlyList<TourOwnPolicy> _own = [];
+    private readonly HashSet<DefaultIdType> _ticked = [];
+    private DefaultIdType? _viewing;
+    private bool _loaded;
+    private bool _saving;
+
+    private bool AllTicked => _own.Count > 0 && _ticked.Count == _own.Count;
+
+    protected override Task OnInitializedAsync() => Snackbar.TryAsync(async () =>
+    {
+        var defaults = Api.Send(new GetTourDefaults()).AsTask();
+        var own = Api.Send(new ListOwnCancellationPolicies()).AsTask();
+        await Task.WhenAll(defaults, own);
+        _policy = defaults.Result.StandardCancellationPolicy;
+        _own = own.Result;
+        _loaded = true;
+    });
+
+    private bool Differs(TourOwnPolicy tour) => PolicyDiff.Highlight(_policy, tour.Policy).Contains("<mark>", StringComparison.Ordinal);
+
+    private void Tick(DefaultIdType id, bool on)
+    {
+        if (on)
+            _ticked.Add(id);
+        else
+            _ticked.Remove(id);
+    }
+
+    private void TickAll(bool on)
+    {
+        _ticked.Clear();
+        if (on)
+            _ticked.UnionWith(_own.Select(t => t.TourId));
+    }
+
+    private void Toggle(DefaultIdType id) => _viewing = _viewing == id ? null : id;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        if (_editor is not null)
+            await _editor.FlushAsync();
+        var switched = _ticked.Count;
+        var message = switched == 0 ? "Standard cancellation policy saved."
+            : $"Standard cancellation policy saved. {switched} tour{(switched == 1 ? " now uses" : "s now use")} it.";
+        if (await Snackbar.TryAsync(async () => await Api.Send(new SaveStandardCancellationPolicy(_policy, [.. _ticked])), message))
+            Dialog.Close(DialogResult.Ok(_policy));
+        _saving = false;
+    }
+
+    public static async Task<string?> ShowAsync(IDialogService dialogs)
+    {
+        var dialog = await dialogs.ShowAsync<StandardCancellationPolicyDialog>((string?)null,
+            new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, CloseButton = true, BackdropClick = false, CloseOnEscapeKey = false });
+        return await dialog.Result is { Canceled: false, Data: var policy } ? policy as string ?? "" : null;
+    }
+}

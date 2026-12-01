@@ -1,0 +1,19 @@
+@* Links to a hostel page's sections, in a bar under its header (on two rows on phones); each scrolls there
+   below the fixed header. *@
+@inherits JsComponent
+
+<nav class="hostel-jump" aria-label="On this page">
+    <ul>
+        @foreach (var (label, target) in Items)
+        {
+            <li><a href="@($"#{target}")" @onclick="() => ScrollAsync(target)" @onclick:preventDefault="true">@label</a></li>
+        }
+    </ul>
+</nav>
+
+@code {
+    /// <summary>Each link's label and the id of the section it scrolls to.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<(string Label, string Target)> Items { get; set; } = [];
+
+    private Task ScrollAsync(string target) => Js.InvokeVoidAsync("scrollToSection", target).AsTask();
+}

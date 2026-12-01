@@ -3,6 +3,7 @@
 <MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">@(Increase ? "Charge the difference?" : "Refund the difference?")</MudText>
+        <DialogHelp Guide="tour-bookings/take-a-payment" />
     </TitleContent>
     <DialogContent>
         <MudText Class="mb-2">This booking is paid and its total changes from <strong>@From.ToString("$#,##0.00")</strong> to <strong>@To.ToString("$#,##0.00")</strong>.</MudText>

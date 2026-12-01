@@ -30,6 +30,7 @@ internal static class TourMapping
         BookingConfirmationEmailDetails = input.BookingConfirmationEmailDetails,
         TermsAndConditions = input.TermsAndConditions,
         CancellationPolicy = input.CancellationPolicy,
+        MeetingPoint = input.MeetingPoint,
         SeoPageTitle = input.SeoPageTitle,
         H1 = input.H1,
         H2 = input.H2,

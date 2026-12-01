@@ -3,6 +3,10 @@
    tour bookings and hostel stays. *@
 
 <MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Dialog.Title</MudText>
+        <DialogHelp Guide="guests/change-a-guests-details" />
+    </TitleContent>
     <DialogContent>
         @if (_guest is null)
         {

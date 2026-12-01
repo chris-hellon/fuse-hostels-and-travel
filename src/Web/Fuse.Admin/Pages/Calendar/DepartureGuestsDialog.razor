@@ -9,6 +9,7 @@
         <MudText Typo="Typo.caption" Class="mud-text-secondary">
             @Departure.Start.ToString("dddd d MMMM yyyy") · @Departure.Start.ToString("HH:mm") · @(_guests is null ? "…" : _guests.Count == 1 ? "1 guest" : $"{_guests.Count} guests")
         </MudText>
+        <DialogHelp Guide="calendar/see-whos-on-a-departure" />
     </TitleContent>
     <DialogContent>
         @if (_guests is null)

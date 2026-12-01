@@ -1,6 +1,55 @@
 // Styles for the Blazor components that replace legacy's jQuery, Owl and MDB widgets. The widgets keep
 // legacy's class names, so the theme styles them; these only lay out what the scripts used to.
 
+// ---- Site-wide -------------------------------------------------------------------------------------
+// Nothing scrolls the page sideways: a section's slant, offset shadow, wide gutter or slide-in reveal is cut at the
+// screen's edge. (body's overflow-x: hidden doesn't stop a phone panning; clip doesn't make a scroll container, so
+// sticky elements and window scrolling still work, and fixed elements aren't cut.)
+main[role="main"], footer { overflow-x: clip; }
+
+// A new page starts at its top at once. Bootstrap's smooth :root scrolling made the router's jump to the top glide up
+// from where the last page was left, and on a phone it often stopped part way down; the in-page jumps ask for smooth.
+:root { scroll-behavior: auto; }
+
+// iOS colours a button's text blue unless it's given one: a button without its own colour takes its text's.
+button { color: inherit; }
+
+// A photo on its way (wwwroot/Fuse.Site.lib.module.js marks it .photo-loading until it's loaded): the site's oval dots
+// bouncing in turn (as LoadingDots), in the middle of where it'll be. Over a background photo they sit on its ::after,
+// over the soft preview that comes first (CdnImages.Background); an <img> shows them as its background till it paints.
+$photo-dot: "<ellipse rx='8.5' ry='5.8' fill='%23ab3dff' opacity='.35'><animate attributeName='cy' values='20;11;20;20' keyTimes='0;.4;.8;1' dur='1s' begin='BEGIN' repeatCount='indefinite'/><animate attributeName='opacity' values='.35;1;.35;.35' keyTimes='0;.4;.8;1' dur='1s' begin='BEGIN' repeatCount='indefinite'/></ellipse>";
+@function photo-dot($x, $begin) {
+  $dot: str-replace-all($photo-dot, "BEGIN", $begin);
+  @return str-replace-all($dot, "<ellipse ", "<ellipse cx='#{$x}' cy='20' ");
+}
+@function str-replace-all($string, $search, $replace) {
+  $index: str-index($string, $search);
+  @if $index {
+    @return str-slice($string, 1, $index - 1) + $replace + str-replace-all(str-slice($string, $index + str-length($search)), $search, $replace);
+  }
+  @return $string;
+}
+$photo-dots: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 32'>#{photo-dot(11, '0s')}#{photo-dot(32, '.15s')}#{photo-dot(53, '.3s')}</svg>");
+
+// Still, with reduced motion (the dots, as LoadingDots, don't bounce).
+$photo-dots-still: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 32' fill='%23ab3dff' opacity='.7'><ellipse cx='11' cy='20' rx='8.5' ry='5.8'/><ellipse cx='32' cy='20' rx='8.5' ry='5.8'/><ellipse cx='53' cy='20' rx='8.5' ry='5.8'/></svg>");
+
+img.photo-loading { background: #f1edf5 $photo-dots center / 56px auto no-repeat; }
+
+.photo-loading--static { position: relative; }
+.photo-loading:not(img)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: $photo-dots center / 64px auto no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  img.photo-loading, .photo-loading:not(img)::after { background-image: $photo-dots-still; }
+}
+
 // ---- Card carousel (was Owl Carousel) --------------------------------------------------------------
 // Owl hid the scrollbar, paged by whole slides and showed 1 / 2 / 3 cards with 20px between them.
 .fuse-carousel {

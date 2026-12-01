@@ -1,0 +1,80 @@
+@* Know before you go, as a postcard (a white card, a black offset shadow, the title tilted on its corner like a stamp):
+   the essentials on one side (duration, group size, pick-up, where to meet with a map link, the tour's phone), on the
+   other what to know, then the rest as fold-outs (not included, additional information, the cancellation policy, waiver
+   terms). Only when the tour has any. The booking confirmation email's text is never shown here. *@
+
+@if (Facts.Count > 0 || Tour.MeetingPoints.Count > 0 || Tour.Phone is not null || Tour.KnowBeforeYouGo is not null || Tour.MoreInfo.Count > 0)
+{
+    <section class="tour-know">
+        <div class="container">
+            <div class="tour-know__card has-parallax-scroll">
+                <span class="tilted tour-know__stamp">Know before you go</span>
+                <div>
+                    <h3 class="tour-know__title">The essentials</h3>
+                    <dl class="tour-know__list">
+                        @foreach (var (label, value) in Facts)
+                        {
+                            <dt>@label</dt>
+                            <dd>@value</dd>
+                        }
+                        @if (Tour.MeetingPoints.Count > 0)
+                        {
+                            <dt>Meeting point</dt>
+                            <dd>
+                                @foreach (var point in Tour.MeetingPoints)
+                                {
+                                    <span class="tour-know__meet">
+                                        @point
+                                        @if (Tour.MeetingAtHostels)
+                                        {
+                                        <a href="@($"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(point)}")" target="_blank" rel="noopener">Map <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                                        }
+                                    </span>
+                                }
+                            </dd>
+                        }
+                        @if (Tour.Phone is { } phone)
+                        {
+                            <dt>Questions</dt>
+                            <dd><a href="@($"tel:{new string(phone.Where(c => char.IsDigit(c) || c == '+').ToArray())}")">@phone</a></dd>
+                        }
+                    </dl>
+                </div>
+                @if (Tour.KnowBeforeYouGo is not null || Tour.MoreInfo.Count > 0)
+                {
+                    <div class="tour-know__rule" aria-hidden="true"></div>
+                    <div class="tour-know__folds">
+                        @if (Tour.KnowBeforeYouGo is { } know)
+                        {
+                            <h3 class="tour-know__title">What to know</h3>
+                            <div class="tour-know__html tour-know__what">@((MarkupString)know)</div>
+                        }
+                        @* Policies and the rest can be long, so they fold away. *@
+                        @foreach (var info in Tour.MoreInfo)
+                        {
+                            <details class="tour-know__fold">
+                                <summary>@info.Title <i class="fa-solid fa-plus" aria-hidden="true"></i></summary>
+                                <div class="tour-know__html">@((MarkupString)info.Html)</div>
+                            </details>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public SiteTour Tour { get; set; } = null!;
+
+    /// <summary>Duration, group size and pick-up, those the tour has.</summary>
+    private IReadOnlyList<(string Label, string Value)> Facts =>
+    [
+        .. new (string, string?)[]
+        {
+            ("Duration", string.IsNullOrEmpty(Tour.Duration) ? null : Tour.Duration),
+            ("Group size", Tour.GroupSize),
+            ("Pick up", Tour.Pickups.Count switch { 0 => null, 1 => Tour.Pickups[0], var n => $"{n} pick-up points" }),
+        }.Where(f => f.Item2 is not null).Select(f => (f.Item1, f.Item2!)),
+    ];
+}

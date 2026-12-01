@@ -28,6 +28,9 @@ public sealed class SiteOptions
 
     public bool EmbedHostelBooking => HostelBooking.Equals("Embed", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary><c>Basket</c>: stays are booked on the hostel's own page, in the basket with tours (step 1: no payment yet).</summary>
+    public bool BasketHostelBooking => HostelBooking.Equals("Basket", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The site's address in links sent by email (e.g. confirming a new email); the website's unless set (development).</summary>
     public string? PublicUrl { get; set; }
 
@@ -120,6 +123,7 @@ internal sealed class GetSiteChromeHandler(IAppDbContext db, SiteCache cache, IO
                 BookableHostels = [.. hostels.Where(h => h.Bookable).Select(h => new SiteLink { Id = h.Id, Name = h.Name, Slug = SiteCache.Slug(h.UrlSlug, h.Name) })],
                 CaptchaSiteKey = captcha.Value.SiteKey,
                 HostelBookingConversion = site.Analytics.HostelBookingConversion,
+                StayBooking = site.BasketHostelBooking,
                 Seo = new SiteSeo
                 {
                     SiteName = site.SiteName,
@@ -194,6 +198,20 @@ internal sealed class GetSiteHostelHandler(IAppDbContext db, SiteCache cache) : 
         await cache.GetAsync($"site:hostel:{query.Slug.ToLowerInvariant()}", () => LoadAsync(query.Slug, cancellationToken));
 
     // Ordered by Id: legacy read these unsorted, i.e. in the tables' key order, which is what the live site shows.
+    /// <summary>
+    /// As legacy: the published tours in the hostel's locations (by id), or every published tour (by name) when it has
+    /// none there. Also the stay booking's tours.
+    /// </summary>
+    internal static async Task<IQueryable<Domain.Catalog.Tours.Tour>> HostelTours(IAppDbContext db, DefaultIdType hostelId, CancellationToken cancellationToken)
+    {
+        var locationIds = db.PropertyDestinationLookups.Where(l => l.PropertyId == hostelId).Select(l => l.DestinationId);
+        var there = db.Tours.AsNoTracking()
+            .Where(t => t.PublishToSite == true && db.TourDestinationLookups.Any(l => l.TourId == t.Id && locationIds.Contains(l.DestinationId)));
+        return await there.AnyAsync(cancellationToken)
+            ? there.OrderBy(t => t.Id)
+            : db.Tours.AsNoTracking().Where(t => t.PublishToSite == true).OrderBy(t => t.Name);
+    }
+
     private async Task<SiteHostel> LoadAsync(string slug, CancellationToken cancellationToken)
     {
         var published = await db.Properties.AsNoTracking()
@@ -209,6 +227,7 @@ internal sealed class GetSiteHostelHandler(IAppDbContext db, SiteCache cache) : 
             {
                 p.Name, p.PageTitle, p.PageSubTitle, p.H1, p.H2, p.MetaDescription, p.MetaKeywords, p.CustomSeoScripts,
                 p.ImagePath, p.VideoPath, p.Description,
+                StayBookable = p.CloudbedsPropertyId != null && p.CloudbedsApiKey != null,
             })
             .SingleAsync(cancellationToken);
         var images = await db.PropertyImages.AsNoTracking().Where(i => i.PropertyId == match.Id)
@@ -225,17 +244,9 @@ internal sealed class GetSiteHostelHandler(IAppDbContext db, SiteCache cache) : 
             })
             .ToListAsync(cancellationToken);
 
-        // As legacy: the tours in the hostel's locations, or every published tour when it has none there.
-        var locationIds = db.PropertyDestinationLookups.Where(l => l.PropertyId == match.Id).Select(l => l.DestinationId);
-        var tours = await db.Tours.AsNoTracking()
-            .Where(t => t.PublishToSite == true && db.TourDestinationLookups.Any(l => l.TourId == t.Id && locationIds.Contains(l.DestinationId)))
-            .OrderBy(t => t.Id)
+        var tours = await (await HostelTours(db, match.Id, cancellationToken))
             .Select(t => new { t.Id, t.Name, t.UrlSlug, t.ShortDescription, t.ImagePath })
             .ToListAsync(cancellationToken);
-        if (tours.Count == 0)
-            tours = await db.Tours.AsNoTracking().Where(t => t.PublishToSite == true).OrderBy(t => t.Name)
-                .Select(t => new { t.Id, t.Name, t.UrlSlug, t.ShortDescription, t.ImagePath })
-                .ToListAsync(cancellationToken);
 
         // As legacy Property/Index: the browser title and head scripts come from the CMS page titled
         // "Hostels - {name}" (the hostel's own SeoPageTitle wasn't used); the description and keywords are the
@@ -250,6 +261,7 @@ internal sealed class GetSiteHostelHandler(IAppDbContext db, SiteCache cache) : 
             Slug = SiteCache.Slug(match.UrlSlug, match.Name),
             PageTitle = hostel.PageTitle,
             PageSubTitle = hostel.PageSubTitle,
+            StayBookable = hostel.StayBookable,
             Seo = new PageSeo
             {
                 Name = hostel.Name,

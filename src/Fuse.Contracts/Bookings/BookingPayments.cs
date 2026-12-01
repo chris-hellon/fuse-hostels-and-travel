@@ -53,8 +53,12 @@ public sealed record ConfirmedTour
     public string? Phone { get; init; }
     /// <summary>"4 hours", "2 days", or null.</summary>
     public string? Duration { get; init; }
-    /// <summary>The tour's booking confirmation text (HTML): meeting point and what to know.</summary>
-    public string? Details { get; init; }
+    /// <summary>Where to meet (plain text): the tour's own meeting point, else the booked pick up hostel's name and address.</summary>
+    public string? MeetingPoint { get; init; }
+    /// <summary>Know before you go: what to wear or bring (HTML).</summary>
+    public string? KnowBeforeYouGo { get; init; }
+    /// <summary>The tour's cancellation policy, else the standard one (HTML).</summary>
+    public string? CancellationPolicy { get; init; }
     /// <summary>What's included (HTML).</summary>
     public string? Included { get; init; }
     /// <summary>A Google Maps link to the pick up (or the tour's address), or null when there's nowhere to point to.</summary>

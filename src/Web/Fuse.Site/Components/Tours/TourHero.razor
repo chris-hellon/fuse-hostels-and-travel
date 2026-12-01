@@ -1,0 +1,71 @@
+@* A tour's page header, as the hostels' (HostelHero's styles): its name, huge, on a black panel (its category as the
+   tilted purple label), its duration, group size and price, Book this tour (to the booking card), and its photos in
+   an offset frame beside it. Without a tour yet (loading) a shimmer stands in for the name. *@
+@inherits JsComponent
+
+<section id="headerBanner" class="hostel-hero tour-hero">
+    <div class="hostel-hero__copy">
+        @if (Tour is null)
+        {
+            <h1 class="hostel-hero__name" aria-hidden="true"><span class="skeleton skeleton--dark banner-title-skeleton"></span></h1>
+        }
+        else
+        {
+            <h1 class="hostel-hero__name" style="@HeroTitle.Style(Tour.Heading)">
+                @if (Tour.CategoryName is { } category)
+                {
+                    <span class="tilted hostel-hero__sub">@category</span>
+                }
+                @Tour.Heading
+            </h1>
+            @if (Facts.Count > 0)
+            {
+                <ul class="hostel-hero__facts">
+                    @foreach (var (icon, text) in Facts)
+                    {
+                        <li><i class="@($"fa-solid {icon}")" aria-hidden="true"></i>@text</li>
+                    }
+                </ul>
+            }
+            <div class="hostel-hero__cta">
+                <a class="btn btn-primary btn-lg" href="#book" @onclick='() => ScrollAsync("book")' @onclick:preventDefault="true">Book this tour</a>
+            </div>
+        }
+    </div>
+    <div class="hostel-hero__photo">
+        <div class="hostel-hero__frame" style="@BackgroundStyle">
+            @if (Photos is { Count: > 1 })
+            {
+                <Slideshow Images="Photos" />
+            }
+            else if (Tour is null)
+            {
+                <LoadingMessage Class="banner-loading" Text="Loading the tour…" />
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    /// <summary>Null while the tour loads.</summary>
+    [Parameter] public SiteTour? Tour { get; set; }
+
+    /// <summary>Its gallery with its main photo first (a slideshow when there's more than one).</summary>
+    private IReadOnlyList<string>? Photos => Tour is null ? null
+        : [.. new[] { Tour.ImagePath }.Concat(Tour.Images).Where(p => !string.IsNullOrEmpty(p)).Distinct().Select(p => p!)];
+
+    private string BackgroundStyle => Photos is { Count: > 1 } || string.IsNullOrEmpty(Tour?.ImagePath) ? ""
+        : $"background-image:{CdnImages.Background(Tour.ImagePath, 1800)};";
+
+    private IReadOnlyList<(string Icon, string Text)> Facts => Tour is null ? [] :
+    [
+        .. new (string, string?)[]
+        {
+            ("fa-clock", string.IsNullOrEmpty(Tour.Duration) ? null : Tour.Duration),
+            ("fa-users", Tour.GroupSize),
+            ("fa-tag", Tour.Prices.Count == 0 ? null : $"From {Money.Usd(Tour.Prices.Min(p => p.Price))}"),
+        }.Where(f => f.Item2 is not null).Select(f => (f.Item1, f.Item2!)),
+    ];
+
+    private Task ScrollAsync(string target) => Js.InvokeVoidAsync("scrollToSection", target).AsTask();
+}

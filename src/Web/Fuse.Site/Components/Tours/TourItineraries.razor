@@ -1,0 +1,64 @@
+@* A tour's itineraries under its description, as the description's own itinerary steps look (numbered down a dashed
+   line, _tour-page.scss): each section's title, subtitle, description, highlights and photos. Several itineraries (e.g.
+   3 days and 4 days) get a button each to switch between them. Only when the tour has one. *@
+
+@if (Tour.Itineraries.Count > 0)
+{
+    var itinerary = Tour.Itineraries[Math.Min(_shown, Tour.Itineraries.Count - 1)];
+    <div class="tour-itinerary has-parallax-scroll">
+        <span class="tilted tour-itinerary__title">Itinerary</span>
+        @if (Tour.Itineraries.Count > 1)
+        {
+            <div class="tour-itinerary__choices" role="tablist" aria-label="Itineraries">
+                @for (var i = 0; i < Tour.Itineraries.Count; i++)
+                {
+                    var index = i;
+                    <button type="button" role="tab" aria-selected="@(index == _shown ? "true" : "false")"
+                            class="@($"btn btn-sm {(index == _shown ? "btn-primary" : "btn-outline-primary")}")" @onclick="() => _shown = index">@Tour.Itineraries[index].Header</button>
+                }
+            </div>
+        }
+        <div class="tour-story">
+            <p class="tour-story__label"><strong>@itinerary.Header@(itinerary.Title is { } title ? $" · {title}" : "")</strong></p>
+            @if (itinerary.Introduction is { } intro)
+            {
+                <div class="tour-itinerary__intro">@((MarkupString)intro)</div>
+            }
+            <ol class="tour-story__steps">
+                @foreach (var section in itinerary.Sections)
+                {
+                    <li>
+                        <strong class="tour-story__step is-day">@section.Title</strong>
+                        @if (section.SubTitle is { } sub)
+                        {
+                            <span class="tour-itinerary__sub">@sub</span>
+                        }
+                        @if (section.Description is { } description)
+                        {
+                            <div class="tour-itinerary__text">@((MarkupString)description)</div>
+                        }
+                        @if (section.Highlights is { } highlights)
+                        {
+                            <div class="tour-itinerary__highlights"><span>Highlights</span>@((MarkupString)highlights)</div>
+                        }
+                        @if (section.Images.Count > 0)
+                        {
+                            <div class="tour-itinerary__photos">
+                                @foreach (var image in section.Images)
+                                {
+                                    <span class="offcut-image-border"><img src="@CdnImages.Sized(image, 500)" alt="" loading="lazy" /></span>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public SiteTour Tour { get; set; } = null!;
+
+    private int _shown;
+}

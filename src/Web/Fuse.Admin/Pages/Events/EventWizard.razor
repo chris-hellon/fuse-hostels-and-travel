@@ -1,6 +1,6 @@
 @* Create / edit an event. Every step edits an EventDraft; Save sends it all in one command. *@
 
-<ModalWizard TModel="EventDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
+<ModalWizard Help="events/create-an-event" TModel="EventDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
         @(IsCreate ? "Create Event" : "Edit Event")
@@ -14,7 +14,7 @@
             <WizardStep TModel="EventDraft" Title="Content" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["ShortDescription"])" OnLeaveAsync="_ => Task.FromResult(ContentIsValid())">
                 <ContentSections @ref="_content" Sections="_sections" />
             </WizardStep>
-            <WizardStep TModel="EventDraft" Title="Schedule" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["StartDate", "EndDate", "RecurrenceInterval", "RecurrenceEndDate", "RecurrenceDaysOfWeek", "TimeSlots"])" OnLeaveAsync="_ => Task.FromResult(_schedule?.Validate() ?? true)">
+            <WizardStep TModel="EventDraft" Title="Schedule" Help="events/dates-and-repeating-events" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["StartDate", "EndDate", "RecurrenceInterval", "RecurrenceEndDate", "RecurrenceDaysOfWeek", "TimeSlots"])" OnLeaveAsync="_ => Task.FromResult(_schedule?.Validate() ?? true)">
                 <EventScheduleStep @ref="_schedule" Draft="_draft" />
             </WizardStep>
             <WizardStep TModel="EventDraft" Title="Hostels">

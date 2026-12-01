@@ -1,7 +1,7 @@
 @* Legacy Add Tour(s): choose tours, a price and departure for each, then pick up and guests. When the
    choice is exactly a package's tours it offers the package; when it qualifies for a pack, the pack. *@
 
-<ModalWizard TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@FinishText">
+<ModalWizard Help="tour-bookings/change-a-booking" TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@FinishText">
     <TitleContent>
         <MudIcon Icon="@Icons.Material.Filled.AddLocationAlt" Class="mr-3 mb-n1" />Add Tour(s)
     </TitleContent>

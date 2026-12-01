@@ -6,6 +6,7 @@
             <MudIcon Icon="@(Redirect is null ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
             @(Redirect is null ? "Create Redirect" : "Edit Redirect")
         </MudText>
+        <DialogHelp Guide="pages-seo/redirect-an-old-address" />
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">
