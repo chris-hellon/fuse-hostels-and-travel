@@ -25,19 +25,32 @@
         }
 
         @* Each modal creates its form when it opens, so a form never shows a previous visit's entries or errors. *@
-        <FuseModal @bind-Open="_signInOpen" Title="@(_forgotPassword ? "FORGOT PASSWORD" : "SIGN IN")">
-            @if (_forgotPassword)
-            {
-                <ForgotPasswordForm Back="() => _forgotPassword = false" />
-            }
-            else
-            {
-                <SignInForm SignedIn="() => _signInOpen = false" ForgotPassword="() => _forgotPassword = true" />
-            }
-        </FuseModal>
-        <FuseModal @bind-Open="_bookNowOpen" Title="BOOK NOW">
+        <SiteSheet @bind-Open="_signInOpen" Split="true" Kicker="@(_forgotPassword ? "Forgotten it?" : "Welcome back")" Title="@(_forgotPassword ? "New password" : "Sign in")">
+            <Aside>
+                <ul class="site-sheet__perks">
+                    <li><i class="fas fa-ticket" aria-hidden="true"></i>Your bookings in one place</li>
+                    <li><i class="fas fa-bolt" aria-hidden="true"></i>Your details filled in at checkout</li>
+                    <li><i class="fas fa-tag" aria-hidden="true"></i>Our best price, booking direct</li>
+                </ul>
+            </Aside>
+            <ChildContent>
+                @if (_forgotPassword)
+                {
+                    <h3 class="site-sheet__title">Reset your password</h3>
+                    <ForgotPasswordForm Back="() => _forgotPassword = false" />
+                }
+                else
+                {
+                    <h3 class="site-sheet__title">Your account</h3>
+                    <p class="site-sheet__lede">Stayed with us before? Sign in with your email.</p>
+                    <SignInForm SignedIn="() => _signInOpen = false" ForgotPassword="() => _forgotPassword = true" />
+                    <p class="site-sheet__note">New here? <b>No account needed</b>: book as a guest and checkout sets one up.</p>
+                }
+            </ChildContent>
+        </SiteSheet>
+        <SiteSheet @bind-Open="_bookNowOpen" Title="Book now" Lede="A bed, a tour, or both: it all goes in one booking.">
             <BookNowChoice Tours="_bookNowTours" Chosen="() => _bookNowOpen = false" />
-        </FuseModal>
+        </SiteSheet>
         @if (_enquiry is { } enquiry)
         {
             <TourEnquiryDialog @bind-Open="_enquiryOpen" TourId="enquiry.Id" TourName="@enquiry.Name" />

@@ -1,68 +1,103 @@
-@* The Book modal: a hostel stay (legacy's form: hostel and dates, on to Cloudbeds) or a tour (choose one, on to its
-   page to pick a departure). The pills switch between them. *@
+@* The Book now pop-up's content: A stay or A tour. A stay: the hostel (its photo card; a choice of them when there are
+   several), check in and check out (the site's date picker), then See rooms on the hostel's page (or legacy's booking
+   page when stays aren't booked on the site). A tour: the tours as photo cards, and all of them. *@
 @inject NavigationManager Navigation
 
-<ul class="nav nav-pills justify-content-center mb-4 book-now-choice" role="tablist">
-    <li class="nav-item" role="presentation">
-        <button type="button" role="tab" class="@Pill(!_tours)" aria-selected="@(!_tours ? "true" : "false")" @onclick="() => _tours = false">
-            <i class="fas fa-bed me-2" aria-hidden="true"></i>HOSTELS
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button type="button" role="tab" class="@Pill(_tours)" aria-selected="@(_tours ? "true" : "false")" @onclick="() => _tours = true">
-            <i class="fas fa-route me-2" aria-hidden="true"></i>TOURS
-        </button>
-    </li>
-</ul>
+<div class="book-choice" role="tablist" aria-label="What to book">
+    <button type="button" role="tab" aria-selected="@(!_tours ? "true" : "false")" class="@($"book-choice__opt is-stay{(!_tours ? " is-on" : "")}")" @onclick="() => _tours = false">
+        <i class="fas fa-bed" aria-hidden="true"></i>
+        <span><b>A stay</b><small>Beds and rooms</small></span>
+    </button>
+    <button type="button" role="tab" aria-selected="@(_tours ? "true" : "false")" class="@($"book-choice__opt is-tour{(_tours ? " is-on" : "")}")" @onclick="() => _tours = true">
+        <i class="fas fa-person-hiking" aria-hidden="true"></i>
+        <span><b>A tour</b><small>@TourList.Count tour@(TourList.Count == 1 ? "" : "s") from the hostel</small></span>
+    </button>
+</div>
 
-<div class="container-fluid booking-banner" role="tabpanel">
+<div class="book-choice__panel" role="tabpanel">
     @if (_tours)
     {
-        <form class="row" novalidate @onsubmit="ShowTour">
-            <div class="col-lg-12 mb-3 position-relative">
-                <div style="min-height:47px;">
-                    <FuseSelect Label="Tour" Options="TourOptions" Class="h-100 bg-white" @bind-Value="_tour" @bind-Value:after="() => _tourError = null" />
-                </div>
-                <Validation Message="@_tourError" />
-            </div>
-            <div class="col-lg-12">
-                <button class="btn btn-primary w-100" type="submit">See Dates &amp; Book</button>
-            </div>
-        </form>
-        <a class="book-now-choice__all" href="/tours" @onclick="Chosen">Browse all tours <i class="fas fa-arrow-right-long ms-1" aria-hidden="true"></i></a>
+        <div class="book-choice__tours">
+            @for (var i = 0; i < Math.Min(6, TourList.Count); i++)
+            {
+                var tour = TourList[i];
+                <a class="book-choice__tour" href="@($"/tours/{tour.Slug}")" style="@($"--c: {Colours[i % Colours.Length]}")" @onclick="Chosen" @key="tour.Id">
+                    <span class="book-choice__photo" style="@(tour.ImagePath is null ? null : $"background-image:{CdnImages.Background(tour.ImagePath, 400)}")"></span>
+                    <b>@EventDisplay.WithoutEmoji(EventDisplay.PlainLetters(tour.Name))</b>
+                </a>
+            }
+        </div>
+        <a class="btn btn-outline-primary book-choice__all" href="/tours" @onclick="Chosen">See all @TourList.Count tours <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
     }
     else
     {
-        <BookNowForm Style="BookNowStyle.Modal" />
+        @if (Hostels.Count > 1)
+        {
+            <p class="book-choice__label">Which hostel?</p>
+        }
+        <div class="book-choice__hostels">
+            @foreach (var hostel in Hostels)
+            {
+                var on = hostel.Id == Hostel?.Id;
+                <button type="button" class="@($"book-choice__hostel{(on ? " is-on" : "")}")" aria-pressed="@(Hostels.Count > 1 ? (on ? "true" : "false") : null)" @onclick="() => _hostelId = hostel.Id" @key="hostel.Id">
+                    <span class="book-choice__photo" style="@(Photo(hostel) is { } photo ? $"background-image:{CdnImages.Background(photo, 300)}" : null)"></span>
+                    <span><small>@(Hostels.Count > 1 ? "Hostel" : "Your hostel")</small><b>FUSE @hostel.Name</b><em>15% off booking direct</em></span>
+                </button>
+            }
+        </div>
+        <div class="book-choice__dates">
+            <button type="button" class="stay-summary__tile" @onclick="PickDates"><small>Check in</small><b>@_checkIn.ToString("ddd d MMM")</b><i class="far fa-calendar" aria-hidden="true"></i></button>
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            <button type="button" class="stay-summary__tile" @onclick="PickDates"><small>Check out</small><b>@_checkOut.ToString("ddd d MMM")</b><i class="far fa-calendar" aria-hidden="true"></i></button>
+        </div>
+        <button type="button" class="btn btn-primary book-choice__go" disabled="@(Hostel is null)" @onclick="SeeRoomsAsync">See rooms <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button>
     }
 </div>
 
 @code {
     [CascadingParameter] private SiteChrome? Chrome { get; set; }
+    [CascadingParameter] private ISiteDialogs Dialogs { get; set; } = null!;
 
     /// <summary>Start on tours (e.g. opened from a tour's page).</summary>
     [Parameter] public bool Tours { get; set; }
-    /// <summary>A tour was chosen (the modal closes; its page opens).</summary>
+    /// <summary>Something was chosen (the pop-up closes; its page opens).</summary>
     [Parameter] public EventCallback Chosen { get; set; }
 
+    private static readonly string[] Colours = ["#ab3dff", "rgb(255, 102, 102)", "rgb(251, 98, 246)", "#d1ac00"];
+
     private bool _tours;
-    private string? _tour, _tourError;
+    private DefaultIdType? _hostelId;
+    private DateOnly _checkIn = Today, _checkOut = Today.AddDays(1);
+
+    private static DateOnly Today => DateOnly.FromDateTime(EventDates.Now);
+
+    /// <summary>The hostels to book (the ones taking online bookings; else every hostel, to its page).</summary>
+    private IReadOnlyList<SiteLink> Hostels => Chrome?.BookableHostels is { Count: > 0 } bookable ? bookable : Chrome?.Hostels ?? [];
+
+    private SiteLink? Hostel => Hostels.FirstOrDefault(h => h.Id == _hostelId) ?? (Hostels is [var only] ? only : null);
+
+    private IReadOnlyList<SiteLink> TourList => Chrome?.Tours ?? [];
 
     protected override void OnInitialized() => _tours = Tours;
 
-    private IReadOnlyList<FuseSelect.SelectOption> TourOptions =>
-        [.. (Chrome?.Tours ?? []).Select(t => new FuseSelect.SelectOption(t.Slug, t.Name))];
+    private string? Photo(SiteLink hostel) => hostel.ImagePath ?? Chrome?.Hostels.FirstOrDefault(h => h.Id == hostel.Id)?.ImagePath;
 
-    private static string Pill(bool active) => $"nav-link mb-0{(active ? " active" : "")}";
-
-    private async Task ShowTour()
+    private void PickDates() => Dialogs.PickDates(_checkIn, _checkOut, (start, end) =>
     {
-        if (string.IsNullOrEmpty(_tour))
-        {
-            _tourError = "Please select a Tour";
+        (_checkIn, _checkOut) = (start, end);
+        return InvokeAsync(StateHasChanged);
+    });
+
+    private async Task SeeRoomsAsync()
+    {
+        if (Hostel is not { } hostel)
             return;
-        }
         await Chosen.InvokeAsync();
-        Navigation.NavigateTo($"/tours/{_tour}");
+        var dates = $"checkin={_checkIn:yyyy-MM-dd}&checkout={_checkOut:yyyy-MM-dd}";
+        if (Chrome?.StayBooking == true)
+            Navigation.NavigateTo($"/hostels/{hostel.Slug}?{dates}#book");
+        else
+            // A server route that redirects to the hostel's Cloudbeds booking page, so a full load.
+            Navigation.NavigateTo($"/hostel-booking/{hostel.Slug}?{dates}", forceLoad: true);
     }
 }

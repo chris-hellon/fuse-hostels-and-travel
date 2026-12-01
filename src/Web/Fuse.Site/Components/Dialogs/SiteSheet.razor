@@ -1,0 +1,78 @@
+@* The site's own pop-up (Sign in, Book now): a black brand panel (the tilted kicker, the big title, a line and, beside
+   the form on a wide screen, an aside) and the white content. Centred on a wide screen (Split: the brand on the left);
+   on a phone it slides up from the bottom. Clicking outside or Escape closes it. Under the date picker (1065). *@
+@inherits JsComponent
+
+@if (Open)
+{
+    <div class="site-sheet-backdrop" @onclick="CloseAsync"></div>
+    <div class="@($"site-sheet{(Split ? " site-sheet--split" : "")}")" role="dialog" aria-modal="true" aria-labelledby="@_titleId"
+         tabindex="-1" @onkeydown="KeyDownAsync">
+        <span class="site-sheet__handle d-lg-none" aria-hidden="true"></span>
+        <div class="site-sheet__brand">
+            <button type="button" class="site-sheet__x" aria-label="Close" @onclick="CloseAsync"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            @if (Kicker is not null)
+            {
+                <span class="tilted">@Kicker</span>
+            }
+            <h2 id="@_titleId">@TitleMarkup</h2>
+            @if (Lede is not null)
+            {
+                <p>@Lede</p>
+            }
+            @if (Aside is not null)
+            {
+                <div class="site-sheet__aside d-none d-lg-block">@Aside</div>
+            }
+        </div>
+        <div class="site-sheet__body">@ChildContent</div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string? Kicker { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lede { get; set; }
+    /// <summary>The brand on the left of the content on a wide screen (its last word outlined), not over it.</summary>
+    [Parameter] public bool Split { get; set; }
+    /// <summary>Under the brand's title on a wide screen (Sign in's reasons to have an account).</summary>
+    [Parameter] public RenderFragment? Aside { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private readonly string _titleId = $"sheet-{Guid.NewGuid():N}";
+    private bool _locked;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open == _locked)
+            return;
+        _locked = Open;
+        await Js.InvokeVoidAsync("lockScroll", Open);
+    }
+
+    /// <summary>Split: "Sign" then "in" outlined on its own line.</summary>
+    private RenderFragment TitleMarkup => __builder =>
+    {
+        var words = Title.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (Split && words.Length > 1)
+        {
+            <text>@words[0]</text><span>@string.Join(' ', words[1..])</span>
+        }
+        else
+        {
+            <text>@Title</text>
+        }
+    };
+
+    private Task CloseAsync() => OpenChanged.InvokeAsync(false);
+
+    private Task KeyDownAsync(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    protected override async Task OnDisposeAsync()
+    {
+        if (_locked)
+            await Js.InvokeVoidAsync("lockScroll", false);
+    }
+}

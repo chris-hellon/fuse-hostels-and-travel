@@ -1,0 +1,206 @@
+// The site's own pop-up (Components/Dialogs/SiteSheet: Sign in, Book now) and what's in it (Components/Account/SignInForm's
+// password eye, Components/Booking/BookNowChoice). Centred on a wide screen; on a phone a sheet from the bottom.
+
+$sh-ink: #090511;
+$sh-purple: #ab3dff;
+$sh-pink: #eacfff;
+$sh-mustard: #d1ac00;
+$sh-mute: #6b6578;
+$sh-line: #e6e1ec;
+
+.site-sheet-backdrop { position: fixed; inset: 0; z-index: 1055; background: rgba($sh-ink, .62); }
+
+.site-sheet {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1056;
+  width: min(640px, calc(100vw - 48px));
+  max-height: 90vh;
+  overflow-y: auto;
+  border: 2px solid $sh-ink;
+  background: #fff;
+  box-shadow: 10px 10px 0 0 $sh-mustard;
+  color: $sh-ink;
+  text-align: left;
+  transform: translate(-50%, -50%);
+  overscroll-behavior: contain;
+
+  &:focus { outline: none; }
+}
+
+.site-sheet--split { display: grid; grid-template-columns: 330px minmax(0, 1fr); width: min(780px, calc(100vw - 48px)); box-shadow: 10px 10px 0 0 $sh-purple; }
+
+.site-sheet__handle { display: block; width: 44px; height: 5px; margin: 10px auto; background: #cfc8dc; }
+
+.site-sheet__brand {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 24px 22px;
+  background: $sh-ink;
+  color: #fff;
+
+  &::before { content: ""; position: absolute; top: -50px; right: -60px; width: 240px; height: 240px; background: radial-gradient(ellipse at center, #fff 0 30%, transparent 30%) 0 0 / 16px 16px; opacity: .1; pointer-events: none; }
+  > * { position: relative; }
+  span.tilted { background: $sh-purple; font-size: 1.05rem; }
+
+  h2 {
+    margin: 8px 60px 0 0;
+    color: #fff;
+    font-family: var(--mdb-font-din-2014-narrow-bold);
+    font-size: 3rem !important;
+    line-height: .88;
+    text-shadow: -4px 0 $sh-purple;
+    text-transform: uppercase;
+
+    span { margin-left: .25em; }
+  }
+
+  > p { margin: 8px 0 0; color: #cfc8dc; font-size: .88rem; }
+  .site-sheet--split & { padding: 34px 28px; }
+}
+
+.site-sheet__x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid #fff;
+  background: none;
+  color: #fff;
+}
+
+.site-sheet__aside { margin-top: 22px; }
+
+.site-sheet__perks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .14); color: #cfc8dc; font-size: .86rem; }
+  i { display: grid; flex: 0 0 auto; place-items: center; width: 26px; height: 26px; background: $sh-mustard; color: $sh-ink; font-size: .7rem; }
+}
+
+.site-sheet__body {
+  padding: 22px 24px 24px;
+  .site-sheet--split & { padding: 40px 30px 26px; }
+  .container-fluid { padding: 0; }
+  .btn-block, .btn.w-100 { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; }
+  .btn-link { min-height: 44px; font-family: var(--mdb-font-din-2014-demi); font-size: .66rem; letter-spacing: .13em; }
+}
+
+h3.site-sheet__title { margin: 0 0 4px; font-family: var(--mdb-font-din-2014-narrow-bold); font-size: 2rem !important; line-height: 1; text-transform: uppercase; }
+p.site-sheet__lede { margin: 0 0 18px; color: $sh-mute; font-size: .88rem; }
+p.site-sheet__note { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid $sh-line; color: $sh-mute; font-size: .8rem; text-align: center; b { color: $sh-ink; } }
+
+// The password, with an eye to show it as typed.
+.fuse-password { position: relative; input { padding-right: 48px !important; } }
+.fuse-password__eye { position: absolute; top: 50%; right: 6px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: $sh-purple; transform: translateY(-50%); }
+
+// ---- Book now ---------------------------------------------------------------------------------------------------
+
+.book-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.book-choice__opt {
+  --c: #{$sh-mustard};
+  --on: #{$sh-ink};
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2px solid $sh-ink;
+  background: #fff;
+  color: $sh-ink;
+  text-align: left;
+  opacity: .55;
+  transition: opacity .15s, box-shadow .15s;
+
+  &.is-tour { --c: #{$sh-purple}; --on: #fff; }
+  > i { display: grid; flex: 0 0 auto; place-items: center; width: 40px; height: 40px; border: 2px solid $sh-ink; font-size: 1rem; }
+  b { display: block; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.35rem; line-height: 1; text-transform: uppercase; }
+  small { display: block; margin-top: 2px; color: $sh-mute; font-size: .74rem; }
+  &.is-on { box-shadow: 5px 5px 0 0 var(--c); opacity: 1; > i { background: var(--c); color: var(--on); } }
+}
+
+.book-choice__panel { margin-top: 18px; }
+p.book-choice__label { margin: 0 0 8px; color: $sh-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .6rem; letter-spacing: .14em; text-transform: uppercase; }
+
+.book-choice__hostels { display: grid; gap: 10px; }
+
+.book-choice__hostel {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  padding: 0;
+  border: 2px solid $sh-ink;
+  background: #fff;
+  color: $sh-ink;
+  text-align: left;
+
+  > span:last-child { padding: 12px 14px; }
+  small { display: block; color: $sh-mute; font-family: var(--mdb-font-din-2014-demi); font-size: .56rem; letter-spacing: .14em; text-transform: uppercase; }
+  b { display: block; margin-top: 3px; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1.35rem; line-height: 1; text-transform: uppercase; }
+  em { display: inline-block; margin-top: 6px; padding: 2px 6px; border: 1.5px solid $sh-ink; background: rgb(255, 102, 102); font-family: var(--mdb-font-din-2014-demi); font-size: .55rem; font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
+  .book-choice__hostels:has(> :nth-child(2)) &:not(.is-on) { opacity: .6; }
+  .book-choice__hostels:has(> :nth-child(2)) &.is-on { box-shadow: 4px 4px 0 0 $sh-mustard; }
+}
+
+.book-choice__photo { display: block; min-height: 84px; border-right: 2px solid $sh-ink; background: $sh-ink center / cover no-repeat; }
+
+.book-choice__dates { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 14px 0 16px; > i { color: $sh-mute; } }
+.book-choice__go { display: flex !important; align-items: center; justify-content: center; width: 100%; min-height: 52px; }
+
+.book-choice__tours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+.book-choice__tour {
+  display: block;
+  border: 2px solid $sh-ink;
+  background: #fff;
+  box-shadow: 4px 4px 0 0 var(--c);
+  color: $sh-ink;
+
+  &:hover, &:focus { color: $sh-purple; }
+  .book-choice__photo { height: 86px; min-height: 0; border-right: 0; border-bottom: 2px solid $sh-ink; }
+  b { display: block; padding: 8px 10px 10px; font-family: var(--mdb-font-din-2014-narrow-bold); font-weight: normal; font-size: 1rem; line-height: 1.02; text-transform: uppercase; }
+}
+
+.book-choice__all { display: flex !important; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 16px; }
+
+// ---- Phones: a sheet from the bottom ---------------------------------------------------------------------------------
+
+@media (max-width: 991px) {
+  .site-sheet, .site-sheet--split {
+    display: block;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 92vh;
+    border: 0;
+    border-top: 3px solid $sh-ink;
+    box-shadow: none;
+    transform: none;
+    animation: site-sheet-in .25s ease-out;
+  }
+
+  .site-sheet__brand, .site-sheet--split .site-sheet__brand { padding: 18px 16px 16px; }
+  .site-sheet__brand h2 { font-size: 2.6rem !important; }
+  .site-sheet__body, .site-sheet--split .site-sheet__body { padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+
+  .book-choice { gap: 10px; }
+  .book-choice__opt { padding: 10px; > i { width: 34px; height: 34px; } b { font-size: 1.15rem; } small { display: none; } }
+  .book-choice__tours { display: flex; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .book-choice__tour { flex: 0 0 150px; }
+}
+
+@media (min-width: 992px) {
+  // The brand beside the form: the title's last word on its own line, outlined.
+  .site-sheet--split .site-sheet__brand h2 { font-size: 3.6rem !important; span { display: block; margin-left: 0; color: transparent; -webkit-text-stroke: 2px #fff; text-shadow: none; } }
+}
+
+@keyframes site-sheet-in { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .site-sheet { animation: none; } }

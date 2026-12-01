@@ -8,7 +8,13 @@
                 <Validation Message="@_emailError" Style="@null" />
             </div>
             <div class="col-lg-12">
-                <OutlineInput Id="LoginModal_Password" Label="Password" Class="mb-4" @bind-Value="_password" type="password" autocomplete="current-password" />
+                <OutlineInput Id="LoginModal_Password" Label="Password" Class="mb-4 fuse-password" @bind-Value="_password" type="@(_show ? "text" : "password")" autocomplete="current-password">
+                    <Icon>
+                        <button type="button" class="fuse-password__eye" aria-label="@(_show ? "Hide password" : "Show password")" aria-pressed="@(_show ? "true" : "false")" @onclick="() => _show = !_show">
+                            <i class="@($"far {(_show ? "fa-eye-slash" : "fa-eye")}")" aria-hidden="true"></i>
+                        </button>
+                    </Icon>
+                </OutlineInput>
                 <Validation Message="@_passwordError" Style="@null" />
             </div>
         </div>
@@ -38,6 +44,8 @@
     private string _email = "", _password = "";
     private string? _error, _emailError, _passwordError;
     private bool _busy;
+    /// <summary>The password shown as typed (the eye).</summary>
+    private bool _show;
 
     private async Task SubmitAsync()
     {

@@ -90,7 +90,7 @@ else
                     @if (_quote!.Stay is { } stay)
                     {
                         <div class="trip-group"><i class="fas fa-bed is-stay" aria-hidden="true"></i>Your stay</div>
-                        <TripStayCard Stay="stay" Photo="@HostelPhoto(stay.HostelId)" OnRemove="RemoveStayAsync" />
+                        <TripStayCard Stay="stay" Photo="@HostelPhoto(stay.HostelId)" OnRemove="RemoveStayAsync" OnDelete="Basket.ClearStayAsync" />
                     }
                     @if (_quote.Lines.Count > 0)
                     {

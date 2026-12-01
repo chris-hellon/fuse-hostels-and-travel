@@ -2,7 +2,10 @@
    at its rate (the discount tagged, the standard price crossed out) with Remove, any problem, and a link back to the
    hostel's rooms to change the dates or rooms. *@
 
-<article class="trip-stay">
+@* Phones: swipe the whole card left for Delete (the stay; data-swipe, fuse.js); each room's Remove is on a wide screen. *@
+<div class="swipe swipe--card" data-swipe>
+<button type="button" class="swipe__delete" aria-label="@($"Delete your stay at {Stay.HostelName}")" @onclick="() => OnDelete.InvokeAsync()"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete</button>
+<article class="trip-stay swipe__front">
     <div class="trip-stay__top">
         <span class="trip-stay__photo" style="@(Photo is null ? null : $"background-image:{CdnImages.Background(Photo, 400)}")"></span>
         <div>
@@ -21,9 +24,7 @@
     </div>
     @foreach (var room in Stay.Rooms)
     {
-        <div class="swipe" data-swipe @key="(room.RoomTypeId, room.RateId)">
-        <button type="button" class="swipe__delete" aria-label="@($"Delete {room.RoomTypeName}")" @onclick="() => OnRemove.InvokeAsync((room.RoomTypeId, room.RateId))"><i class="fas fa-trash-can" aria-hidden="true"></i>Delete</button>
-        <div class="trip-stay__room swipe__front">
+        <div class="trip-stay__room" @key="(room.RoomTypeId, room.RateId)">
             <div>
                 <b>@room.Quantity × @room.RoomTypeName</b>
                 <small>@(room.RateName)@(room.Private ? $" · {room.Guests} guest{(room.Guests == 1 ? "" : "s")} a room" : "")</small>
@@ -45,15 +46,17 @@
             </span>
             <button type="button" class="trip-remove" aria-label="@($"Remove {room.RoomTypeName}")" @onclick="() => OnRemove.InvokeAsync((room.RoomTypeId, room.RateId))">Remove</button>
         </div>
-        </div>
     }
     <a class="trip-card__foot" href="@($"/hostels/{Stay.HostelSlug}?checkin={Stay.CheckIn:yyyy-MM-dd}&checkout={Stay.CheckOut:yyyy-MM-dd}#book")">
         <span>Change dates or rooms</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
     </a>
 </article>
+</div>
 
 @code {
     [Parameter, EditorRequired] public BasketStayQuote Stay { get; set; } = null!;
     [Parameter] public string? Photo { get; set; }
     [Parameter] public EventCallback<(string RoomTypeId, string RateId)> OnRemove { get; set; }
+    /// <summary>The whole stay swiped away (phones).</summary>
+    [Parameter] public EventCallback OnDelete { get; set; }
 }
