@@ -1,56 +1,56 @@
 @using Fuse.Contracts.Tours
 
 <StepToolbar Subtitle="@Summary">
-    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">Add price</MudButton>
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">@L["Add price"]</MudButton>
 </StepToolbar>
-<SavedWithParentNote Parent="tour" />
+<SavedWithParentNote Parent="@L["tour"]" />
 
 @if (Draft.Prices.Count == 0)
 {
     <div class="admin-empty">
         <MudIcon Icon="@Icons.Material.Outlined.Sell" Size="Size.Large" Class="mud-text-secondary" />
-        <MudText Typo="Typo.body2">No prices yet. Use <b>Add price</b>; dates need at least one.</MudText>
+        <MudText Typo="Typo.body2">@L.Rich("No prices yet. Use {0}; dates need at least one.", UiText.Bold(L["Add price"]))</MudText>
     </div>
 }
 else
 {
     <MudTable T="PriceDraft" Items="Draft.Prices" Context="price" Hover="true" Dense="true" Elevation="0" Class="admin-subtable" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
-            <MudTh Style="width: 110px">Price</MudTh>
-            <MudTh>Title</MudTh>
-            <MudTh>Duration</MudTh>
-            <MudTh>Season</MudTh>
-            <MudTh>Commission</MudTh>
-            <MudTh Style="text-align: center">On website</MudTh>
-            <MudTh Style="text-align: center">In house only</MudTh>
-            <MudTh>Dates</MudTh>
+            <MudTh Style="width: 110px">@L["Price"]</MudTh>
+            <MudTh>@L["Title"]</MudTh>
+            <MudTh>@L["Duration"]</MudTh>
+            <MudTh>@L["Season"]</MudTh>
+            <MudTh>@L["Commission"]</MudTh>
+            <MudTh Style="text-align: center">@L["On website"]</MudTh>
+            <MudTh Style="text-align: center">@L["In house only"]</MudTh>
+            <MudTh>@L["Dates"]</MudTh>
             <MudTh Style="width: 96px"></MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Price">
+            <MudTd DataLabel="@L["Price"]">
                 <span class="admin-amount">$@price.Details.Price.ToString("N2")</span>
                 @if (price.IsNew)
                 {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">New</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">@L["New"]</MudChip>
                 }
             </MudTd>
-            <MudTd DataLabel="Title">
+            <MudTd DataLabel="@L["Title"]">
                 <div>@price.Details.Title</div>
                 @if (!string.IsNullOrWhiteSpace(price.Details.Description))
                 {
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@price.Details.Description</MudText>
                 }
             </MudTd>
-            <MudTd DataLabel="Duration">@Duration(price.Details)</MudTd>
-            <MudTd DataLabel="Season">@Season(price.Details)</MudTd>
-            <MudTd DataLabel="Commission">
+            <MudTd DataLabel="@L["Duration"]">@Duration(price.Details)</MudTd>
+            <MudTd DataLabel="@L["Season"]">@Season(price.Details)</MudTd>
+            <MudTd DataLabel="@L["Commission"]">
                 @if (price.Details.CommissionAmount is > 0)
                 {
                     <div>$@price.Details.CommissionAmount.Value.ToString("N2")</div>
                     @if (price.Details.CommissionMinimumPax.HasValue)
                     {
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                            min @price.Details.CommissionMinimumPax pax @(price.Details.CommissionScope == CommissionScope.PerDay ? "per day" : "per departure")
+                            @(price.Details.CommissionScope == CommissionScope.PerDay ? L.Format("min {0} pax per day", price.Details.CommissionMinimumPax) : L.Format("min {0} pax per departure", price.Details.CommissionMinimumPax))
                         </MudText>
                     }
                 }
@@ -59,12 +59,12 @@ else
                     <span class="mud-text-secondary">—</span>
                 }
             </MudTd>
-            <MudTd DataLabel="On website" Style="text-align: center"><YesNo Value="price.Details.PublishToWebsite" /></MudTd>
-            <MudTd DataLabel="In house only" Style="text-align: center"><YesNo Value="price.Details.InHouseOnly" /></MudTd>
-            <MudTd DataLabel="Dates">@Draft.DatesFor(price).Count</MudTd>
+            <MudTd DataLabel="@L["On website"]" Style="text-align: center"><YesNo Value="price.Details.PublishToWebsite" /></MudTd>
+            <MudTd DataLabel="@L["In house only"]" Style="text-align: center"><YesNo Value="price.Details.InHouseOnly" /></MudTd>
+            <MudTd DataLabel="@L["Dates"]">@Draft.DatesFor(price).Count</MudTd>
             <MudTd Class="admin-row-actions">
-                <MudTooltip Text="Edit"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(price)" aria-label="Edit" /></MudTooltip>
-                <MudTooltip Text="Delete"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(price)" aria-label="Delete" /></MudTooltip>
+                <MudTooltip Text="@L["Edit"]"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(price)" aria-label="@L["Edit"]" /></MudTooltip>
+                <MudTooltip Text="@L["Delete"]"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(price)" aria-label="@L["Delete"]" /></MudTooltip>
             </MudTd>
         </RowTemplate>
     </MudTable>
@@ -75,9 +75,9 @@ else
 
     private string Summary => Draft.Prices.Count switch
     {
-        0 => "No prices yet",
-        1 => "1 price",
-        var n => $"{n} prices",
+        0 => L["No prices yet"],
+        1 => L.Format("{0} price", 1),
+        var n => L.Format("{0} prices", n),
     };
 
     private async Task EditAsync(PriceDraft? price)
@@ -94,29 +94,30 @@ else
         var dates = Draft.DatesFor(price);
         if (dates.Any(d => d.Booked))
         {
-            Snackbar.Add("This price has dates with bookings, so it can't be deleted.", Severity.Warning);
+            Snackbar.Add(L["This price has dates with bookings, so it can't be deleted."], Severity.Warning);
             return;
         }
         var name = $"{price.Details.Title} (${price.Details.Price:N2})";
         var detail = dates.Count == 0 ? null
-            : $"Its {dates.Count:N0} upcoming date{(dates.Count == 1 ? "" : "s")} will be removed too.";
-        if (await Dialogs.ConfirmAsync("Delete this price?", $"{name} will be removed when you save the tour.",
-                "Delete price", "Keep price", detail))
+            : dates.Count == 1 ? L.Format("Its {0} upcoming date will be removed too.", dates.Count.ToString("N0"))
+            : L.Format("Its {0} upcoming dates will be removed too.", dates.Count.ToString("N0"));
+        if (await Dialogs.ConfirmAsync(L["Delete this price?"], L.Format("{0} will be removed when you save the tour.", name),
+                L["Delete price"], L["Keep price"], detail))
             Draft.RemovePrice(price);
     }
 
-    private static string Duration(TourPriceInput p)
+    private string Duration(TourPriceInput p)
     {
-        string? Part(decimal? value, string unit) => value is > 0 ? $"{value.Value:0.##} {unit}{(value == 1 ? "" : "s")}" : null;
-        var parts = new[] { Part(p.DayDuration, "day"), Part(p.NightDuration, "night"), Part(p.HourDuration, "hour") }.OfType<string>().ToList();
+        string? Part(decimal? value, string one, string many) => value is > 0 ? string.Format(value == 1 ? one : many, value.Value.ToString("0.##")) : null;
+        var parts = new[] { Part(p.DayDuration, L["{0} day"], L["{0} days"]), Part(p.NightDuration, L["{0} night"], L["{0} nights"]), Part(p.HourDuration, L["{0} hour"], L["{0} hours"]) }.OfType<string>().ToList();
         return parts.Count == 0 ? "—" : string.Join(", ", parts);
     }
 
-    private static string Season(TourPriceInput p) => (p.MonthFrom, p.MonthTo) switch
+    private string Season(TourPriceInput p) => (p.MonthFrom, p.MonthTo) switch
     {
-        (null or "", null or "") => "All year",
+        (null or "", null or "") => L["All year"],
         var (from, to) when from == to || string.IsNullOrEmpty(to) => from!,
-        (null or "", var to) => $"Until {to}",
+        (null or "", var to) => L.Format("Until {0}", to),
         var (from, to) => $"{from} – {to}",
     };
 }

@@ -6,13 +6,13 @@
 @implements IDisposable
 
 <ModalWizard Help="tour-bookings/make-a-booking" TModel="BookingDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CloseAsync" CanSave="@(_draft?.Editor.Cancelled != true)"
-             CancelText="@(_draft?.Editor.Cancelled == true ? "Close" : "Cancel")">
+             CancelText="@(_draft?.Editor.Cancelled == true ? L["Close"] : L["Cancel"])">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Booking" : $"Edit Booking {_draft?.Editor.Reference}")
+        @(IsCreate ? L["Create Booking"] : L.Format("Edit Booking {0}", _draft?.Editor.Reference))
         @if (_draft?.Editor.Cancelled == true)
         {
-            <span class="status-pill status-pill--bad ml-2">Cancelled</span>
+            <span class="status-pill status-pill--bad ml-2">@L["Cancelled"]</span>
         }
     </TitleContent>
     <BannerContent>
@@ -22,7 +22,7 @@
                 <div class="d-flex align-center flex-wrap gap-2">
                     <span class="flex-grow-1">@(_conflict ?? ChangedElsewhereText)</span>
                     <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" Disabled="_reloading" OnClick="ReloadAsync">
-                        Reload
+                        @L["Reload"]
                     </MudButton>
                 </div>
             </MudAlert>
@@ -31,13 +31,13 @@
     <ChildContent>
         @if (_draft is not null)
         {
-            <WizardStep TModel="BookingDraft" Title="Booking Details" Validate="() => _details?.Validate() ?? true">
+            <WizardStep TModel="BookingDraft" Title="@L["Booking Details"]" Validate="() => _details?.Validate() ?? true">
                 <BookingDetailsStep @ref="_details" Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="BookingDraft" Title="Tours" OnLeaveAsync="_ => Task.FromResult(_tours?.Validate() ?? true)">
+            <WizardStep TModel="BookingDraft" Title="@L["Tours"]" OnLeaveAsync="_ => Task.FromResult(_tours?.Validate() ?? true)">
                 <BookingToursStep @ref="_tours" Draft="_draft" OnSavedChange="SavedChanged" />
             </WizardStep>
-            <WizardStep TModel="BookingDraft" Title="Summary">
+            <WizardStep TModel="BookingDraft" Title="@L["Summary"]">
                 <BookingSummaryStep Draft="_draft" />
             </WizardStep>
         }
@@ -100,8 +100,8 @@
         {
             var changes = _loaded is not null && _latest is not null ? BookingVersion.Changes(_loaded, _latest) : [];
             return changes.Count == 0
-                ? "This booking was changed by someone else (e.g. a payment or refund). Reload to see the latest before saving."
-                : $"This booking was changed by someone else: {string.Join("; ", changes)}. Reload to see the latest before saving.";
+                ? L["This booking was changed by someone else (e.g. a payment or refund). Reload to see the latest before saving."]
+                : L.Format("This booking was changed by someone else: {0}. Reload to see the latest before saving.", string.Join("; ", changes));
         }
     }
 
@@ -201,8 +201,8 @@
     /// <summary>Loads the booking as it's saved now, discarding the draft (after asking, when it has unsaved changes).</summary>
     private async Task ReloadAsync()
     {
-        if (_draft is { HasChanges: true } && !await Dialogs.ConfirmAsync("Discard your changes?",
-                "Reloading shows the booking as it's saved now, so the changes you've made here and not saved are lost.", "Reload", "Keep editing"))
+        if (_draft is { HasChanges: true } && !await Dialogs.ConfirmAsync(L["Discard your changes?"],
+                L["Reloading shows the booking as it's saved now, so the changes you've made here and not saved are lost."], L["Reload"], L["Keep editing"]))
             return;
 
         _reloading = true;
@@ -262,7 +262,7 @@
             Refresh();
             return false;
         }
-        Snackbar.Add(draft.IsCreate ? "Booking created." : "Booking saved.", Severity.Success);
+        Snackbar.Add(draft.IsCreate ? L["Booking created."] : L["Booking saved."], Severity.Success);
 
         // As legacy: a new card booking goes straight to its payment QR code.
         if (draft.IsCreate && editor.PaymentMethod == BookingPaymentMethod.Stripe)

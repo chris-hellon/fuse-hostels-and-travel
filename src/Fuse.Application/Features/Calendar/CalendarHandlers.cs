@@ -1,3 +1,4 @@
+using Fuse.Application.Features.Identity;
 using Fuse.Application.Common.Files;
 using Fuse.Application.Features.Bookings;
 using Fuse.Application.Features.Tours;
@@ -81,8 +82,9 @@ internal sealed class ListDepartureGuestsHandler(IAppDbContext db, ITenantContex
                 .Select(b => new { b.InvoiceId, b.Id })
                 .ToListAsync(cancellationToken))
             .GroupBy(b => b.InvoiceId).ToDictionary(g => g.Key, g => g.First().Id);
+        var staff = await UserKinds.StaffAmongAsync(db, rows.Select(r => r.GuestId), cancellationToken);
         return [.. rows.Select(r => new DepartureGuest(r.GuestId, r.Reference, r.GuestName, r.WaiverSigned == true, r.PickupLocation,
-            bookings.TryGetValue(r.Reference, out var id) ? id : null))];
+            bookings.TryGetValue(r.Reference, out var id) ? id : null, r.GuestId is { } guestId && staff.Contains(guestId)))];
     }
 }
 

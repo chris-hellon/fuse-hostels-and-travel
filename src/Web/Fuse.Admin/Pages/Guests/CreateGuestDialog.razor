@@ -10,8 +10,8 @@
         </MudForm>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync">Create</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync">@L["Create"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -32,7 +32,7 @@
 
         _saving = true;
         string? id = null;
-        var ok = await Snackbar.TryAsync(async () => id = await Api.Send(new CreateGuest(_profile)), "Guest created.");
+        var ok = await Snackbar.TryAsync(async () => id = await Api.Send(new CreateGuest(_profile)), L["Guest created."]);
         _saving = false;
         if (ok)
             Dialog.Close(DialogResult.Ok(id));

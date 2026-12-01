@@ -3,71 +3,71 @@
 
 <MudGrid Spacing="3">
     <MudItem xs="12" md="6">
-        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.FirstName" For="() => Profile.FirstName" Label="First name" Required="true" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.FirstName" For="() => Profile.FirstName" Label="@L["First name"]" Required="true" />
         @Hint(Suggested?.FirstName, Profile.FirstName, v => Profile.FirstName = v)
     </MudItem>
     <MudItem xs="12" md="6">
-        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.LastName" For="() => Profile.LastName" Label="Last name" Required="true" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.LastName" For="() => Profile.LastName" Label="@L["Last name"]" Required="true" />
         @Hint(Suggested?.LastName, Profile.LastName, v => Profile.LastName = v)
     </MudItem>
     <MudItem xs="12" md="6">
-        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.Email" For="() => Profile.Email" Label="Email" InputType="InputType.Email" Required="EmailRequired" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.Email" For="() => Profile.Email" Label="@L["Email"]" InputType="InputType.Email" Required="EmailRequired" />
     </MudItem>
     <MudItem xs="12" md="6">
-        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.PhoneNumber" For="() => Profile.PhoneNumber" Label="Phone number" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.PhoneNumber" For="() => Profile.PhoneNumber" Label="@L["Phone number"]" />
         @Hint(Suggested?.PhoneNumber, Profile.PhoneNumber, v => Profile.PhoneNumber = v)
     </MudItem>
     @if (!Compact)
     {
         <MudItem xs="12" md="4">
-            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.DateOfBirth" Label="Date of birth" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
+            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.DateOfBirth" Label="@L["Date of birth"]" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
             @DateHint(Suggested?.DateOfBirth, Profile.DateOfBirth, v => Profile.DateOfBirth = v)
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudAutocomplete T="string" Variant="Variant.Outlined" @bind-Value="Profile.Nationality" Label="Nationality" SearchFunc="SearchCountries"
+            <MudAutocomplete T="string" Variant="Variant.Outlined" @bind-Value="Profile.Nationality" Label="@L["Nationality"]" SearchFunc="SearchCountries"
                              ToStringFunc="Countries.DisplayName" MaxItems="null" Clearable="true" CoerceValue="true" />
             @Hint(Suggested?.Nationality, Countries.DisplayName(Profile.Nationality), v => Profile.Nationality = v)
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudSelect T="string" Variant="Variant.Outlined" @bind-Value="Profile.Gender" Label="Gender" Clearable="true">
+            <MudSelect T="string" Variant="Variant.Outlined" @bind-Value="Profile.Gender" Label="@L["Gender"]" Clearable="true">
                 @foreach (var gender in Genders.Options)
                 {
-                    <MudSelectItem Value="gender">@gender</MudSelectItem>
+                    <MudSelectItem Value="gender">@L[gender]</MudSelectItem>
                 }
             </MudSelect>
             @Hint(Suggested?.Gender, Genders.DisplayName(Profile.Gender), v => Profile.Gender = v)
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.Address" Label="Address" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.Address" Label="@L["Address"]" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.City" Label="City" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.City" Label="@L["City"]" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.ZipPostalCode" Label="Zip / postal code" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.ZipPostalCode" Label="@L["Zip / postal code"]" />
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.PassportNumber" Label="Passport number" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="Profile.PassportNumber" Label="@L["Passport number"]" />
             @Hint(Suggested?.PassportNumber, Profile.PassportNumber, v => Profile.PassportNumber = v)
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudAutocomplete T="string" Variant="Variant.Outlined" @bind-Value="Profile.PassportIssuingCountry" Label="Passport issuing country"
+            <MudAutocomplete T="string" Variant="Variant.Outlined" @bind-Value="Profile.PassportIssuingCountry" Label="@L["Passport issuing country"]"
                              ToStringFunc="Countries.DisplayName" SearchFunc="SearchCountries" MaxItems="null" Clearable="true" CoerceValue="true" />
             @Hint(Suggested?.PassportIssuingCountry, Countries.DisplayName(Profile.PassportIssuingCountry), v => Profile.PassportIssuingCountry = v)
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.PassportIssueDate" Label="Passport issue date" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
+            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.PassportIssueDate" Label="@L["Passport issue date"]" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
             @DateHint(Suggested?.PassportIssueDate, Profile.PassportIssueDate, v => Profile.PassportIssueDate = v)
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.PassportExpiryDate" Label="Passport expiry date" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
+            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.PassportExpiryDate" Label="@L["Passport expiry date"]" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
             @DateHint(Suggested?.PassportExpiryDate, Profile.PassportExpiryDate, v => Profile.PassportExpiryDate = v)
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.VisaIssueDate" Label="Visa issue date" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
+            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.VisaIssueDate" Label="@L["Visa issue date"]" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.VisaExpiryDate" Label="Visa expiry date" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
+            <MudDatePicker Variant="Variant.Outlined" @bind-Date="Profile.VisaExpiryDate" Label="@L["Visa expiry date"]" DateFormat="dd/MM/yyyy" Editable="true" Clearable="true" />
         </MudItem>
     }
 </MudGrid>

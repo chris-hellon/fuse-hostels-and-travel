@@ -31,12 +31,14 @@ public sealed record HelpRelease(string Id, string Title, string? Subtitle, IRea
 
 /// <summary>
 /// The admin's Help: guides written as Markdown files in Help/en (built into this assembly), shown to each person for the
-/// areas their role can open. The Markdown is a small, fixed subset (see <see cref="Render"/>); a Vietnamese set can sit in
-/// Help/vi later.
+/// areas their role can open. The Markdown is a small, fixed subset (see <see cref="Render"/>). Help/vi holds the same
+/// guides in Vietnamese (title, summary and text only: order, permission, routes and release always come from the English);
+/// a guide not translated yet shows in English.
 /// </summary>
 public static partial class HelpLibrary
 {
-    public const string Language = "en";
+    public const string English = "en";
+    public static readonly string[] Languages = [English, "vi"];
     /// <summary>Where the guides' screenshots are served from (Fuse.Admin's wwwroot/help).</summary>
     public const string ScreenshotPath = "/_content/Fuse.Admin/help/";
 
@@ -93,11 +95,23 @@ public static partial class HelpLibrary
             "Payments, staff bookings and in-house guests with no tours.", [FuseResource.Reports], ["/admin/reports"]),
     ];
 
-    private static readonly Lazy<IReadOnlyList<HelpGuide>> AllGuides = new(LoadGuides);
-    private static readonly Lazy<IReadOnlyList<HelpRelease>> AllReleases = new(LoadReleases);
+    private static readonly Lazy<Dictionary<string, IReadOnlyList<HelpGuide>>> AllGuides = new(LoadAllGuides);
+    private static readonly Lazy<Dictionary<string, IReadOnlyList<HelpRelease>>> AllReleases = new(() =>
+        Languages.ToDictionary(l => l, l => LoadReleases(l) is { Count: > 0 } releases ? releases : LoadReleases(English)));
 
-    public static IReadOnlyList<HelpGuide> Guides => AllGuides.Value;
-    public static IReadOnlyList<HelpRelease> Releases => AllReleases.Value;
+    /// <summary>The English guides.</summary>
+    public static IReadOnlyList<HelpGuide> Guides => AllGuides.Value[English];
+    public static IReadOnlyList<HelpRelease> Releases => AllReleases.Value[English];
+
+    /// <summary>The guides in <paramref name="language"/> (each falling back to English until it's translated).</summary>
+    public static IReadOnlyList<HelpGuide> GuidesIn(string? language) => AllGuides.Value.GetValueOrDefault(language ?? English) ?? Guides;
+
+    /// <summary>What's New in <paramref name="language"/> (English until it's translated).</summary>
+    public static IReadOnlyList<HelpRelease> ReleasesIn(string? language) => AllReleases.Value.GetValueOrDefault(language ?? English) ?? Releases;
+
+    /// <summary>The guides translated into <paramref name="language"/> ("area/slug"), for the tests.</summary>
+    public static IReadOnlySet<string> Translated(string language) =>
+        LoadGuides(language).Select(g => $"{g.Area}/{g.Slug}").ToHashSet();
 
     /// <summary>The newest release (What's New's badge counts its changes).</summary>
     public static string? CurrentRelease => Releases.FirstOrDefault()?.Id;
@@ -111,11 +125,11 @@ public static partial class HelpLibrary
 
     public static HelpArea? Area(string key) => Areas.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
-    public static IReadOnlyList<HelpGuide> InArea(ClaimsPrincipal user, string area) =>
-        [.. Guides.Where(g => g.Area.Equals(area, StringComparison.OrdinalIgnoreCase) && CanSee(user, g)).OrderBy(g => g.Order).ThenBy(g => g.Title)];
+    public static IReadOnlyList<HelpGuide> InArea(ClaimsPrincipal user, string area, string? language = null) =>
+        [.. GuidesIn(language).Where(g => g.Area.Equals(area, StringComparison.OrdinalIgnoreCase) && CanSee(user, g)).OrderBy(g => g.Order).ThenBy(g => g.Title)];
 
-    public static HelpGuide? Guide(string area, string slug) =>
-        Guides.FirstOrDefault(g => g.Area.Equals(area, StringComparison.OrdinalIgnoreCase) && g.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
+    public static HelpGuide? Guide(string area, string slug, string? language = null) =>
+        GuidesIn(language).FirstOrDefault(g => g.Area.Equals(area, StringComparison.OrdinalIgnoreCase) && g.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A change is shown when its guide is one the person can see (or it has none).</summary>
     public static bool CanSee(ClaimsPrincipal user, HelpChange change) =>
@@ -140,12 +154,12 @@ public static partial class HelpLibrary
     }
 
     /// <summary>Guides with every word searched for (in the title, summary or text), titles first.</summary>
-    public static IReadOnlyList<HelpGuide> Search(ClaimsPrincipal user, string query)
+    public static IReadOnlyList<HelpGuide> Search(ClaimsPrincipal user, string query, string? language = null)
     {
         var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (words.Length == 0)
             return [];
-        return [.. Guides.Where(g => CanSee(user, g))
+        return [.. GuidesIn(language).Where(g => CanSee(user, g))
             .Where(g => words.All(w => $"{g.Title} {g.Summary} {g.Text}".Contains(w, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(g => words.Count(w => g.Title.Contains(w, StringComparison.OrdinalIgnoreCase)))
             .ThenBy(g => g.Title)];
@@ -171,14 +185,33 @@ public static partial class HelpLibrary
     }
 
     // Embedded under their own paths (Fuse.Admin.csproj): help/{language}/{area}/{order}-{slug}.md, help/{language}/whats-new.md.
-    private static string Prefix => $"help/{Language}/";
+    private static string Prefix(string language) => $"help/{language}/";
 
-    private static IReadOnlyList<HelpGuide> LoadGuides()
+    /// <summary>
+    /// English as written; other languages take each English guide's metadata with the translated title, summary and
+    /// text when there is a translation (same area and file name), else the English guide.
+    /// </summary>
+    private static Dictionary<string, IReadOnlyList<HelpGuide>> LoadAllGuides()
+    {
+        var english = LoadGuides(English);
+        var all = new Dictionary<string, IReadOnlyList<HelpGuide>> { [English] = english };
+        foreach (var language in Languages.Where(l => l != English))
+        {
+            var translated = LoadGuides(language).ToDictionary(g => (g.Area, g.Slug));
+            all[language] = [.. english.Select(g => translated.TryGetValue((g.Area, g.Slug), out var t)
+                ? g with { Title = t.Title, Summary = t.Summary, Html = t.Html, Text = t.Text }
+                : g)];
+        }
+        return all;
+    }
+
+    private static IReadOnlyList<HelpGuide> LoadGuides(string language)
     {
         var guides = new List<HelpGuide>();
-        foreach (var (name, text) in Resources(Prefix))
+        var prefix = Prefix(language);
+        foreach (var (name, text) in Resources(prefix))
         {
-            var parts = name[Prefix.Length..].Split('/');
+            var parts = name[prefix.Length..].Split('/');
             if (parts is not [var area, var file] || !file.EndsWith(".md", StringComparison.Ordinal) || file.StartsWith('_') || Area(area) is null)
                 continue; // whats-new.md, notes
             var slug = file[..^3];
@@ -197,9 +230,9 @@ public static partial class HelpLibrary
     /// <summary>"60-uncancel-a-booking" → "uncancel-a-booking": the number only orders the files.</summary>
     private static string Slugged(string file) => LeadingNumber().Replace(file, "");
 
-    private static IReadOnlyList<HelpRelease> LoadReleases()
+    private static IReadOnlyList<HelpRelease> LoadReleases(string language)
     {
-        var text = Resources(Prefix).FirstOrDefault(r => r.Name == Prefix + "whats-new.md").Text ?? "";
+        var text = Resources(Prefix(language)).FirstOrDefault(r => r.Name == Prefix(language) + "whats-new.md").Text ?? "";
         var releases = new List<HelpRelease>();
         string? id = null, title = null, subtitle = null;
         var changes = new List<HelpChange>();
@@ -320,7 +353,7 @@ public static partial class HelpLibrary
                 EndParagraph();
                 EndList();
                 var box = line[2..].Trim();
-                var warning = box.StartsWith("**Warning", StringComparison.OrdinalIgnoreCase);
+                var warning = box.StartsWith("**Warning", StringComparison.OrdinalIgnoreCase) || box.StartsWith("**Cảnh báo", StringComparison.OrdinalIgnoreCase);
                 html.Append($"<div class=\"help-box{(warning ? " help-box--warning" : "")}\">").Append(Inline(box)).Append("</div>");
             }
             else if (Image(line) is { } image)

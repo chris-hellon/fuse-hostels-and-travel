@@ -5,18 +5,18 @@
 <ModalWizard Help="site-content/write-a-travel-guide" TModel="TravelGuideDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Travel Guide" : "Edit Travel Guide")
+        @(IsCreate ? L["Create Travel Guide"] : L["Edit Travel Guide"])
     </TitleContent>
     <ChildContent>
         @if (_draft is not null)
         {
-            <WizardStep TModel="TravelGuideDraft" Title="Content" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Details.Title", "Details.SubTitle", "Details.ShortDescription", "Details.Description"])" OnLeaveAsync="_ => Task.FromResult(_content?.EnsureRequired() ?? true)">
+            <WizardStep TModel="TravelGuideDraft" Title="@L["Content"]" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Details.Title", "Details.SubTitle", "Details.ShortDescription", "Details.Description"])" OnLeaveAsync="_ => Task.FromResult(_content?.EnsureRequired() ?? true)">
                 <ContentSections @ref="_content" Sections="_sections" UploadImage="UploadAsync" />
             </WizardStep>
-            <WizardStep TModel="TravelGuideDraft" Title="SEO" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Details.UrlSlug"])">
+            <WizardStep TModel="TravelGuideDraft" Title="@L["SEO"]" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Details.UrlSlug"])">
                 <SeoFieldsEditor Seo="_draft.Details" SlugHint="@SlugHint" />
             </WizardStep>
-            <WizardStep TModel="TravelGuideDraft" Title="Images" OnLeaveAsync="_ => Task.FromResult(HasBanner())">
+            <WizardStep TModel="TravelGuideDraft" Title="@L["Images"]" OnLeaveAsync="_ => Task.FromResult(HasBanner())">
                 <TravelGuideImagesStep Draft="_draft" />
             </WizardStep>
         }
@@ -37,8 +37,8 @@
     private ContentSections? _content;
 
     private string SlugHint => string.IsNullOrWhiteSpace(_draft?.Details.UrlSlug)
-        ? $"The guide's web address. Leave empty to use the title: {Slugs.From(_draft?.Details.Title)}"
-        : "The guide's web address, e.g. best-bars-in-hoi-an";
+        ? L.Format("The guide's web address. Leave empty to use the title: {0}", Slugs.From(_draft?.Details.Title))
+        : L["The guide's web address, e.g. best-bars-in-hoi-an"];
 
     protected override Task OnInitializedAsync() => Snackbar.TryAsync(async () =>
     {
@@ -46,10 +46,10 @@
         var details = draft.Details;
         _sections =
         [
-            ContentSection.Fields("Details", "Title and sub title", DetailsForm(details),
+            ContentSection.Fields(L["Details"], L["Title and sub title"], DetailsForm(details),
                 () => !string.IsNullOrWhiteSpace(details.Title) && !string.IsNullOrWhiteSpace(details.SubTitle), required: true),
-            new("Short description", "On the guide's card on the Travel Guides page", () => details.ShortDescription, v => details.ShortDescription = v ?? "", Required: true),
-            new("Full description", "The guide itself", () => details.Description, v => details.Description = v ?? "", Required: true),
+            new(L["Short description"], L["On the guide's card on the Travel Guides page"], () => details.ShortDescription, v => details.ShortDescription = v ?? "", Required: true),
+            new(L["Full description"], L["The guide itself"], () => details.Description, v => details.Description = v ?? "", Required: true),
         ];
         _draft = draft;
     });
@@ -61,17 +61,17 @@
     {
         if (_draft!.Banner is not null)
             return true;
-        Snackbar.Add("Choose a banner image.", Severity.Warning);
+        Snackbar.Add(L["Choose a banner image."], Severity.Warning);
         return false;
     }
 
     private RenderFragment DetailsForm(TravelGuideInput details) =>
         @<MudGrid Spacing="3">
             <MudItem xs="12">
-                <MudTextField Label="Title" @bind-Value="details.Title" Required="true" RequiredError="Title is required" MaxLength="1024" Variant="Variant.Outlined" />
+                <MudTextField Label="@L["Title"]" @bind-Value="details.Title" Required="true" RequiredError="@L["Title is required"]" MaxLength="1024" Variant="Variant.Outlined" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField Label="Sub title" @bind-Value="details.SubTitle" Required="true" RequiredError="Sub title is required" MaxLength="1024"
+                <MudTextField Label="@L["Sub title"]" @bind-Value="details.SubTitle" Required="true" RequiredError="@L["Sub title is required"]" MaxLength="1024"
                               Variant="Variant.Outlined" Lines="2" AutoGrow="true" />
             </MudItem>
         </MudGrid>;
@@ -83,10 +83,10 @@
                 await Api.Send(new CreateTravelGuide(draft.ToChanges()));
             else
                 await Api.Send(new UpdateTravelGuide(draft.Id!.Value, draft.ToChanges()));
-        }, IsCreate ? "Travel guide created." : "Travel guide saved.");
+        }, IsCreate ? L["Travel guide created."] : L["Travel guide saved."]);
 
     private async Task<bool> CancelAsync() =>
         _draft is not { HasChanges: true }
-        || await Dialogs.ConfirmAsync("Discard your changes?", "You've changed this travel guide but haven't saved it. If you close now, those changes are lost.",
-            "Discard changes", "Keep editing");
+        || await Dialogs.ConfirmAsync(L["Discard your changes?"], L["You've changed this travel guide but haven't saved it. If you close now, those changes are lost."],
+            L["Discard changes"], L["Keep editing"]);
 }

@@ -14,6 +14,8 @@ public sealed record ManifestRow
     public DateTime? EndDate { get; init; }
     public string GuestId { get; init; } = "";
     public string GuestName { get; init; } = "";
+    /// <summary>The guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    public bool GuestIsStaff { get; init; }
     public bool WaiverSigned { get; init; }
     public BookingState Status { get; init; }
     /// <summary>The booking is paid (the status may show check in or no show instead): only an administrator can move its guests.</summary>

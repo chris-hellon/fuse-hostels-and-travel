@@ -6,7 +6,7 @@
     <TitleContent>
         <MudText Typo="Typo.h6">
             <MudIcon Icon="@(IsCreate ? Icons.Material.Outlined.Event : Icons.Material.Outlined.EditCalendar)" Class="mr-3 mb-n1" />
-            @(IsCreate ? "Add date" : "Edit date")
+            @(IsCreate ? L["Add date"] : L["Edit date"])
         </MudText>
         <DialogHelp Guide="tours/tour-dates" />
     </TitleContent>
@@ -15,37 +15,37 @@
             <MudStack Spacing="3">
                 @if (Date?.Booked == true)
                 {
-                    <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Text">This date has bookings, so only its price override can change.</MudAlert>
+                    <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Text">@L["This date has bookings, so only its price override can change."]</MudAlert>
                 }
-                <MudDatePicker Label="Date" @bind-Date="_date" MinDate="DateTime.Today" MaxDate="DateTime.Today.AddYears(2)" DateFormat="dd/MM/yyyy"
-                               Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" RequiredError="Choose a date" ReadOnly="Locked" />
-                <MudTimePicker Label="Start time" AmPm="true" @bind-Time="_time" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true"
-                               RequiredError="Choose a start time" ReadOnly="Locked" />
-                <MudSelect T="DefaultIdType?" Label="Price" @bind-Value="_priceKey" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true"
-                           RequiredError="Choose a price" ReadOnly="Locked">
+                <MudDatePicker Label="@L["Date"]" @bind-Date="_date" MinDate="DateTime.Today" MaxDate="DateTime.Today.AddYears(2)" DateFormat="dd/MM/yyyy"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" RequiredError="@L["Choose a date"]" ReadOnly="Locked" />
+                <MudTimePicker Label="@L["Start time"]" AmPm="true" @bind-Time="_time" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true"
+                               RequiredError="@L["Choose a start time"]" ReadOnly="Locked" />
+                <MudSelect T="DefaultIdType?" Label="@L["Price"]" @bind-Value="_priceKey" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true"
+                           RequiredError="@L["Choose a price"]" ReadOnly="Locked">
                     @foreach (var price in Draft.Prices)
                     {
                         <MudSelectItem T="DefaultIdType?" Value="price.Key">@price.Label</MudSelectItem>
                     }
                 </MudSelect>
-                <MudNumericField T="decimal?" Label="Price override" @bind-Value="_override" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true"
-                                 Adornment="Adornment.Start" AdornmentText="$" HelperText="Optional: charge a different price on this date." />
+                <MudNumericField T="decimal?" Label="@L["Price override"]" @bind-Value="_override" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true"
+                                 Adornment="Adornment.Start" AdornmentText="$" HelperText="@L["Optional: charge a different price on this date."]" />
                 @if (IsCreate)
                 {
-                    <MudSwitch T="bool" @bind-Value="_repeats" Label="Repeat this date" Color="Color.Primary" />
+                    <MudSwitch T="bool" @bind-Value="_repeats" Label="@L["Repeat this date"]" Color="Color.Primary" />
                     @if (_repeats)
                     {
                         <MudStack Row="true" Spacing="3">
-                            <MudNumericField T="int" Label="For" @bind-Value="_repeatCount" Min="1" Max="104" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            <MudSelect T="string" Label="Period" @bind-Value="_period" Variant="Variant.Outlined" Margin="Margin.Dense">
+                            <MudNumericField T="int" Label="@L["For"]" @bind-Value="_repeatCount" Min="1" Max="104" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            <MudSelect T="string" Label="@L["Period"]" @bind-Value="_period" Variant="Variant.Outlined" Margin="Margin.Dense">
                                 @foreach (var period in Periods)
                                 {
-                                    <MudSelectItem T="string" Value="period">@period</MudSelectItem>
+                                    <MudSelectItem T="string" Value="period">@(period switch { "Weeks" => L["Weeks"], "Months" => L["Months"], _ => L["Years"] })</MudSelectItem>
                                 }
                             </MudSelect>
                         </MudStack>
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                            Repeats on the same weekday (weeks) or the same date (months and years).
+                            @L["Repeats on the same weekday (weeks) or the same date (months and years)."]
                         </MudText>
                     }
                 }
@@ -53,8 +53,8 @@
         </MudForm>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ConfirmAsync">@(IsCreate ? "Add" : "Done")</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ConfirmAsync">@(IsCreate ? L["Add"] : L["Done"])</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -107,7 +107,7 @@
             : (RepeatEvery.Month, 12, first.AddYears(_repeatCount - 1));
         var starts = TourSchedule.Starts(first, last, every, interval, [TimeOnly.FromTimeSpan(_time.Value)]);
         var added = Draft.AddDates(starts, [priceKey], _override);
-        Snackbar.Add(added == 0 ? "That date already exists." : $"{added} date{(added == 1 ? "" : "s")} will be added when you save the tour.",
+        Snackbar.Add(added == 0 ? L["That date already exists."] : added == 1 ? L.Format("{0} date will be added when you save the tour.", added) : L.Format("{0} dates will be added when you save the tour.", added),
             added == 0 ? Severity.Info : Severity.Success);
         Dialog.Close(DialogResult.Ok(added));
     }

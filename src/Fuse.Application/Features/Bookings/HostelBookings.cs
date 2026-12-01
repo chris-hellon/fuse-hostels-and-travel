@@ -68,6 +68,7 @@ internal sealed class HostelBookings(IAppDbContext db, HostelStays stays, ICloud
                 .ToListAsync(cancellationToken))
             .GroupBy(u => u.CloudbedsGuestId!)
             .ToDictionary(g => g.Key, g => g.First());
+        var staff = await UserKinds.StaffAmongAsync(db, customers.Values.Select(c => c.Id), cancellationToken);
         var dated = found.Where(r => r.Reservation.StartDate is not null && r.Reservation.EndDate is not null).ToList();
         var tours = dated.Count == 0 ? []
             : await HostelStays.TourStartsAsync(db, [.. customers.Values.Select(c => c.Id)], dated.Min(r => r.Reservation.StartDate!.Value),
@@ -86,6 +87,7 @@ internal sealed class HostelBookings(IAppDbContext db, HostelStays stays, ICloud
                 Hostel = stay.Hostel,
                 GuestName = string.IsNullOrWhiteSpace(r.Reservation.GuestName) ? "Guest" : r.Reservation.GuestName.Trim(),
                 GuestId = customer?.Id,
+                GuestIsStaff = customer is not null && staff.Contains(customer.Id),
                 GuestEmail = PlaceholderEmails.Visible(customer?.Email),
                 GuestPhone = customer?.PhoneNumber,
                 CheckIn = stay.CheckIn,

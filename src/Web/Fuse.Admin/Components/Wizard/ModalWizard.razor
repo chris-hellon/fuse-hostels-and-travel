@@ -16,7 +16,7 @@
             <span class="modal-wizard__end">
                 <DialogHelp Guide="@(_wizard?.CurrentHelp ?? Help)" />
                 @* Not the dialog's own close button: closing must go through OnCancel (e.g. discard unsaved changes). *@
-                <MudIconButton Icon="@Icons.Material.Filled.Close" Class="modal-wizard__close" Disabled="Saving" OnClick="CancelAsync" aria-label="Close" />
+                <MudIconButton Icon="@Icons.Material.Filled.Close" Class="modal-wizard__close" Disabled="Saving" OnClick="CancelAsync" aria-label="@L["Close"]" />
             </span>
         </div>
     </TitleContent>
@@ -37,12 +37,12 @@
         }
     </DialogContent>
     <DialogActions>
-        <MudButton EndIcon="@Icons.Material.Filled.Cancel" Disabled="@(_wizard?.Busy == true || Saving)" OnClick="CancelAsync">@CancelText</MudButton>
+        <MudButton EndIcon="@Icons.Material.Filled.Cancel" Disabled="@(_wizard?.Busy == true || Saving)" OnClick="CancelAsync">@(CancelText ?? L["Cancel"])</MudButton>
         <MudSpacer />
-        <MudButton StartIcon="@Icons.Material.Filled.ArrowLeft" Disabled="@(!(_wizard?.CanGoBack ?? false) || Saving)" OnClick="() => _wizard!.BackAsync()">Back</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.ArrowLeft" Disabled="@(!(_wizard?.CanGoBack ?? false) || Saving)" OnClick="() => _wizard!.BackAsync()">@L["Back"]</MudButton>
         @if (!(_wizard?.CanFinish ?? false))
         {
-            <MudButton EndIcon="@Icons.Material.Filled.ArrowRight" Disabled="@(!(_wizard?.CanGoNext ?? false))" OnClick="() => _wizard!.NextAsync()">Next</MudButton>
+            <MudButton EndIcon="@Icons.Material.Filled.ArrowRight" Disabled="@(!(_wizard?.CanGoNext ?? false))" OnClick="() => _wizard!.NextAsync()">@L["Next"]</MudButton>
         }
         else if (CanSave)
         {
@@ -51,11 +51,11 @@
                 @if (Saving)
                 {
                     <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" Style="width: 16px; height: 16px" />
-                    <span>Saving…</span>
+                    <span>@L["Saving…"]</span>
                 }
                 else
                 {
-                    @FinishText
+                    @(FinishText ?? L["Save"])
                 }
             </MudButton>
         }
@@ -77,8 +77,8 @@
     [Parameter] public string? Help { get; set; }
     /// <summary>Shown above every step (e.g. a warning that the record changed elsewhere).</summary>
     [Parameter] public RenderFragment? BannerContent { get; set; }
-    [Parameter] public string CancelText { get; set; } = "Cancel";
-    [Parameter] public string FinishText { get; set; } = "Save";
+    [Parameter] public string? CancelText { get; set; }
+    [Parameter] public string? FinishText { get; set; }
     [Parameter] public bool CanSave { get; set; } = true;
 
     /// <summary>Saves the model; return true to close the dialog.</summary>

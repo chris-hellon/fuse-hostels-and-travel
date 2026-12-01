@@ -8,11 +8,11 @@
 {
     @if (string.IsNullOrEmpty(GuestId))
     {
-        <RowIconButton Icon="@Icons.Material.Outlined.AddShoppingCart" Label="Not a customer yet: the Cloudbeds import brings them in" Disabled="true" />
+        <RowIconButton Icon="@Icons.Material.Outlined.AddShoppingCart" Label="@L["Not a customer yet: the Cloudbeds import brings them in"]" Disabled="true" />
     }
     else
     {
-        <RowIconButton Icon="@Icons.Material.Outlined.AddShoppingCart" Label="New booking" OnClick="OpenAsync" />
+        <RowIconButton Icon="@Icons.Material.Outlined.AddShoppingCart" Label="@L["New booking"]" OnClick="OpenAsync" />
     }
 }
 

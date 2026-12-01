@@ -1,0 +1,85 @@
+@inject IAuthClient Auth
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+
+@* English / Tiếng Việt, in the app bar's quick actions. Saved on the person's account (it follows them to other devices),
+   then the page reloads in the new language. Each language is named in itself, so anyone can find theirs. *@
+
+@* While the What's New welcome page shows, the switch pulses and a callout under it says what it is, in the other
+   language (it's for the person who can't read this one), until the switch is clicked (remembered for the session,
+   so it doesn't come back after choosing a language reloads the page). *@
+<span class="@($"language-switch-wrap{(Prompting ? " is-noticed" : "")}")">
+<MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="language-switch">
+    <ActivatorContent Context="menu">
+        <button type="button" class="quick-action quick-action--text" title="@L["Language"]" aria-label="@L["Language"]"
+                disabled="@_saving" @onclick="@(e => OpenAsync(menu, e))">@(L.IsVietnamese ? "VI" : "EN")</button>
+    </ActivatorContent>
+    <ChildContent>
+        @foreach (var (code, name) in Languages)
+        {
+            <MudMenuItem OnClick="() => UseAsync(code)" Icon="@(L.Language == code ? Icons.Material.Filled.Check : "")">@name</MudMenuItem>
+        }
+    </ChildContent>
+</MudMenu>
+@if (Prompting)
+{
+    <span class="language-switch__callout" role="note">@(L.IsVietnamese ? "English? Click here" : "Tiếng Việt? Bấm vào đây")</span>
+}
+</span>
+
+@code {
+    private static readonly (string Code, string Name)[] Languages = [(UiText.English, "English"), (UiText.Vietnamese, "Tiếng Việt")];
+    private bool _saving;
+    private bool _noticed = true; // until the browser says otherwise: no flash of the callout for those who've seen it
+    private const string NoticedKey = "fuse.languageNoticed";
+
+    private bool Prompting => Welcome?.Showing == true && !_noticed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try { _noticed = await Js.InvokeAsync<string?>("sessionStorage.getItem", NoticedKey) == "1"; }
+        catch (JSException) { _noticed = false; }
+        if (!_noticed)
+            StateHasChanged();
+    }
+
+    private async Task OpenAsync(MenuContext menu, MouseEventArgs e)
+    {
+        if (!_noticed)
+        {
+            _noticed = true;
+            try { await Js.InvokeVoidAsync("sessionStorage.setItem", NoticedKey, "1"); }
+            catch (JSException) { }
+        }
+        await menu.ToggleAsync(e);
+    }
+
+    [CascadingParameter] private WelcomeState? Welcome { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Welcome is not null)
+            Welcome.Changed += Redraw;
+    }
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (Welcome is not null)
+            Welcome.Changed -= Redraw;
+    }
+
+    private async Task UseAsync(string language)
+    {
+        if (language == L.Language || _saving)
+            return;
+        _saving = true;
+        if (await Snackbar.TryAsync(() => Auth.SetLanguageAsync(language)))
+            Navigation.Refresh(forceReload: true);
+        _saving = false;
+    }
+}

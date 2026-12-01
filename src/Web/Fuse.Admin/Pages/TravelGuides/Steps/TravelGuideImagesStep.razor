@@ -3,17 +3,17 @@
 
 <MudGrid Spacing="4">
     <MudItem xs="12" md="5">
-        <ImagePicker Label="Banner image *" Hint="Shown at the top of the guide and on its card. Required." Src="@Draft.Banner" Busy="_bannerBusy"
+        <ImagePicker Label="@L["Banner image *"]" Hint="@L["Shown at the top of the guide and on its card. Required."]" Src="@Draft.Banner" Busy="_bannerBusy"
                      Pending="@(Draft.Banner is not null && Draft.Banner != _originalBanner)" OnPick="PickBannerAsync" OnRemove="() => Draft.Banner = null" />
     </MudItem>
     <MudItem xs="12" md="7">
         <div class="image-picker__label">
-            <MudText Typo="Typo.subtitle2">Slideshow</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">Optional. Shown in this order on the guide. Use the arrows to reorder.</MudText>
+            <MudText Typo="Typo.subtitle2">@L["Slideshow"]</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Optional. Shown in this order on the guide. Use the arrows to reorder."]</MudText>
         </div>
-        <ImageGallery TItem="GuideSlide" Items="Draft.Gallery" Url="s => s.DisplayUrl" Badge="@(s => s.NewUrl is null ? null : "Unsaved")" Busy="_galleryBusy"
+        <ImageGallery TItem="GuideSlide" Items="Draft.Gallery" Url="s => s.DisplayUrl" Badge="@(s => s.NewUrl is null ? null : L["Unsaved"])" Busy="_galleryBusy"
                       OnAdd="AddAsync" OnRemove="s => Draft.Gallery.Remove(s)" OnMove="Move" />
-        <SavedWithParentNote Parent="travel guide" />
+        <SavedWithParentNote Parent="@L["travel guide"]" />
     </MudItem>
 </MudGrid>
 

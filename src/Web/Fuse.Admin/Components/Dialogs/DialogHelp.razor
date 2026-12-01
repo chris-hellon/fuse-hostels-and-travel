@@ -1,8 +1,8 @@
 @inject Fuse.UI.HelpRequests HelpRequests
 
 @* The ? in an edit dialog's title: opens the help panel on the dialog's guide (the page's guide when it has none). *@
-<MudTooltip Text="Help">
-    <MudIconButton Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" Class="dialog-help" aria-label="Help for this" OnClick="() => HelpRequests.Open(Guide)" />
+<MudTooltip Text="@L["Help"]">
+    <MudIconButton Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" Class="dialog-help" aria-label="@L["Help for this"]" OnClick="() => HelpRequests.Open(Guide)" />
 </MudTooltip>
 
 @code {

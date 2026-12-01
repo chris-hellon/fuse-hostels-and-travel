@@ -1,7 +1,7 @@
 @using Fuse.Contracts.Dashboard
 @* A booking's (or guest's) state as a small coloured pill: red when it needs attention, green once checked in. *@
 
-<span class="@($"status-pill status-pill--{Tone}")">@BookingStates.Label(State)</span>
+<span class="@($"status-pill status-pill--{Tone}")">@L[BookingStates.Label(State)]</span>
 
 @code {
     [Parameter, EditorRequired] public BookingState State { get; set; }

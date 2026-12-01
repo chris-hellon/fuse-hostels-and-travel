@@ -50,7 +50,7 @@ else
         if (_adminLoaded || !IsAdminPath(context.Path))
             return;
 
-        var assemblies = await AssemblyLoader.LoadAssembliesAsync([$"{AdminAssembly}.wasm", "Heron.MudCalendar.wasm"]);
+        var assemblies = await AssemblyLoader.LoadAssembliesAsync([$"{AdminAssembly}.wasm"]);
         _additionalAssemblies.AddRange(assemblies.Where(a => a.GetName().Name == AdminAssembly));
         _adminLoaded = true;
     }

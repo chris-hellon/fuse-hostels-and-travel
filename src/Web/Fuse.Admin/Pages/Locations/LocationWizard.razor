@@ -5,16 +5,16 @@
 <ModalWizard Help="tours/locations" TModel="LocationModel" Model="_model!" Loading="_model is null" OnSave="SaveAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Location" : "Edit Location")
+        @(IsCreate ? L["Create Location"] : L["Edit Location"])
     </TitleContent>
     <ChildContent>
         @if (_model is not null)
         {
-            <WizardStep TModel="LocationModel" Title="Content" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Details.Name"])" OnLeaveAsync="_ => Task.FromResult(_content?.EnsureRequired() ?? true)">
+            <WizardStep TModel="LocationModel" Title="@L["Content"]" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Details.Name"])" OnLeaveAsync="_ => Task.FromResult(_content?.EnsureRequired() ?? true)">
                 <ContentSections @ref="_content" Sections="_sections" />
             </WizardStep>
-            <WizardStep TModel="LocationModel" Title="Image">
-                <ImagePicker Label="Banner image" Hint="Shown at the top of the location page." Src="@Preview" Pending="_model.NewImage is not null"
+            <WizardStep TModel="LocationModel" Title="@L["Image"]">
+                <ImagePicker Label="@L["Banner image"]" Hint="@L["Shown at the top of the location page."]" Src="@Preview" Pending="_model.NewImage is not null"
                              OnPick="PickImageAsync" OnRemove="RemoveImage" />
             </WizardStep>
         }
@@ -37,21 +37,21 @@
 
     private void BuildSections(LocationInput details) => _sections =
     [
-        ContentSection.Fields("Details", "Name and map", DetailsForm(details), () => !string.IsNullOrWhiteSpace(details.Name), required: true),
-        new("Short description", "A sentence or two about the location", () => details.ShortDescription, v => details.ShortDescription = v),
-        new("Description", "The main text on the location page", () => details.Description, v => details.Description = v),
-        new("Directions", "How to get there", () => details.Directions, v => details.Directions = v),
+        ContentSection.Fields(L["Details"], L["Name and map"], DetailsForm(details), () => !string.IsNullOrWhiteSpace(details.Name), required: true),
+        new(L["Short description"], L["A sentence or two about the location"], () => details.ShortDescription, v => details.ShortDescription = v),
+        new(L["Description"], L["The main text on the location page"], () => details.Description, v => details.Description = v),
+        new(L["Directions"], L["How to get there"], () => details.Directions, v => details.Directions = v),
     ];
 
     private RenderFragment DetailsForm(LocationInput details) =>
         @<MudGrid Spacing="3">
             <MudItem xs="12">
-                <MudTextField Label="Name" @bind-Value="details.Name" Required="true" RequiredError="Name is required" MaxLength="1024"
-                              Placeholder="Enter a location name" Variant="Variant.Outlined" />
+                <MudTextField Label="@L["Name"]" @bind-Value="details.Name" Required="true" RequiredError="@L["Name is required"]" MaxLength="1024"
+                              Placeholder="@L["Enter a location name"]" Variant="Variant.Outlined" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField Label="Google Maps Key" @bind-Value="details.GoogleMapsKey" Variant="Variant.Outlined"
-                              HelperText="An address for the location, to show it on a Google map" />
+                <MudTextField Label="@L["Google Maps Key"]" @bind-Value="details.GoogleMapsKey" Variant="Variant.Outlined"
+                              HelperText="@L["An address for the location, to show it on a Google map"]" />
             </MudItem>
         </MudGrid>;
 
@@ -92,7 +92,7 @@
 
     private async Task<bool> SaveAsync(LocationModel model) =>
         await Snackbar.TryAsync(async () => await Api.Send(new SaveLocation(LocationId, model.Details, model.NewImage, model.RemoveImage)),
-            IsCreate ? "Location Created." : "Location Updated.");
+            IsCreate ? L["Location Created."] : L["Location Updated."]);
 
     public sealed class LocationModel
     {

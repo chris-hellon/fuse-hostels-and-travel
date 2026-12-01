@@ -24,6 +24,15 @@ The dashboard is the first page after you sign in. It shows today at a glance. W
 3. For other dates, choose **Custom range…**, pick the first and last day, and click **Apply**.
   ![The date range menu open, with Custom range… at the bottom.](dashboard-range-menu.png)
 
+## What's new, after an update
+After the admin is updated, the first page you see is **Welcome to the new Fuse** (or **What's new in Fuse**): the changes for what you can do, grouped by area. Use **Jump to** for your area, and **Show me →** to open a change's guide beside it.
+- **Got it, don't show again** only works once you've scrolled through every change (the bar under it fills as you read). It then hides the page until the next update, on every device you use.
+- **Remind me later** hides it until you next sign in. It works three times; after that, the page stays until you've read it.
+- Opening another page only moves it aside: it's back when you return to the dashboard.
+- The **EN** / **VI** button at the top right pulses while it shows: choose your language there.
+
+You can read it again any time in **Help › What's New**. The **Staff** list's **Read What's New** column shows who has read the latest one, and when.
+
 ## Good to know
 - The totals count bookings by the day they were made, not the day of the tour.
 - Click **Reload** to bring every part of the page up to date.

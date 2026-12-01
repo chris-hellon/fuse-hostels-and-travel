@@ -15,8 +15,9 @@ The calendar shows every tour departure that has paid guests. Each one shows its
 3. Use the arrows to go back or forward, and **Today** to come back to today.
 
 ## What each view shows
-- **Month**: up to five departures on each day. If there are more, click **+N more** to see that day's full list, then **Back to month** to return.
-- **Week**: each departure at its start time. Hold the mouse over one to see its full times, guests and category.
+- **Month**: up to five departures on each day. If there are more, click **+N more** (or the day's number) to see that day's full list, then **Back to month** to return.
+- **Week**: a column for each day, with every departure's times, tour, category and guests.
+- **On a phone**: the month as a small grid of days, or the week as a strip (a dot marks days with departures), above a list of the days' departures. Tap a day to jump to it.
 - **Day**: a list of the day's departures, earliest first, with the time, the tour, its category and the number of guests.
   ![The Day view's list of departures.](calendar-day.png)
 

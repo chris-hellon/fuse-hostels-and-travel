@@ -6,7 +6,7 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">Scan to pay @Link.Amount.ToString("$#,##0.00")</MudText>
+        <MudText Typo="Typo.h6">@L.Format("Scan to pay {0}", Link.Amount.ToString("$#,##0.00"))</MudText>
         <DialogHelp Guide="tour-bookings/take-a-payment" />
     </TitleContent>
     <DialogContent>
@@ -14,28 +14,28 @@
         {
             <div class="payment-qr payment-qr--paid" role="status">
                 <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="payment-qr__tick" />
-                <MudText Typo="Typo.h6">Payment received</MudText>
-                <MudText Typo="Typo.body2" Class="mud-text-secondary">@Link.Amount.ToString("$#,##0.00") paid by card. The booking is marked paid.</MudText>
+                <MudText Typo="Typo.h6">@L["Payment received"]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@L.Format("{0} paid by card. The booking is marked paid.", Link.Amount.ToString("$#,##0.00"))</MudText>
             </div>
         }
         else
         {
         <div class="payment-qr">
-            <img src="@Link.QrCodeDataUrl" alt="Payment QR code" class="payment-qr__code" />
+            <img src="@Link.QrCodeDataUrl" alt="@L["Payment QR code"]" class="payment-qr__code" />
             <MudText Typo="Typo.body2" Class="mud-text-secondary text-center payment-qr__waiting">
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" Class="mr-2" />Waiting for the payment… this updates as soon as it goes through.
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" Class="mr-2" />@L["Waiting for the payment… this updates as soon as it goes through."]
             </MudText>
-            <MudTextField T="string" Value="@Link.Url" Label="Payment link" ReadOnly="true" Variant="Variant.Outlined" Class="payment-qr__link"
-                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy" OnAdornmentClick="CopyAsync" AdornmentAriaLabel="Copy link" />
+            <MudTextField T="string" Value="@Link.Url" Label="@L["Payment link"]" ReadOnly="true" Variant="Variant.Outlined" Class="payment-qr__link"
+                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.ContentCopy" OnAdornmentClick="CopyAsync" AdornmentAriaLabel="@L["Copy link"]" />
         </div>
         }
     </DialogContent>
     <DialogActions>
         @if (!_paid)
         {
-            <MudButton Href="@Link.Url" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew">Open checkout</MudButton>
+            <MudButton Href="@Link.Url" Target="_blank" StartIcon="@Icons.Material.Filled.OpenInNew">@L["Open checkout"]</MudButton>
         }
-        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close(DialogResult.Ok(_paid))">Done</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close(DialogResult.Ok(_paid))">@L["Done"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -88,7 +88,7 @@
     private async Task CopyAsync()
     {
         await Js.InvokeVoidAsync("navigator.clipboard.writeText", Link.Url);
-        Snackbar.Add("Payment link copied.", Severity.Success);
+        Snackbar.Add(L["Payment link copied."], Severity.Success);
     }
 
     /// <summary>Makes the link and shows it; true when the payment came through while it was open.</summary>

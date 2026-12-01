@@ -5,7 +5,7 @@
    today's tour bookings. Revenue is for administrators; suppliers only see departures. With View Reports: who to sell
    a tour to today, and the tour attach rate (both from Cloudbeds). *@
 
-<AdminPageHeader Title="Dashboard">
+<AdminPageHeader Title="@L["Dashboard"]">
     @if (!_isSupplier)
     {
         <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
@@ -19,38 +19,38 @@
                     <MudMenuItem OnClick="() => SelectRangeAsync(range)">@Label(range)</MudMenuItem>
                 }
                 <MudDivider />
-                <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(PickCustomRangeAsync, DispatchExceptionAsync)">Custom range…</MudMenuItem>
+                <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(PickCustomRangeAsync, DispatchExceptionAsync)">@L["Custom range…"]</MudMenuItem>
             </ChildContent>
         </MudMenu>
     }
-    <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Refresh" IconColor="Color.Surface" OnClick="ReloadAsync">Reload</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Refresh" IconColor="Color.Surface" OnClick="ReloadAsync">@L["Reload"]</MudButton>
 </AdminPageHeader>
 
 <MudGrid Spacing="3">
     @if (!_isSupplier)
     {
         <MudItem xs="12" sm="@(_isAdmin ? 4 : 6)">
-            <StatCard Icon="@Icons.Material.Filled.BookOnline" Label="Today's Tour Bookings" Value="@_stats?.TodaysBookings.ToString()" />
+            <StatCard Icon="@Icons.Material.Filled.BookOnline" Label="@L["Today's Tour Bookings"]" Value="@_stats?.TodaysBookings.ToString()" />
         </MudItem>
         <MudItem xs="12" sm="@(_isAdmin ? 4 : 6)">
-            <StatCard Icon="@Icons.Material.Filled.PunchClock" Label="Today's Tour Departures" Value="@_stats?.TodaysDepartures.ToString()" />
+            <StatCard Icon="@Icons.Material.Filled.PunchClock" Label="@L["Today's Tour Departures"]" Value="@_stats?.TodaysDepartures.ToString()" />
         </MudItem>
         @if (_isAdmin)
         {
             <MudItem xs="12" sm="4">
-                <StatCard Icon="@Icons.Material.Filled.MonetizationOn" Label="Today's Tour Bookings Revenue" Value="@Money(_stats?.TodaysRevenue)" />
+                <StatCard Icon="@Icons.Material.Filled.MonetizationOn" Label="@L["Today's Tour Bookings Revenue"]" Value="@Money(_stats?.TodaysRevenue)" />
             </MudItem>
         }
 
         <MudItem xs="12">
-            <StatStrip Label="Totals" Period="@RangeLabel" Items="Totals" />
+            <StatStrip Label="@L["Totals"]" Period="@RangeLabel" Items="Totals" />
         </MudItem>
     }
     
     <MudItem xs="12">
         <MudPaper Elevation="25" Class="dashboard-card">
             <div class="dashboard-card__head">
-                <MudText Typo="Typo.h4">Departures</MudText>
+                <MudText Typo="Typo.h4">@L["Departures"]</MudText>
                 <ViewSwitch TView="bool" Options="DayOptions" @bind-Value="_tomorrow" />
             </div>
             <div class="dashboard-card__body">
@@ -77,7 +77,7 @@
         <MudItem xs="12">
             <MudPaper Elevation="25" Class="dashboard-card">
                 <div class="dashboard-card__head">
-                    <MudText Typo="Typo.h4">Today's Activity</MudText>
+                    <MudText Typo="Typo.h4">@L["Today's Activity"]</MudText>
                 </div>
                 <div class="dashboard-card__body">
                     <TodaysActivityTable @ref="_activity" Tours="_tours" />
@@ -95,10 +95,10 @@
 
     private static readonly Range[] Ranges = [Range.Today, Range.Last7Days, Range.Last30Days, Range.ThisMonth, Range.Last3Months, Range.ThisYear, Range.AllTime];
 
-    private static readonly IReadOnlyList<ViewSwitch<bool>.Option> DayOptions =
+    private IReadOnlyList<ViewSwitch<bool>.Option> DayOptions => field ??=
     [
-        new(false, Icons.Material.Filled.Today, "Today"),
-        new(true, Icons.Material.Filled.Event, "Tomorrow"),
+        new(false, Icons.Material.Filled.Today, L["Today"]),
+        new(true, Icons.Material.Filled.Event, L["Tomorrow"]),
     ];
 
     private bool _isAdmin, _isSupplier, _canReports, _tomorrow;
@@ -113,16 +113,16 @@
 
     private string RangeLabel => _range == Range.Custom ? $"{_custom.Start:d MMM yyyy} – {_custom.End:d MMM yyyy}" : Label(_range);
 
-    private static string Label(Range range) => range switch
+    private string Label(Range range) => range switch
     {
-        Range.Today => "Today",
-        Range.Last7Days => "Last 7 days",
-        Range.Last30Days => "Last 30 days",
-        Range.ThisMonth => "This month",
-        Range.Last3Months => "Last 3 months",
-        Range.ThisYear => "This year",
-        Range.AllTime => "All time",
-        _ => "Custom range",
+        Range.Today => L["Today"],
+        Range.Last7Days => L["Last 7 days"],
+        Range.Last30Days => L["Last 30 days"],
+        Range.ThisMonth => L["This month"],
+        Range.Last3Months => L["Last 3 months"],
+        Range.ThisYear => L["This year"],
+        Range.AllTime => L["All time"],
+        _ => L["Custom range"],
     };
 
     private (DateTime From, DateTime To) Window()
@@ -221,11 +221,11 @@
         get
         {
             var t = _totals;
-            var items = new List<StatStrip.Item> { new("Tour Bookings", Count(t?.TotalBookings)) };
+            var items = new List<StatStrip.Item> { new(L["Tour Bookings"], Count(t?.TotalBookings)) };
             if (_isAdmin)
-                items.Add(new("Revenue", Money(t?.TotalRevenue)));
-            items.Add(new("Cancelled", Count(t?.TotalCancelled), _isAdmin ? Money(t?.TotalCancelledValue) : null, t?.TotalCancelled == 0));
-            items.Add(new("Refunded", Count(t?.TotalRefunded), _isAdmin ? Money(t?.TotalRefundedValue) : null, t?.TotalRefunded == 0));
+                items.Add(new(L["Revenue"], Money(t?.TotalRevenue)));
+            items.Add(new(L["Cancelled"], Count(t?.TotalCancelled), _isAdmin ? Money(t?.TotalCancelledValue) : null, t?.TotalCancelled == 0));
+            items.Add(new(L["Refunded"], Count(t?.TotalRefunded), _isAdmin ? Money(t?.TotalRefundedValue) : null, t?.TotalRefunded == 0));
             return items;
         }
     }

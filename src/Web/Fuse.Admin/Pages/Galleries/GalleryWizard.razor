@@ -6,25 +6,25 @@
 <ModalWizard Help="site-content/galleries" TModel="GalleryInput" Model="_input!" Loading="_input is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Gallery" : "Edit Gallery")
+        @(IsCreate ? L["Create Gallery"] : L["Edit Gallery"])
     </TitleContent>
     <ChildContent>
         @if (_input is not null)
         {
-            <WizardStep TModel="GalleryInput" Title="Content" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Details.Title", "Details.Description"])" OnLeaveAsync="_ => Task.FromResult(_content?.EnsureRequired() ?? true)">
+            <WizardStep TModel="GalleryInput" Title="@L["Content"]" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Details.Title", "Details.Description"])" OnLeaveAsync="_ => Task.FromResult(_content?.EnsureRequired() ?? true)">
                 <ContentSections @ref="_content" Sections="_sections" />
             </WizardStep>
-            <WizardStep TModel="GalleryInput" Title="SEO">
+            <WizardStep TModel="GalleryInput" Title="@L["SEO"]">
                 <SeoFieldsEditor Seo="_input" />
             </WizardStep>
-            <WizardStep TModel="GalleryInput" Title="Images" OnLeaveAsync="_ => Task.FromResult(HasImages())">
+            <WizardStep TModel="GalleryInput" Title="@L["Images"]" OnLeaveAsync="_ => Task.FromResult(HasImages())">
                 <div class="image-picker__label">
-                    <MudText Typo="Typo.subtitle2">Images *</MudText>
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">At least one. Shown in this order in the gallery; use the arrows to reorder.</MudText>
+                    <MudText Typo="Typo.subtitle2">@L["Images *"]</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["At least one. Shown in this order in the gallery; use the arrows to reorder."]</MudText>
                 </div>
-                <ImageGallery TItem="Slide" Items="_images" Url="s => s.DisplayUrl" Badge="@(s => s.NewUrl is null ? null : "Unsaved")" Busy="_busy"
+                <ImageGallery TItem="Slide" Items="_images" Url="s => s.DisplayUrl" Badge="@(s => s.NewUrl is null ? null : L["Unsaved"])" Busy="_busy"
                               OnAdd="AddAsync" OnRemove="s => _images.Remove(s)" OnMove="Move" />
-                <SavedWithParentNote Parent="gallery" />
+                <SavedWithParentNote Parent="@L["gallery"]" />
             </WizardStep>
         }
     </ChildContent>
@@ -61,15 +61,15 @@
         }
         _sections =
         [
-            ContentSection.Fields("Details", "Title", DetailsForm(input), () => !string.IsNullOrWhiteSpace(input.Title), required: true),
-            new("Description", "Shown with the gallery", () => input.Description, v => input.Description = v, Required: true),
+            ContentSection.Fields(L["Details"], L["Title"], DetailsForm(input), () => !string.IsNullOrWhiteSpace(input.Title), required: true),
+            new(L["Description"], L["Shown with the gallery"], () => input.Description, v => input.Description = v, Required: true),
         ];
         _original = Snapshot(input);
         _input = input;
     });
 
     private RenderFragment DetailsForm(GalleryInput input) =>
-        @<MudTextField Label="Title" @bind-Value="input.Title" Required="true" RequiredError="Title is required" MaxLength="1024" Variant="Variant.Outlined" />;
+        @<MudTextField Label="@L["Title"]" @bind-Value="input.Title" Required="true" RequiredError="@L["Title is required"]" MaxLength="1024" Variant="Variant.Outlined" />;
 
     private string Snapshot(GalleryInput input) => JsonSerializer.Serialize(new { input, Images = _images.Select(i => i.Id?.ToString() ?? i.NewUrl) });
 
@@ -96,16 +96,16 @@
     {
         if (_images.Count > 0)
             return true;
-        Snackbar.Add("Add at least one image.", Severity.Warning);
+        Snackbar.Add(L["Add at least one image."], Severity.Warning);
         return false;
     }
 
     private async Task<bool> SaveAsync(GalleryInput input) =>
         await Snackbar.TryAsync(async () => await Api.Send(new SaveGallery(GalleryId, input, [.. _images.Select(i => new GalleryRef(i.Id, i.NewUrl))])),
-            IsCreate ? "Gallery created." : "Gallery saved.");
+            IsCreate ? L["Gallery created."] : L["Gallery saved."]);
 
     private async Task<bool> CancelAsync() =>
         _input is null || Snapshot(_input) == _original
-        || await Dialogs.ConfirmAsync("Discard your changes?", "You've changed this gallery but haven't saved it. If you close now, those changes are lost.",
-            "Discard changes", "Keep editing");
+        || await Dialogs.ConfirmAsync(L["Discard your changes?"], L["You've changed this gallery but haven't saved it. If you close now, those changes are lost."],
+            L["Discard changes"], L["Keep editing"]);
 }

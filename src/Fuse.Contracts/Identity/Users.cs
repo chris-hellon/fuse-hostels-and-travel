@@ -9,6 +9,9 @@ public sealed record UserSummary
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }
     public bool IsActive { get; init; }
+    /// <summary>Staff list only: the What's New release they last read, and when (UTC).</summary>
+    public string? WhatsNewRead { get; init; }
+    public DateTime? WhatsNewReadOn { get; init; }
     public DateTime? DateOfBirth { get; init; }
     public string? Gender { get; init; }
     public string? Nationality { get; init; }

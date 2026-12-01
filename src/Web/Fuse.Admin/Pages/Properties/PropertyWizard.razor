@@ -6,32 +6,32 @@
 <ModalWizard Help="hostels/add-or-edit-a-hostel" TModel="PropertyDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Property" : "Edit Property")
+        @(IsCreate ? L["Create Property"] : L["Edit Property"])
     </TitleContent>
     <ChildContent>
         @if (_draft is not null)
         {
-            <WizardStep TModel="PropertyDraft" Title="Details" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Details.Name", "Details.AddressLine1", "Details.TelephoneNumber"])">
+            <WizardStep TModel="PropertyDraft" Title="@L["Details"]" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Details.Name", "Details.AddressLine1", "Details.TelephoneNumber"])">
                 <PropertyDetailsStep Draft="_draft" Locations="_locations" />
             </WizardStep>
-            <WizardStep TModel="PropertyDraft" Title="Content" OnLeaveAsync="_ => Task.FromResult(ContentIsValid())">
+            <WizardStep TModel="PropertyDraft" Title="@L["Content"]" OnLeaveAsync="_ => Task.FromResult(ContentIsValid())">
                 <ContentSections @ref="_content" Sections="_sections" />
             </WizardStep>
             @* A hostel on Cloudbeds shows Cloudbeds' room types on the website, so its rooms aren't edited here (any saved
                ones stay, as the fallback when Cloudbeds doesn't answer). *@
             @if (string.IsNullOrWhiteSpace(_draft.Cloudbeds.PropertyId))
             {
-                <WizardStep TModel="PropertyDraft" Title="Rooms" Help="hostels/rooms-and-accommodation" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Rooms"])">
+                <WizardStep TModel="PropertyDraft" Title="@L["Rooms"]" Help="hostels/rooms-and-accommodation" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Rooms"])">
                     <PropertyRoomsStep Draft="_draft" />
                 </WizardStep>
             }
-            <WizardStep TModel="PropertyDraft" Title="Directions" Help="hostels/photos-directions-and-seo" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Directions"])">
+            <WizardStep TModel="PropertyDraft" Title="@L["Directions"]" Help="hostels/photos-directions-and-seo" Validator="Rules" ValidationTarget="Changes" ValidationProperties="@(["Directions"])">
                 <PropertyDirectionsStep Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="PropertyDraft" Title="SEO" Help="hostels/photos-directions-and-seo">
+            <WizardStep TModel="PropertyDraft" Title="@L["SEO"]" Help="hostels/photos-directions-and-seo">
                 <SeoFieldsEditor Seo="_draft.Details" SlugExample="this-hostel" />
             </WizardStep>
-            <WizardStep TModel="PropertyDraft" Title="Media" Help="hostels/photos-directions-and-seo" OnLeaveAsync="_ => Task.FromResult(_media?.Validate() ?? true)">
+            <WizardStep TModel="PropertyDraft" Title="@L["Media"]" Help="hostels/photos-directions-and-seo" OnLeaveAsync="_ => Task.FromResult(_media?.Validate() ?? true)">
                 <PropertyMediaStep @ref="_media" Draft="_draft" />
             </WizardStep>
         }
@@ -61,8 +61,8 @@
         await Task.WhenAll(locations, draft);
         _locations = locations.Result;
         var details = draft.Result.Details;
-        _full = new ContentSection("Full description", "The main text on the property page", () => details.Description, v => details.Description = v ?? "", Required: true);
-        _sections = [new("Short description", "A sentence or two about the property", () => details.ShortDescription, v => details.ShortDescription = v), _full];
+        _full = new ContentSection(L["Full description"], L["The main text on the property page"], () => details.Description, v => details.Description = v ?? "", Required: true);
+        _sections = [new(L["Short description"], L["A sentence or two about the property"], () => details.ShortDescription, v => details.ShortDescription = v), _full];
         _draft = draft.Result;
     });
 
@@ -73,7 +73,7 @@
         if (_full!.HasText)
             return true;
         _content?.Select(_full);
-        Snackbar.Add("Add a full description before moving on.", Severity.Warning);
+        Snackbar.Add(L["Add a full description before moving on."], Severity.Warning);
         return false;
     }
 
@@ -84,10 +84,10 @@
                 await Api.Send(new CreateProperty(draft.ToChanges()));
             else
                 await Api.Send(new UpdateProperty(draft.Id!.Value, draft.ToChanges()));
-        }, IsCreate ? "Property created." : "Property saved.");
+        }, IsCreate ? L["Property created."] : L["Property saved."]);
 
     private async Task<bool> CancelAsync() =>
         _draft is not { HasChanges: true }
-        || await Dialogs.ConfirmAsync("Discard your changes?", "You've changed this property but haven't saved it. If you close now, those changes are lost.",
-            "Discard changes", "Keep editing");
+        || await Dialogs.ConfirmAsync(L["Discard your changes?"], L["You've changed this property but haven't saved it. If you close now, those changes are lost."],
+            L["Discard changes"], L["Keep editing"]);
 }

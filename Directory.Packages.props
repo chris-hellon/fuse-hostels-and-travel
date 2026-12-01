@@ -56,7 +56,6 @@
   <ItemGroup Label="UI">
     <PackageVersion Include="MudBlazor" Version="9.10.0" />
     <PackageVersion Include="MudBlazor.Extensions" Version="9.10.0" />
-    <PackageVersion Include="Heron.MudCalendar" Version="4.1.0" />
     <PackageVersion Include="Blazor-ApexCharts" Version="7.0.0" />
   </ItemGroup>
 

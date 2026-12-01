@@ -7,7 +7,7 @@
     <TitleContent>
         <MudText Typo="Typo.h6">@Departure.TourName</MudText>
         <MudText Typo="Typo.caption" Class="mud-text-secondary">
-            @Departure.Start.ToString("dddd d MMMM yyyy") · @Departure.Start.ToString("HH:mm") · @(_guests is null ? "…" : _guests.Count == 1 ? "1 guest" : $"{_guests.Count} guests")
+            @Departure.Start.ToString("dddd d MMMM yyyy") · @Departure.Start.ToString("HH:mm") · @(_guests is null ? "…" : _guests.Count == 1 ? L.Format("{0} guest", _guests.Count) : L.Format("{0} guests", _guests.Count))
         </MudText>
         <DialogHelp Guide="calendar/see-whos-on-a-departure" />
     </TitleContent>
@@ -20,51 +20,51 @@
         {
             <MudTable Items="_guests" Dense="true" Hover="true" Elevation="0" Class="admin-subtable" Breakpoint="Breakpoint.Sm">
                 <HeaderContent>
-                    <MudTh Style="width: 1%; white-space: nowrap">Reference</MudTh>
-                    <MudTh>Guest</MudTh>
-                    <MudTh>Pick Up</MudTh>
-                    <MudTh>Waiver Signed</MudTh>
+                    <MudTh Style="width: 1%; white-space: nowrap">@L["Reference"]</MudTh>
+                    <MudTh>@L["Guest"]</MudTh>
+                    <MudTh>@L["Pick Up"]</MudTh>
+                    <MudTh>@L["Waiver Signed"]</MudTh>
                     @if (_canMove)
                     {
                         <MudTh Style="width: 1%"></MudTh>
                     }
                 </HeaderContent>
                 <RowTemplate>
-                    <MudTd DataLabel="Reference" Style="white-space: nowrap">
+                    <MudTd DataLabel="@L["Reference"]" Style="white-space: nowrap">
                         @if (_canViewBookings && context.BookingId is { } bookingId)
                         {
                             <MudLink Typo="Typo.body2" Color="Color.Primary" OnClick="() => BookingDetailsDialog.ShowAsync(Dialogs, bookingId, context.Reference)"
-                                     title="Open booking">@context.Reference</MudLink>
+                                     title="@L["Open booking"]">@context.Reference</MudLink>
                         }
                         else
                         {
                             @context.Reference
                         }
                     </MudTd>
-                    <MudTd DataLabel="Guest"><GuestLink GuestId="@context.GuestId" Name="@context.GuestName" /></MudTd>
-                    <MudTd DataLabel="Pick Up">@context.PickupLocation</MudTd>
-                    <MudTd DataLabel="Waiver Signed"><YesNo Value="context.WaiverSigned" /></MudTd>
+                    <MudTd DataLabel="@L["Guest"]"><GuestLink GuestId="@context.GuestId" Name="@context.GuestName" IsStaff="@context.GuestIsStaff" /></MudTd>
+                    <MudTd DataLabel="@L["Pick Up"]">@context.PickupLocation</MudTd>
+                    <MudTd DataLabel="@L["Waiver Signed"]"><YesNo Value="context.WaiverSigned" /></MudTd>
                     @if (_canMove)
                     {
                         <MudTd Class="booking-details__actions">
                             <div class="entity-table__row-actions">
                                 <RowMenu>
-                                    <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(() => MoveAsync(context), DispatchExceptionAsync)">Move to another date</MudMenuItem>
+                                    <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(() => MoveAsync(context), DispatchExceptionAsync)">@L["Move to another date"]</MudMenuItem>
                                 </RowMenu>
                             </div>
                         </MudTd>
                     }
                 </RowTemplate>
                 <NoRecordsContent>
-                    <div class="admin-empty"><MudText Typo="Typo.body2">No paid guests on this departure.</MudText></div>
+                    <div class="admin-empty"><MudText Typo="Typo.body2">@L["No paid guests on this departure."]</MudText></div>
                 </NoRecordsContent>
             </MudTable>
         }
     </DialogContent>
     <DialogActions>
         <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FileDownload"
-                   Disabled="@(_guests is not { Count: > 0 } || _exporting)" OnClick="ExportAsync">@(_exporting ? "Exporting…" : "Export")</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close()">Close</MudButton>
+                   Disabled="@(_guests is not { Count: > 0 } || _exporting)" OnClick="ExportAsync">@(_exporting ? L["Exporting…"] : L["Export"])</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close()">@L["Close"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -97,7 +97,7 @@
     /// <summary>Moves the guest (the lead: their whole tour) to another date; the list shows who's on it now.</summary>
     private async Task MoveAsync(DepartureGuest guest)
     {
-        if (await GuestMoves.MoveAsync(Api, Dialogs, Snackbar, guest.Reference, Departure.TourId, Departure.Start, null, guest.GuestId ?? "", guest.GuestName ?? "Guest"))
+        if (await GuestMoves.MoveAsync(Api, Dialogs, Snackbar, guest.Reference, Departure.TourId, Departure.Start, null, guest.GuestId ?? "", guest.GuestName ?? L["Guest"]))
             await LoadAsync();
     }
 

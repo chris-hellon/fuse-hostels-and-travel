@@ -7,22 +7,22 @@
     <MudPaper Outlined="true" Elevation="0" Class="booking-pack mb-3" Style="@($"border-left: 4px solid var(--mud-palette-{(qualifies ? "success" : "warning")});")">
         <MudIcon Icon="@Icons.Material.Filled.Inventory2" Color="@(qualifies ? Color.Success : Color.Warning)" />
         <div class="booking-pack__text">
-            <MudText Typo="Typo.body1"><strong>@pack.Name</strong> applied</MudText>
+            <MudText Typo="Typo.body1">@L.Rich("{0} applied", UiText.Tag("strong", pack.Name))</MudText>
             <MudText Typo="Typo.caption" Class="mud-text-secondary">
                 @if (qualifies)
                 {
-                    <text>Qualifies — @eligible eligible tour@(eligible == 1 ? "" : "s"). Charged at the pack price and pays the pack commission.</text>
+                    <text>@(eligible == 1 ? L.Format("Qualifies — {0} eligible tour. Charged at the pack price and pays the pack commission.", eligible) : L.Format("Qualifies — {0} eligible tours. Charged at the pack price and pays the pack commission.", eligible))</text>
                 }
                 else
                 {
-                    <text>Needs @pack.MinimumTours eligible tours — this booking has @eligible. Add more or the incentive won't apply.</text>
+                    <text>@L.Format("Needs {0} eligible tours — this booking has {1}. Add more or the incentive won't apply.", pack.MinimumTours, eligible)</text>
                 }
             </MudText>
         </div>
         @if (pack.Tiers.Count > 0)
         {
             <MudSelect T="DefaultIdType?" Value="E.PackIncentiveTierId" ValueChanged="SetPackTier" Dense="true" Margin="Margin.Dense"
-                       Variant="Variant.Outlined" Label="Price tier" Class="booking-pack__tier" Disabled="@(!Draft.CanChangeTours)"
+                       Variant="Variant.Outlined" Label="@L["Price tier"]" Class="booking-pack__tier" Disabled="@(!Draft.CanChangeTours)"
                        ToStringFunc="@(id => pack.Tiers.FirstOrDefault(t => t.Id == id) is { } t ? $"{t.Title} — {t.Price:$#,##0.00}" : "")">
                 @foreach (var tier in pack.Tiers)
                 {
@@ -32,7 +32,7 @@
         }
         @if (Draft.CanChangeTours)
         {
-            <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Close" OnClick="RemovePack">Remove</MudButton>
+            <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Close" OnClick="RemovePack">@L["Remove"]</MudButton>
         }
     </MudPaper>
 }
@@ -41,19 +41,19 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
     <MudPaper Outlined="true" Elevation="0" Class="booking-pack mb-3" Style="border-left: 4px solid var(--mud-palette-secondary);">
         <MudIcon Icon="@Icons.Material.Filled.Inventory2" Color="Color.Secondary" />
         <div class="booking-pack__text">
-            <MudText Typo="Typo.body1"><strong>@suggested.Name</strong> available</MudText>
+            <MudText Typo="Typo.body1">@L.Rich("{0} available", UiText.Tag("strong", suggested.Name))</MudText>
             <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                This booking has @BookingPricing.EligibleTours(suggested, E.Lines) eligible tours. Apply the pack to charge its price and earn the pack commission.
+                @L.Format("This booking has {0} eligible tours. Apply the pack to charge its price and earn the pack commission.", BookingPricing.EligibleTours(suggested, E.Lines))
             </MudText>
         </div>
         <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Inventory2"
-                   OnClick="() => ApplyPack(suggested)">Apply Pack</MudButton>
+                   OnClick="() => ApplyPack(suggested)">@L["Apply Pack"]</MudButton>
     </MudPaper>
 }
 
 @if (Draft.Packages.Any())
 {
-    <MudText Typo="Typo.subtitle2" Class="mb-1">Packages</MudText>
+    <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Packages"]</MudText>
     <div class="booking-packages mb-3">
         @foreach (var package in Draft.Packages)
         {
@@ -65,8 +65,8 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
                 </div>
                 @if (Draft.CanChangeTours && !HasSavedCancelled(package))
                 {
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" aria-label="Edit package" OnClick="() => EditPackageAsync(package)" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Remove package" OnClick="() => RemovePackageAsync(package)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" aria-label="@L["Edit package"]" OnClick="() => EditPackageAsync(package)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Remove package"]" OnClick="() => RemovePackageAsync(package)" />
                 }
             </MudPaper>
         }
@@ -76,10 +76,10 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
 @if (Draft.CanChangeTours)
 {
     <div class="booking-tours__buttons">
-        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AddLocationAlt" IconColor="Color.Surface" OnClick="AddToursAsync">Add Tour(s)</MudButton>
+        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AddLocationAlt" IconColor="Color.Surface" OnClick="AddToursAsync">@L["Add Tour(s)"]</MudButton>
         @if (Draft.Catalog.Packages.Count > 0)
         {
-            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Inventory2" IconColor="Color.Surface" OnClick="() => AddPackageAsync()">Add a Package</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Inventory2" IconColor="Color.Surface" OnClick="() => AddPackageAsync()">@L["Add a Package"]</MudButton>
         }
     </div>
 }
@@ -87,21 +87,21 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
 <MudSimpleTable Dense="true" Elevation="0" Class="booking-lines admin-plain-table">
     <thead>
         <tr>
-            <th>Tour</th>
-            <th>Package</th>
-            <th>Start Date</th>
-            <th>End Date</th>
-            <th>Price</th>
-            <th>Total Guests</th>
-            <th>Pick Up Location</th>
-            <th>Waiver</th>
-            <th class="text-right">Actions</th>
+            <th>@L["Tour"]</th>
+            <th>@L["Package"]</th>
+            <th>@L["Start Date"]</th>
+            <th>@L["End Date"]</th>
+            <th>@L["Price"]</th>
+            <th>@L["Total Guests"]</th>
+            <th>@L["Pick Up Location"]</th>
+            <th>@L["Waiver"]</th>
+            <th class="text-right">@L["Actions"]</th>
         </tr>
     </thead>
     <tbody>
         @if (E.Lines.Count == 0)
         {
-            <tr><td colspan="9" class="mud-text-secondary">No Tours added yet. Use Add Tour(s) or Add a Package.</td></tr>
+            <tr><td colspan="9" class="mud-text-secondary">@L["No Tours added yet. Use Add Tour(s) or Add a Package."]</td></tr>
         }
         @foreach (var line in E.Lines.OrderBy(l => l.StartDate))
         {
@@ -110,7 +110,7 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
                     @line.TourName
                     @if (line.Cancelled)
                     {
-                        <span class="booking-status--bad ml-1">(Cancelled)</span>
+                        <span class="booking-status--bad ml-1">@L["(Cancelled)"]</span>
                     }
                 </td>
                 <td>@Draft.PackageName(line)</td>
@@ -119,7 +119,7 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
                 <td>@line.Amount.ToString("$#,##0.00")</td>
                 <td>@line.GuestCount</td>
                 <td>@line.PickupLocation</td>
-                <td>@(line.WaiverSigned ? "Signed" : "N/A")</td>
+                <td>@(line.WaiverSigned ? L["Signed"] : L["N/A"])</td>
                 <td class="booking-lines__actions">
                     @* As legacy: package tours are changed through their package, except that each can move to another departure;
                        paid tours already on the booking can also be refunded or cancelled on their own (straight away). *@
@@ -158,12 +158,12 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
     {
         if (E.Lines.Count == 0)
         {
-            Snackbar.Add("No Tours selected. Please add a Tour to continue.", Severity.Warning);
+            Snackbar.Add(L["No Tours selected. Please add a Tour to continue."], Severity.Warning);
             return false;
         }
         if (Draft.Pack is { } pack && !BookingPricing.Qualifies(pack, E.Lines))
         {
-            Snackbar.Add($"{pack.Name} needs {pack.MinimumTours} eligible tours. Add more tours or remove the pack.", Severity.Warning);
+            Snackbar.Add(L.Format("{0} needs {1} eligible tours. Add more tours or remove the pack.", pack.Name, pack.MinimumTours), Severity.Warning);
             return false;
         }
         return true;
@@ -186,15 +186,15 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
     {
         var actions = new List<LineAction>();
         if (CanEdit(line))
-            actions.Add(new("Edit", Icons.Material.Outlined.Edit, false, () => EditLineAsync(line)));
+            actions.Add(new(L["Edit"], Icons.Material.Outlined.Edit, false, () => EditLineAsync(line)));
         if (Draft.CanRefundOrCancel(line))
         {
             if (!line.Refunded)
-                actions.Add(new("Refund", Icons.Material.Outlined.CurrencyExchange, true, () => RefundOrCancelAsync(line, cancelling: false)));
-            actions.Add(new("Cancel", Icons.Material.Outlined.EventBusy, true, () => RefundOrCancelAsync(line, cancelling: true)));
+                actions.Add(new(L["Refund"], Icons.Material.Outlined.CurrencyExchange, true, () => RefundOrCancelAsync(line, cancelling: false)));
+            actions.Add(new(L["Cancel"], Icons.Material.Outlined.EventBusy, true, () => RefundOrCancelAsync(line, cancelling: true)));
         }
         if (CanRemove(line))
-            actions.Add(new("Delete", Icons.Material.Outlined.Delete, true, () => RemoveLineAsync(line)));
+            actions.Add(new(L["Delete"], Icons.Material.Outlined.Delete, true, () => RemoveLineAsync(line)));
         return actions;
     }
 
@@ -210,19 +210,19 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
             return;
         if (saved.Lines.FirstOrDefault(l => l.Key == line.Key) is not { } savedLine || savedLine.Cancelled)
         {
-            Snackbar.Add("This tour has changed since the booking was opened. Close the booking and open it again.", Severity.Warning);
+            Snackbar.Add(L["This tour has changed since the booking was opened. Close the booking and open it again."], Severity.Warning);
             return;
         }
 
         // A cancelled tour doesn't change on Save, so unsaved changes to this tour (not the rest) would be lost.
-        if (cancelling && Edited(line, savedLine) && !await Dialogs.ConfirmAsync("Discard changes to this tour?",
-                $"{line.TourName} has unsaved changes. Cancelling it keeps it as saved, so they'll be lost. Your other changes stay until you save.",
-                "Continue", "Keep editing"))
+        if (cancelling && Edited(line, savedLine) && !await Dialogs.ConfirmAsync(L["Discard changes to this tour?"],
+                L.Format("{0} has unsaved changes. Cancelling it keeps it as saved, so they'll be lost. Your other changes stay until you save.", line.TourName),
+                L["Continue"], L["Keep editing"]))
             return;
 
         var dialog = await Dialogs.ShowAsync<RefundDialog>(null, new DialogParameters<RefundDialog>
         {
-            { d => d.Title, cancelling ? "Cancel Tour" : "Refund Tour" },
+            { d => d.Title, cancelling ? L["Cancel Tour"] : L["Refund Tour"] },
             { d => d.Subject, "tour" },
             { d => d.Cancelling, cancelling },
             { d => d.MaxAmount, savedLine.Total },
@@ -276,8 +276,8 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
 
     private async Task RemovePackageAsync(BookingPackageLine package)
     {
-        if (await Dialogs.ConfirmAsync("Remove this package?", $"\"{package.PackageName}\" and its tours will come off the booking when you save.",
-                "Remove package", "Keep package"))
+        if (await Dialogs.ConfirmAsync(L["Remove this package?"], L.Format("\"{0}\" and its tours will come off the booking when you save.", package.PackageName),
+                L["Remove package"], L["Keep package"]))
             Draft.RemovePackage(package);
     }
 
@@ -293,8 +293,8 @@ else if (Draft.SuggestedPack is { } suggested && Draft.CanChangeTours)
 
     private async Task RemoveLineAsync(BookingLine line)
     {
-        if (line.IsNew || await Dialogs.ConfirmAsync("Remove this tour?", $"{line.TourName} on {line.StartDate:d MMM yyyy} will come off the booking and its spaces freed when you save.",
-                "Remove tour", "Keep tour"))
+        if (line.IsNew || await Dialogs.ConfirmAsync(L["Remove this tour?"], L.Format("{0} on {1} will come off the booking and its spaces freed when you save.", line.TourName, line.StartDate.ToString("d MMM yyyy")),
+                L["Remove tour"], L["Keep tour"]))
             Draft.Remove(line);
     }
 }

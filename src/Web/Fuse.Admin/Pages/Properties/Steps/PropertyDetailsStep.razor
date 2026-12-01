@@ -2,23 +2,23 @@
 
 <MudGrid Spacing="3">
     <MudItem xs="12" md="6">
-        <MudTextField Label="Name" @bind-Value="Draft.Details.Name" Required="true" RequiredError="Name is required" MaxLength="1024" Variant="Variant.Outlined" />
+        <MudTextField Label="@L["Name"]" @bind-Value="Draft.Details.Name" Required="true" RequiredError="@L["Name is required"]" MaxLength="1024" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12" md="4">
-        <MudTextField Label="Email address" @bind-Value="Draft.Details.EmailAddress" InputType="InputType.Email" Variant="Variant.Outlined" />
+        <MudTextField Label="@L["Email address"]" @bind-Value="Draft.Details.EmailAddress" InputType="InputType.Email" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12" md="2" Class="switch-cell">
-        <MudSwitch T="bool" @bind-Value="Draft.Details.PublishToSite" Color="Color.Primary" Label="On website" />
+        <MudSwitch T="bool" @bind-Value="Draft.Details.PublishToSite" Color="Color.Primary" Label="@L["On website"]" />
     </MudItem>
     <MudItem xs="12" md="4">
-        <MudTextField Label="Address line 1" @bind-Value="Draft.Details.AddressLine1" Required="true" RequiredError="Address is required" Variant="Variant.Outlined" />
+        <MudTextField Label="@L["Address line 1"]" @bind-Value="Draft.Details.AddressLine1" Required="true" RequiredError="@L["Address is required"]" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12" md="4">
-        <MudTextField Label="Address line 2" @bind-Value="Draft.Details.AddressLine2" Variant="Variant.Outlined" />
+        <MudTextField Label="@L["Address line 2"]" @bind-Value="Draft.Details.AddressLine2" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12" md="4">
-        <MudSelect T="DefaultIdType?" Label="Location" @bind-Value="Draft.Details.LocationId" Clearable="true" Variant="Variant.Outlined"
-                   HelperText="Which location is the property in?">
+        <MudSelect T="DefaultIdType?" Label="@L["Location"]" @bind-Value="Draft.Details.LocationId" Clearable="true" Variant="Variant.Outlined"
+                   HelperText="@L["Which location is the property in?"]">
             @foreach (var location in Locations)
             {
                 <MudSelectItem T="DefaultIdType?" Value="location.Id">@location.Name</MudSelectItem>
@@ -26,20 +26,20 @@
         </MudSelect>
     </MudItem>
     <MudItem xs="12" md="6">
-        <MudTextField Label="Telephone number" @bind-Value="Draft.Details.TelephoneNumber" Required="true" RequiredError="Telephone number is required"
+        <MudTextField Label="@L["Telephone number"]" @bind-Value="Draft.Details.TelephoneNumber" Required="true" RequiredError="@L["Telephone number is required"]"
                       InputType="InputType.Telephone" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12" md="6">
-        <MudTextField Label="Google Maps place id" @bind-Value="Draft.Details.GoogleMapsPlaceId" Variant="Variant.Outlined" HelperText="Shows the property on a map" />
+        <MudTextField Label="@L["Google Maps place id"]" @bind-Value="Draft.Details.GoogleMapsPlaceId" Variant="Variant.Outlined" HelperText="@L["Shows the property on a map"]" />
     </MudItem>
     <MudItem xs="12">
         <div class="readonly-panel">
-            <MudText Typo="Typo.subtitle2">Cloudbeds</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">Set up by the Cloudbeds connection; not editable here.</MudText>
+            <MudText Typo="Typo.subtitle2">@L["Cloudbeds"]</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">@L["Set up by the Cloudbeds connection; not editable here."]</MudText>
             <MudGrid Spacing="2">
-                <MudItem xs="12" md="4"><Readonly Label="Property id" Value="@Draft.Cloudbeds.PropertyId" /></MudItem>
-                <MudItem xs="12" md="4"><Readonly Label="Widget key" Value="@Draft.Cloudbeds.Key" /></MudItem>
-                <MudItem xs="12" md="4"><Readonly Label="API key" Value="@Mask(Draft.Cloudbeds.ApiKey)" /></MudItem>
+                <MudItem xs="12" md="4"><Readonly Label="@L["Property id"]" Value="@Draft.Cloudbeds.PropertyId" /></MudItem>
+                <MudItem xs="12" md="4"><Readonly Label="@L["Widget key"]" Value="@Draft.Cloudbeds.Key" /></MudItem>
+                <MudItem xs="12" md="4"><Readonly Label="@L["API key"]" Value="@Mask(Draft.Cloudbeds.ApiKey)" /></MudItem>
             </MudGrid>
         </div>
     </MudItem>

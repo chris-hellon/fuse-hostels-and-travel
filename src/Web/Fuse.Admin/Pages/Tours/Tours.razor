@@ -2,15 +2,15 @@
 @attribute [RequirePermission(FuseAction.View, FuseResource.Tours)]
 @using Fuse.Contracts.Tours
 
-<AdminPageHeader Title="Tours" Description="Manage Tours." />
+<AdminPageHeader Title="@L["Tours"]" Description="@L["Manage Tours."]" />
 
-<EntityTable @ref="_table" T="TourSummary" Fields="_fields" Load="LoadAsync" EntityNamePlural="Tours" Resource="@FuseResource.Tours"
+<EntityTable @ref="_table" T="TourSummary" Fields="_fields" Load="LoadAsync" EntityNamePlural="@L["Tours"]" Resource="@FuseResource.Tours"
              OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync">
     <ToolbarContent>
         @if (_canUpdate)
         {
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Policy" Style="margin-left: 8px;"
-                       OnClick="EditStandardPolicyAsync">Cancellation policy</MudButton>
+                       OnClick="EditStandardPolicyAsync">@L["Cancellation policy"]</MudButton>
         }
     </ToolbarContent>
 </EntityTable>
@@ -25,12 +25,14 @@
 
     private Task EditStandardPolicyAsync() => StandardCancellationPolicyDialog.ShowAsync(Dialogs);
 
-    private readonly IReadOnlyList<EntityField<TourSummary>> _fields =
+    private IReadOnlyList<EntityField<TourSummary>> _fields = [];
+
+    protected override void OnInitialized() => _fields =
     [
-        new(t => t.Name, "Name", nameof(TourSummary.Name)),
-        new(t => t.CategoryName, "Category", nameof(TourSummary.CategoryName)),
-        EntityField<TourSummary>.Bool(t => t.PublishToSite, "Published", nameof(TourSummary.PublishToSite)),
-        new(t => t.FutureDates, "Upcoming Dates", nameof(TourSummary.FutureDates)),
+        new(t => t.Name, L["Name"], nameof(TourSummary.Name)),
+        new(t => t.CategoryName, L["Category"], nameof(TourSummary.CategoryName)),
+        EntityField<TourSummary>.Bool(t => t.PublishToSite, L["Published"], nameof(TourSummary.PublishToSite)),
+        new(t => t.FutureDates, L["Upcoming Dates"], nameof(TourSummary.FutureDates)),
     ];
 
     private async Task<PagedResult<TourSummary>> LoadAsync(GridRequest request, CancellationToken cancellationToken) =>
@@ -49,10 +51,10 @@
 
     private async Task DeleteAsync(TourSummary tour)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this tour?", $"\"{tour.Name}\" will be deleted straight away.",
-                "Delete tour", "Keep tour", detail: "Tours with upcoming bookings can't be deleted. Unpublish them instead."))
+        if (!await Dialogs.ConfirmAsync(L["Delete this tour?"], L.Format("\"{0}\" will be deleted straight away.", tour.Name),
+                L["Delete tour"], L["Keep tour"], detail: L["Tours with upcoming bookings can't be deleted. Unpublish them instead."]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteTour(tour.Id)), $"Tour deleted."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteTour(tour.Id)), L["Tour deleted."]))
             await _table!.ReloadAsync();
     }
 }

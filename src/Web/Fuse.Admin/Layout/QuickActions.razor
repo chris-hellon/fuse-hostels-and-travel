@@ -2,45 +2,46 @@
 @inject IDialogService Dialogs
 
 @* The app bar's one-click shortcuts, each only for staff who can use it: a new booking (the booking wizard, over
-   whichever page you're on), the calendar, the manifest, the bookings and enquiries. *@
+   whichever page you're on), the calendar, the manifest, the bookings and enquiries; and the language switch. *@
 
 <AuthorizeView>
     @{
         var user = context.User;
         bool Can(string action, string resource) => user.HasPermission(action, resource);
     }
-    <nav class="quick-actions" aria-label="Quick actions">
+    <nav class="quick-actions" aria-label="@L["Quick actions"]">
         @* Create Bookings, as the Tour Bookings page's Create button (legacy); TourBookings is for seeing and refunds. *@
         @if (Can(FuseAction.Create, FuseResource.Bookings))
         {
-            <MudTooltip Text="New booking">
-                <button type="button" class="quick-action quick-action--primary" aria-label="New booking" @onclick="NewBookingAsync"><MudIcon Icon="@Icons.Material.Filled.Add" /></button>
+            <MudTooltip Text="@L["New booking"]">
+                <button type="button" class="quick-action quick-action--primary" aria-label="@L["New booking"]" @onclick="NewBookingAsync"><MudIcon Icon="@Icons.Material.Filled.Add" /></button>
             </MudTooltip>
         }
         @if (Can(FuseAction.View, FuseResource.Calendar))
         {
-            <MudTooltip Text="Calendar">
-                <a class="quick-action" href="/admin/calendar" aria-label="Calendar"><MudIcon Icon="@Icons.Material.Outlined.CalendarMonth" /></a>
+            <MudTooltip Text="@L["Calendar"]">
+                <a class="quick-action" href="/admin/calendar" aria-label="@L["Calendar"]"><MudIcon Icon="@Icons.Material.Outlined.CalendarMonth" /></a>
             </MudTooltip>
         }
         @if (Can(FuseAction.View, FuseResource.TourBookings))
         {
-            <MudTooltip Text="Manifest">
-                <a class="quick-action" href="/admin/manifest" aria-label="Manifest"><MudIcon Icon="@Icons.Material.Filled.Checklist" /></a>
+            <MudTooltip Text="@L["Manifest"]">
+                <a class="quick-action" href="/admin/manifest" aria-label="@L["Manifest"]"><MudIcon Icon="@Icons.Material.Filled.Checklist" /></a>
             </MudTooltip>
         }
         @if (Can(FuseAction.View, FuseResource.TourBookings))
         {
-            <MudTooltip Text="Bookings">
-                <a class="quick-action" href="/admin/bookings/tour-bookings" aria-label="Bookings"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></a>
+            <MudTooltip Text="@L["Bookings"]">
+                <a class="quick-action" href="/admin/bookings/tour-bookings" aria-label="@L["Bookings"]"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" /></a>
             </MudTooltip>
         }
         @if (Can(FuseAction.View, FuseResource.Enquiries))
         {
-            <MudTooltip Text="Enquiries">
-                <a class="quick-action" href="/admin/enquiries/general-enquiries" aria-label="Enquiries"><MudIcon Icon="@Icons.Material.Outlined.Forum" /></a>
+            <MudTooltip Text="@L["Enquiries"]">
+                <a class="quick-action" href="/admin/enquiries/general-enquiries" aria-label="@L["Enquiries"]"><MudIcon Icon="@Icons.Material.Outlined.Forum" /></a>
             </MudTooltip>
         }
+        <LanguageSwitch />
     </nav>
 </AuthorizeView>
 

@@ -1,3 +1,4 @@
+using Fuse.Application.Features.Identity;
 using Fuse.Application.Common.Files;
 using Fuse.Application.Common.Time;
 using Fuse.Application.Features.Bookings;
@@ -86,7 +87,9 @@ internal sealed class SearchManifestHandler(IAppDbContext db, ITenantContext ten
             OrderBy = ManifestWindow.OrderBy(query.OrderBy),
         }, cancellationToken);
 
-        return new PagedResult<ManifestRow>([.. rows.Select(r => r.ToRow())], rows.Count > 0 ? rows[0].TotalCount : 0, query.PageNumber, query.PageSize);
+        var staff = await UserKinds.StaffAmongAsync(db, rows.Select(r => r.GuestId.ToString()), cancellationToken);
+        return new PagedResult<ManifestRow>([.. rows.Select(r => r.ToRow() with { GuestIsStaff = staff.Contains(r.GuestId.ToString()) })],
+            rows.Count > 0 ? rows[0].TotalCount : 0, query.PageNumber, query.PageSize);
     }
 }
 

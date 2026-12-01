@@ -4,12 +4,12 @@
 @* Same fields and layout as legacy's Details step; the image has its own step. *@
 <MudGrid Spacing="3">
     <MudItem xs="12" md="8">
-        <MudTextField Label="Name" @bind-Value="Draft.Details.Name" Required="true" RequiredError="Name is required" MaxLength="256"
-                      HelperText="Enter an event name" Variant="Variant.Outlined" />
+        <MudTextField Label="@L["Name"]" @bind-Value="Draft.Details.Name" Required="true" RequiredError="@L["Name is required"]" MaxLength="256"
+                      HelperText="@L["Enter an event name"]" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12" md="4">
-        <MudSelect T="DefaultIdType?" Label="Category" @bind-Value="Draft.Details.EventCategoryId" Clearable="true" Variant="Variant.Outlined"
-                   HelperText="The type of event (e.g. Pub Crawl)">
+        <MudSelect T="DefaultIdType?" Label="@L["Category"]" @bind-Value="Draft.Details.EventCategoryId" Clearable="true" Variant="Variant.Outlined"
+                   HelperText="@L["The type of event (e.g. Pub Crawl)"]">
             @foreach (var category in Categories)
             {
                 <MudSelectItem T="DefaultIdType?" Value="category.Id">
@@ -19,26 +19,26 @@
         </MudSelect>
     </MudItem>
     <MudItem xs="12" md="6">
-        <MudColorPicker Label="Calendar colour" @bind-Text="Draft.Details.Colour" Variant="Variant.Outlined" Clearable="true"
+        <MudColorPicker Label="@L["Calendar colour"]" @bind-Text="Draft.Details.Colour" Variant="Variant.Outlined" Clearable="true"
                         ColorPickerMode="ColorPickerMode.HEX" ColorPickerView="ColorPickerView.Palette" Palette="Palette" ShowAlpha="false"
-                        HelperText="Used instead of the category's colour; clear it to use the category's" />
+                        HelperText="@L["Used instead of the category's colour; clear it to use the category's"]" />
     </MudItem>
     <MudItem xs="12" md="6" Class="switch-cell">
-        <MudSwitch T="bool" @bind-Value="Draft.Details.PublishToSite" Color="Color.Primary" Label="Publish to website" />
-        <MudSwitch T="bool" @bind-Value="Draft.Details.IsFeatured" Color="Color.Primary" Label="Featured" />
+        <MudSwitch T="bool" @bind-Value="Draft.Details.PublishToSite" Color="Color.Primary" Label="@L["Publish to website"]" />
+        <MudSwitch T="bool" @bind-Value="Draft.Details.IsFeatured" Color="Color.Primary" Label="@L["Featured"]" />
     </MudItem>
     <MudItem xs="12">
-        <MudTextField Label="Link (optional)" @bind-Value="Draft.Details.ExternalUrl" Variant="Variant.Outlined" InputType="InputType.Url"
+        <MudTextField Label="@L["Link (optional)"]" @bind-Value="Draft.Details.ExternalUrl" Variant="Variant.Outlined" InputType="InputType.Url"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Link"
-                      HelperText="A Facebook event, ticket page or any external link for this event" />
+                      HelperText="@L["A Facebook event, ticket page or any external link for this event"]" />
     </MudItem>
     <MudItem xs="12">
         @* Searchable: there are a lot of tours. Focusing it (or clearing the text) lists them all. *@
-        <MudAutocomplete T="LookupItem" Label="Book as a tour (optional)" Value="SelectedTour" ValueChanged="TourChanged" SearchFunc="SearchTours"
+        <MudAutocomplete T="LookupItem" Label="@L["Book as a tour (optional)"]" Value="SelectedTour" ValueChanged="TourChanged" SearchFunc="SearchTours"
                          ToStringFunc="@(t => t?.Name)" Variant="Variant.Outlined" Clearable="true" ResetValueOnEmptyText="true" CoerceText="true"
                          MinCharacters="0" MaxItems="null" AdornmentIcon="@Icons.Material.Filled.Search" AnchorOrigin="Origin.BottomLeft"
-                         Placeholder="Type to search tours"
-                         HelperText="For a ticketed event (e.g. a bar crawl): the website shows its price and books each date's departure. Its dates can follow the tour's departures (Schedule step)" />
+                         Placeholder="@L["Type to search tours"]"
+                         HelperText="@L["For a ticketed event (e.g. a bar crawl): the website shows its price and books each date's departure. Its dates can follow the tour's departures (Schedule step)"]" />
     </MudItem>
 </MudGrid>
 

@@ -11,6 +11,8 @@ public sealed record BookingRow
     public string Description { get; init; } = "";
     public string? GuestId { get; init; }
     public string? GuestName { get; init; }
+    /// <summary>The guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    public bool GuestIsStaff { get; init; }
     public bool GuestHasEmail { get; init; }
     public DateTime BookingDate { get; init; }
     public decimal TotalAmount { get; init; }
@@ -133,6 +135,8 @@ public sealed record BookingGuestView
 {
     public string GuestId { get; init; } = "";
     public string? Name { get; init; }
+    /// <summary>The guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    public bool GuestIsStaff { get; init; }
     public DateTime? DateOfBirth { get; init; }
     public string? Nationality { get; init; }
     public string? Gender { get; init; }
@@ -180,6 +184,8 @@ public sealed record BookingOverview
     public string? BookingSource { get; init; }
     public string? GuestId { get; init; }
     public string? GuestName { get; init; }
+    /// <summary>The guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    public bool GuestIsStaff { get; init; }
     /// <summary>The lead guest's date of birth, gender, nationality and email (legacy "Primary Guest" line).</summary>
     public string? GuestDetail { get; init; }
     public IReadOnlyList<BookingItemView> Items { get; init; } = [];

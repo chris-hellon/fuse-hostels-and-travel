@@ -182,6 +182,8 @@ public sealed record BookingEditor
     public string Description { get; set; } = "";
     public string? GuestId { get; set; }
     public string? GuestName { get; set; }
+    /// <summary>The lead guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    public bool GuestIsStaff { get; set; }
     public string? BookingSource { get; set; }
     public string? AdditionalNotes { get; set; }
     public BookingPaymentMethod PaymentMethod { get; set; } = BookingPaymentMethod.Stripe;

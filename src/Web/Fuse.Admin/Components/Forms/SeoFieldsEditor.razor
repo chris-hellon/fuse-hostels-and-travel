@@ -6,32 +6,32 @@
     @if (Full is { } full)
     {
         <MudItem xs="12">
-            <MudTextField Label="Page title" @bind-Value="full.SeoPageTitle" HelperText="Replaces the browser tab title (the <title> tag)" Variant="Variant.Outlined" />
+            <MudTextField Label="@L["Page title"]" @bind-Value="full.SeoPageTitle" HelperText="@L["Replaces the browser tab title (the <title> tag)"]" Variant="Variant.Outlined" />
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudTextField Label="Heading" @bind-Value="full.H1" HelperText="The page heading (h1). Leave empty to use the name." Variant="Variant.Outlined" />
+            <MudTextField Label="@L["Heading"]" @bind-Value="full.H1" HelperText="@L["The page heading (h1). Leave empty to use the name."]" Variant="Variant.Outlined" />
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudTextField Label="Sub heading" @bind-Value="full.H2" HelperText="Shown under the heading (h2)" Variant="Variant.Outlined" />
+            <MudTextField Label="@L["Sub heading"]" @bind-Value="full.H2" HelperText="@L["Shown under the heading (h2)"]" Variant="Variant.Outlined" />
         </MudItem>
         @AfterHeadings
     }
     @if (ShowSlug && Seo is ISlugField slug)
     {
         <MudItem xs="12" md="6">
-            <MudTextField Label="URL slug" @bind-Value="slug.UrlSlug" HelperText="@SlugHelp" Variant="Variant.Outlined" />
+            <MudTextField Label="@L["URL slug"]" @bind-Value="slug.UrlSlug" HelperText="@SlugHelp" Variant="Variant.Outlined" />
         </MudItem>
     }
     <MudItem xs="12" md="@(ShowSlug && Seo is ISlugField ? 6 : 12)">
-        <MudTextField Label="Meta keywords" @bind-Value="Seo.MetaKeywords" HelperText="Up to about 20, comma separated" Variant="Variant.Outlined" />
+        <MudTextField Label="@L["Meta keywords"]" @bind-Value="Seo.MetaKeywords" HelperText="@L["Up to about 20, comma separated"]" Variant="Variant.Outlined" />
     </MudItem>
     <MudItem xs="12">
-        <MudTextField Label="Meta description" Lines="3" @bind-Value="Seo.MetaDescription" HelperText="Shown in search results" Variant="Variant.Outlined" />
+        <MudTextField Label="@L["Meta description"]" Lines="3" @bind-Value="Seo.MetaDescription" HelperText="@L["Shown in search results"]" Variant="Variant.Outlined" />
     </MudItem>
     @if (Full is { } scripts)
     {
         <MudItem xs="12">
-            <MudTextField T="string" Label="SEO scripts" Lines="6" @bind-Value="scripts.CustomSeoScripts" HelperText="Wrap the markup in <script> tags" Variant="Variant.Outlined" />
+            <MudTextField T="string" Label="@L["SEO scripts"]" Lines="6" @bind-Value="scripts.CustomSeoScripts" HelperText="@L["Wrap the markup in <script> tags"]" Variant="Variant.Outlined" />
         </MudItem>
     }
 </MudGrid>
@@ -47,5 +47,5 @@
     [Parameter] public string? SlugHint { get; set; }
 
     private ISeoFields? Full => Seo as ISeoFields;
-    private string SlugHelp => SlugHint ?? $"e.g. {SlugExample}";
+    private string SlugHelp => SlugHint ?? L.Format("e.g. {0}", SlugExample);
 }

@@ -8,7 +8,8 @@ public sealed record CalendarDeparture(DefaultIdType TourId, string TourName, Da
 public sealed record ListCalendarDepartures(DateTime From, DateTime To) : IQuery<IReadOnlyList<CalendarDeparture>>;
 
 /// <summary>A guest on a departure (lead or additional), with their booking (to open it).</summary>
-public sealed record DepartureGuest(string? GuestId, int Reference, string? GuestName, bool WaiverSigned, string? PickupLocation, DefaultIdType? BookingId = null);
+public sealed record DepartureGuest(string? GuestId, int Reference, string? GuestName, bool WaiverSigned, string? PickupLocation, DefaultIdType? BookingId = null,
+    bool GuestIsStaff = false);
 
 [Post("calendar/departures/guests"), Permission(FuseAction.View, FuseResource.Calendar)]
 public sealed record ListDepartureGuests(DefaultIdType TourId, DateTime Start) : IQuery<IReadOnlyList<DepartureGuest>>;

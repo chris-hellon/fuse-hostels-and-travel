@@ -2,11 +2,11 @@
 
 @if (Value)
 {
-    <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" Color="Color.Success" aria-label="Yes" />
+    <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" Color="Color.Success" aria-label="@L["Yes"]" />
 }
 else
 {
-    <span class="mud-text-disabled" aria-label="No">—</span>
+    <span class="mud-text-disabled" aria-label="@L["No"]">—</span>
 }
 
 @code {

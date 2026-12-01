@@ -2,12 +2,12 @@
 @* Find a guest by name or email (or create one) and pick them (legacy guest search in the booking wizard). *@
 
 <div class="guest-search">
-    <MudTextField T="string" @bind-Value="_search" Label="@Label" Variant="Variant.Outlined" Disabled="Disabled"
+    <MudTextField T="string" @bind-Value="_search" Label="@(Label ?? L["Search guest"])" Variant="Variant.Outlined" Disabled="Disabled"
                   DebounceInterval="400" OnDebounceIntervalElapsed="SearchAsync" Immediate="true"
                   Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Search"
-                  HelperText="Search by name or email, then choose a guest" Class="guest-search__field" />
+                  HelperText="@L["Search by name or email, then choose a guest"]" Class="guest-search__field" />
     <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PersonAdd" Disabled="Disabled"
-               Class="guest-search__create" OnClick="CreateAsync">Create Guest</MudButton>
+               Class="guest-search__create" OnClick="CreateAsync">@L["Create Guest"]</MudButton>
     @ChildContent
 </div>
 
@@ -29,11 +29,11 @@ else if (_results.Count > 0)
 }
 else if (_searched && !string.IsNullOrWhiteSpace(_search))
 {
-    <MudText Typo="Typo.caption" Class="mt-2 mud-text-secondary d-block">No guests found for '@_search'.</MudText>
+    <MudText Typo="Typo.caption" Class="mt-2 mud-text-secondary d-block">@L.Format("No guests found for '{0}'.", _search)</MudText>
 }
 
 @code {
-    [Parameter] public string Label { get; set; } = "Search guest";
+    [Parameter] public string? Label { get; set; }
     [Parameter] public bool Disabled { get; set; }
     /// <summary>A new guest must have an email (the primary guest gets the booking emails).</summary>
     [Parameter] public bool EmailRequired { get; set; }
@@ -60,7 +60,7 @@ else if (_searched && !string.IsNullOrWhiteSpace(_search))
         _searched = true;
     }
 
-    private static GuestName Detail(UserSummary u) => GuestNames.Of(u.FullName ?? "Guest", u.DateOfBirth, u.Gender, u.Nationality, u.Email);
+    private GuestName Detail(UserSummary u) => GuestNames.Of(u.FullName ?? L["Guest"], u.DateOfBirth, u.Gender, u.Nationality, u.Email);
 
     private async Task PickAsync(UserSummary guest)
     {
@@ -72,7 +72,7 @@ else if (_searched && !string.IsNullOrWhiteSpace(_search))
 
     private async Task CreateAsync()
     {
-        var dialog = await Dialogs.ShowAsync<Pages.Guests.CreateGuestDialog>("Create Guest",
+        var dialog = await Dialogs.ShowAsync<Pages.Guests.CreateGuestDialog>(L["Create Guest"],
             new DialogParameters<Pages.Guests.CreateGuestDialog> { { d => d.EmailRequired, EmailRequired } },
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true, BackdropClick = false });
         if (await dialog.Result is not { Canceled: false, Data: string id })

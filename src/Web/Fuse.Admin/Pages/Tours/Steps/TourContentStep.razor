@@ -20,13 +20,13 @@
         _useHostel = string.IsNullOrWhiteSpace(Tour.MeetingPoint);
         _list =
         [
-            new("Short description", "A sentence or two summing up the tour", () => Tour.ShortDescription, v => Tour.ShortDescription = v),
-            new("Full description", "The main text on the tour page", () => Tour.Description, v => Tour.Description = v ?? ""),
-            new("What's included", "What the price covers", () => Tour.WhatsIncluded, v => Tour.WhatsIncluded = v),
-            new("What's not included", "Extras and add-on services", () => Tour.WhatsNotIncluded, v => Tour.WhatsNotIncluded = v),
-            new("Know before you go", "What to wear or bring, and anything else guests should know. On the tour page",
+            new(L["Short description"], L["A sentence or two summing up the tour"], () => Tour.ShortDescription, v => Tour.ShortDescription = v),
+            new(L["Full description"], L["The main text on the tour page"], () => Tour.Description, v => Tour.Description = v ?? ""),
+            new(L["What's included"], L["What the price covers"], () => Tour.WhatsIncluded, v => Tour.WhatsIncluded = v),
+            new(L["What's not included"], L["Extras and add-on services"], () => Tour.WhatsNotIncluded, v => Tour.WhatsNotIncluded = v),
+            new(L["Know before you go"], L["What to wear or bring, and anything else guests should know. On the tour page"],
                 () => Tour.ImportantInformation, v => Tour.ImportantInformation = v),
-            ContentSection.Fields("Meeting point", "Where guests meet. On the tour page", MeetingPointForm,
+            ContentSection.Fields(L["Meeting point"], L["Where guests meet. On the tour page"], MeetingPointForm,
                 () => !_useHostel ? !string.IsNullOrWhiteSpace(Tour.MeetingPoint) : HostelPoints.Count > 0),
         ];
     }
@@ -44,18 +44,18 @@
     }
 
     private RenderFragment MeetingPointForm => @<div>
-        <MudSwitch T="bool" Value="_useHostel" ValueChanged="SetUseHostel" Color="Color.Primary" Label="Meet at the pick up hostel" LabelPlacement="Placement.End" Class="ml-n2" />
+        <MudSwitch T="bool" Value="_useHostel" ValueChanged="SetUseHostel" Color="Color.Primary" Label="@L["Meet at the pick up hostel"]" LabelPlacement="Placement.End" Class="ml-n2" />
         @if (_useHostel)
         {
             <MudPaper Outlined="true" Class="pa-3 mt-2">
                 @if (HostelPoints.Count == 0)
                 {
-                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Choose the pick up locations on Basic Information first.</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Choose the pick up locations on Basic Information first."]</MudText>
                 }
                 else
                 {
                     <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">
-                        @(HostelPoints.Count == 1 ? "Guests meet at:" : "Guests meet at the hostel they're picked up from:")
+                        @(HostelPoints.Count == 1 ? L["Guests meet at:"] : L["Guests meet at the hostel they're picked up from:"])
                     </MudText>
                     @foreach (var point in HostelPoints)
                     {
@@ -66,8 +66,8 @@
         }
         else
         {
-            <MudTextField T="string" Label="Meeting point" @bind-Value="Tour.MeetingPoint" Lines="3" MaxLength="1000" Counter="1000" Variant="Variant.Outlined" Class="mt-2"
-                          HelperText="e.g. The jetty at 5 Bach Dang, opposite the night market" Immediate="true" />
+            <MudTextField T="string" Label="@L["Meeting point"]" @bind-Value="Tour.MeetingPoint" Lines="3" MaxLength="1000" Counter="1000" Variant="Variant.Outlined" Class="mt-2"
+                          HelperText="@L["e.g. The jetty at 5 Bach Dang, opposite the night market"]" Immediate="true" />
         }
     </div>;
 

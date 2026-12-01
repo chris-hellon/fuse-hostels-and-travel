@@ -11,9 +11,24 @@ namespace Fuse.Application.Features.Identity;
 internal sealed class UserKinds(IAppDbContext db)
 {
     public Task<bool> IsStaffAsync(string userId, CancellationToken cancellationToken) =>
-        db.UserRoles.Where(ur => ur.UserId == userId)
-            .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r.Name)
-            .AnyAsync(name => FuseRoles.StaffRoles.Contains(name!), cancellationToken);
+        StaffIds(db).AnyAsync(id => id == userId, cancellationToken);
+
+    /// <summary>
+    /// Ids of every staff account (holds any staff role). Compose it into a query ("staff.Contains(b.GuestId)")
+    /// to flag staff guests with one EXISTS, so the admin never tries a guest endpoint that would refuse them.
+    /// </summary>
+    public static IQueryable<string> StaffIds(IAppDbContext db) =>
+        db.UserRoles.Join(db.Roles.Where(r => FuseRoles.StaffRoles.Contains(r.Name!)), ur => ur.RoleId, r => r.Id, (ur, _) => ur.UserId);
+
+    /// <summary>Which of <paramref name="userIds"/> are staff accounts, in one query.</summary>
+    public static async Task<HashSet<string>> StaffAmongAsync(IAppDbContext db, IEnumerable<string?> userIds, CancellationToken cancellationToken)
+    {
+        var ids = userIds.OfType<string>().Where(id => id != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var staff = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (ids.Count > 0)
+            staff.UnionWith(await StaffIds(db).Where(id => ids.Contains(id)).Distinct().ToListAsync(cancellationToken));
+        return staff;
+    }
 
     public async Task<ApplicationUser> FindAsync(string userId, bool staff, CancellationToken cancellationToken)
     {

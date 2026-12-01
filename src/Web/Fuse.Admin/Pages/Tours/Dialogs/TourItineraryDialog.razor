@@ -9,29 +9,29 @@
     <TitleContent>
         <MudText Typo="Typo.h6">
             <MudIcon Icon="@(Itinerary is null ? Icons.Material.Filled.Add : Icons.Material.Outlined.Edit)" Class="mr-3 mb-n1" />
-            @(Itinerary is null ? "Add itinerary" : "Edit itinerary")
+            @(Itinerary is null ? L["Add itinerary"] : L["Edit itinerary"])
         </MudText>
         <DialogHelp Guide="tours/tour-itineraries" />
     </TitleContent>
     <DialogContent>
         <div class="itinerary-editor">
-            <nav class="itinerary-editor__nav" aria-label="Itinerary">
+            <nav class="itinerary-editor__nav" aria-label="@L["Itinerary"]">
                 <button type="button" class="@($"content-sections__item{(_section is null ? " is-selected" : "")}")" aria-current="@(_section is null ? "true" : null)"
                         @onclick="() => _section = null">
                     <span class="@($"content-sections__dot{(HasHeader ? " is-filled" : " is-missing")}")" aria-hidden="true"></span>
                     <span class="content-sections__text">
-                        <span class="content-sections__label">@(HasHeader ? _model.Header : "Itinerary") *</span>
-                        <span class="content-sections__hint">Header, title and introduction</span>
+                        <span class="content-sections__label">@(HasHeader ? _model.Header : L["Itinerary"]) *</span>
+                        <span class="content-sections__hint">@L["Header, title and introduction"]</span>
                     </span>
                 </button>
 
                 <div class="itinerary-editor__sections-head">
-                    <MudText Typo="Typo.overline" Class="mud-text-secondary">Sections</MudText>
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddSection">Add</MudButton>
+                    <MudText Typo="Typo.overline" Class="mud-text-secondary">@L["Sections"]</MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddSection">@L["Add"]</MudButton>
                 </div>
                 @if (_model.Sections.Count == 0)
                 {
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary itinerary-editor__none">No sections yet, e.g. one for each day. Use <b>Add</b>.</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary itinerary-editor__none">@L.Rich("No sections yet, e.g. one for each day. Use {0}.", UiText.Bold(L["Add"]))</MudText>
                 }
                 @for (var i = 0; i < _model.Sections.Count; i++)
                 {
@@ -43,7 +43,7 @@
                                 @onclick="() => _section = section">
                             <span class="itinerary-editor__number">@(index + 1)</span>
                             <span class="content-sections__text">
-                                <span class="@($"content-sections__label{(string.IsNullOrWhiteSpace(section.Title) ? " mud-error-text" : "")}")">@(string.IsNullOrWhiteSpace(section.Title) ? "No title yet" : section.Title)</span>
+                                <span class="@($"content-sections__label{(string.IsNullOrWhiteSpace(section.Title) ? " mud-error-text" : "")}")">@(string.IsNullOrWhiteSpace(section.Title) ? L["No title yet"] : section.Title)</span>
                                 @if (!string.IsNullOrWhiteSpace(section.SubTitle))
                                 {
                                     <span class="content-sections__hint">@section.SubTitle</span>
@@ -51,8 +51,8 @@
                             </span>
                         </button>
                         <span class="itinerary-editor__move">
-                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small" Disabled="index == 0" aria-label="Move up" OnClick="() => Move(index, -1)" />
-                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" Disabled="index == _model.Sections.Count - 1" aria-label="Move down" OnClick="() => Move(index, 1)" />
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small" Disabled="index == 0" aria-label="@L["Move up"]" OnClick="() => Move(index, -1)" />
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" Disabled="index == _model.Sections.Count - 1" aria-label="@L["Move down"]" OnClick="() => Move(index, 1)" />
                         </span>
                     </div>
                 }
@@ -61,8 +61,8 @@
                 @if (_section is { } current)
                 {
                     <div class="itinerary-editor__pane-head">
-                        <MudText Typo="Typo.subtitle1">Section @(_model.Sections.IndexOf(current) + 1)</MudText>
-                        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Delete" OnClick="() => RemoveSectionAsync(current)">Remove section</MudButton>
+                        <MudText Typo="Typo.subtitle1">@L.Format("Section {0}", _model.Sections.IndexOf(current) + 1)</MudText>
+                        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Delete" OnClick="() => RemoveSectionAsync(current)">@L["Remove section"]</MudButton>
                     </div>
                     <ContentSections @key="current" Sections="Parts(current)" />
                 }
@@ -74,8 +74,8 @@
         </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_uploading" OnClick="Done">@(Itinerary is null ? "Add itinerary" : "Done")</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_uploading" OnClick="Done">@(Itinerary is null ? L["Add itinerary"] : L["Done"])</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -104,18 +104,18 @@
         var model = _model;
         _overview =
         [
-            ContentSection.Fields("Details", "Header and title", OverviewForm(model), () => !string.IsNullOrWhiteSpace(model.Header), required: true),
-            new("Introduction", "A few lines before the sections", () => model.Description, v => model.Description = v),
+            ContentSection.Fields(L["Details"], L["Header and title"], OverviewForm(model), () => !string.IsNullOrWhiteSpace(model.Header), required: true),
+            new(L["Introduction"], L["A few lines before the sections"], () => model.Description, v => model.Description = v),
         ];
     }
 
     private RenderFragment OverviewForm(TourItineraryEdit model) =>
         @<MudGrid Spacing="3">
             <MudItem xs="12" md="5">
-                <MudTextField Label="Header" @bind-Value="model.Header" Required="true" RequiredError="Header is required" MaxLength="100" HelperText="e.g. 3 Days" Variant="Variant.Outlined" Immediate="true" />
+                <MudTextField Label="@L["Header"]" @bind-Value="model.Header" Required="true" RequiredError="@L["Header is required"]" MaxLength="100" HelperText="@L["e.g. 3 Days"]" Variant="Variant.Outlined" Immediate="true" />
             </MudItem>
             <MudItem xs="12" md="7">
-                <MudTextField Label="Title" @bind-Value="model.Title" MaxLength="200" HelperText="e.g. Ha Giang Loop – Classic" Variant="Variant.Outlined" />
+                <MudTextField Label="@L["Title"]" @bind-Value="model.Title" MaxLength="200" HelperText="@L["e.g. Ha Giang Loop – Classic"]" Variant="Variant.Outlined" />
             </MudItem>
         </MudGrid>;
 
@@ -126,25 +126,25 @@
             return parts;
         return _parts[section] =
         [
-            ContentSection.Fields("Details", "Title and subtitle", SectionForm(section), () => !string.IsNullOrWhiteSpace(section.Title), required: true),
-            new("Description", "What happens in this part", () => section.Description, v => section.Description = v),
-            new("Highlights", "The best bits, e.g. a short list", () => section.Highlights, v => section.Highlights = v),
-            ContentSection.Fields("Photos", "Shown with the section", PhotosForm(section), () => section.Images.Count > 0),
+            ContentSection.Fields(L["Details"], L["Title and subtitle"], SectionForm(section), () => !string.IsNullOrWhiteSpace(section.Title), required: true),
+            new(L["Description"], L["What happens in this part"], () => section.Description, v => section.Description = v),
+            new(L["Highlights"], L["The best bits, e.g. a short list"], () => section.Highlights, v => section.Highlights = v),
+            ContentSection.Fields(L["Photos"], L["Shown with the section"], PhotosForm(section), () => section.Images.Count > 0),
         ];
     }
 
     private RenderFragment SectionForm(TourItinerarySectionEdit section) =>
         @<MudGrid Spacing="3">
             <MudItem xs="12" md="5">
-                <MudTextField Label="Title" @bind-Value="section.Title" Required="true" RequiredError="Title is required" MaxLength="300" HelperText="e.g. Day 1" Variant="Variant.Outlined" Immediate="true" />
+                <MudTextField Label="@L["Title"]" @bind-Value="section.Title" Required="true" RequiredError="@L["Title is required"]" MaxLength="300" HelperText="@L["e.g. Day 1"]" Variant="Variant.Outlined" Immediate="true" />
             </MudItem>
             <MudItem xs="12" md="7">
-                <MudTextField Label="Subtitle" @bind-Value="section.SubTitle" MaxLength="300" HelperText="e.g. Ha Giang → Du Gia" Variant="Variant.Outlined" Immediate="true" />
+                <MudTextField Label="@L["Subtitle"]" @bind-Value="section.SubTitle" MaxLength="300" HelperText="@L["e.g. Ha Giang → Du Gia"]" Variant="Variant.Outlined" Immediate="true" />
             </MudItem>
         </MudGrid>;
 
     private RenderFragment PhotosForm(TourItinerarySectionEdit section) =>
-        @<ImageGallery TItem="TourItineraryImage" Items="section.Images" Url="p => p.Url" Badge="@(p => p.Id is null ? "Unsaved" : null)" Busy="_uploading" CanMove="false"
+        @<ImageGallery TItem="TourItineraryImage" Items="section.Images" Url="p => p.Url" Badge="@(p => p.Id is null ? L["Unsaved"] : null)" Busy="_uploading" CanMove="false"
                        OnAdd="e => AddPhotosAsync(section, e)" OnRemove="p => section.Images.Remove(p)" />;
 
     private void AddSection()
@@ -162,8 +162,9 @@
 
     private async Task RemoveSectionAsync(TourItinerarySectionEdit section)
     {
-        var name = string.IsNullOrWhiteSpace(section.Title) ? "this section" : section.Title.Trim();
-        if (!await Dialogs.ConfirmAsync("Remove this section?", $"{name} and its photos will be removed when you save the tour.", "Remove section", "Keep section"))
+        var body = string.IsNullOrWhiteSpace(section.Title) ? L["This section and its photos will be removed when you save the tour."]
+            : L.Format("{0} and its photos will be removed when you save the tour.", section.Title.Trim());
+        if (!await Dialogs.ConfirmAsync(L["Remove this section?"], body, L["Remove section"], L["Keep section"]))
             return;
         var index = _model.Sections.IndexOf(section);
         _model.Sections.Remove(section);
@@ -188,19 +189,19 @@
         if (!HasHeader)
         {
             _section = null;
-            Snackbar.Add("Give the itinerary a header, e.g. 3 Days.", Severity.Warning);
+            Snackbar.Add(L["Give the itinerary a header, e.g. 3 Days."], Severity.Warning);
             return;
         }
         if (_model.Sections.FirstOrDefault(s => string.IsNullOrWhiteSpace(s.Title)) is { } untitled)
         {
             _section = untitled;
-            Snackbar.Add($"Give section {_model.Sections.IndexOf(untitled) + 1} a title, e.g. Day 1.", Severity.Warning);
+            Snackbar.Add(L.Format("Give section {0} a title, e.g. Day 1.", _model.Sections.IndexOf(untitled) + 1), Severity.Warning);
             return;
         }
         var problems = Rules.Validate(_model);
         if (!problems.IsValid)
         {
-            Snackbar.Add(problems.Errors[0].ErrorMessage, Severity.Warning);
+            Snackbar.Add(L.Message(problems.Errors[0].ErrorMessage), Severity.Warning);
             return;
         }
         Dialog.Close(DialogResult.Ok(_model));

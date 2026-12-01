@@ -2,13 +2,13 @@
 @* Legacy Add a Package / Edit Package: choose a package and tier, a departure for each of its tours,
    then pick up and guests. The tours are priced by the package and grouped under it. *@
 
-<ModalWizard Help="tour-bookings/packages-and-packs" TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@(Editing is null ? "Add to Booking" : "Save Package")">
+<ModalWizard Help="tour-bookings/packages-and-packs" TModel="BookingDraft" Model="Draft" OnSave="SaveAsync" FinishText="@(Editing is null ? L["Add to Booking"] : L["Save Package"])">
     <TitleContent>
-        <MudIcon Icon="@Icons.Material.Filled.Inventory2" Class="mr-3 mb-n1" />@(Editing is null ? "Add a Package" : "Edit Package")
+        <MudIcon Icon="@Icons.Material.Filled.Inventory2" Class="mr-3 mb-n1" />@(Editing is null ? L["Add a Package"] : L["Edit Package"])
     </TitleContent>
     <ChildContent>
-        <WizardStep TModel="BookingDraft" Title="Package" OnLeaveAsync="_ => LeavePackageAsync()">
-            <DialogSection Icon="@Icons.Material.Filled.Inventory2" Title="Choose a Package" />
+        <WizardStep TModel="BookingDraft" Title="@L["Package"]" OnLeaveAsync="_ => LeavePackageAsync()">
+            <DialogSection Icon="@Icons.Material.Filled.Inventory2" Title="@L["Choose a Package"]" />
             <div class="package-cards">
                 @foreach (var package in Draft.Catalog.Packages)
                 {
@@ -31,7 +31,7 @@
                         @if (package.Tiers.Count > 0)
                         {
                             var from = package.Tiers.Min(t => package.TotalFor(t.Id));
-                            <MudText Typo="Typo.subtitle2" Class="mt-1"><strong>@(package.Tiers.Count > 1 ? "from " : "")@from.ToString("$#,##0.00")</strong></MudText>
+                            <MudText Typo="Typo.subtitle2" Class="mt-1"><strong>@(package.Tiers.Count > 1 ? L.Format("from {0}", from.ToString("$#,##0.00")) : from.ToString("$#,##0.00"))</strong></MudText>
                         }
                         <MudDivider Class="my-3" />
                         <div class="package-card__tours">
@@ -48,7 +48,7 @@
             </div>
             @if (Package is { Tiers.Count: > 1 } chosen)
             {
-                <div class="mt-5"><DialogSection Icon="@Icons.Material.Filled.Sell" Title="Tier" /></div>
+                <div class="mt-5"><DialogSection Icon="@Icons.Material.Filled.Sell" Title="@L["Tier"]" /></div>
                 <div class="d-flex flex-wrap gap-2">
                     @foreach (var tier in chosen.Tiers)
                     {
@@ -59,15 +59,15 @@
             }
         </WizardStep>
 
-        <WizardStep TModel="BookingDraft" Title="Departures" OnLeaveAsync="_ => Task.FromResult(LeaveDepartures())">
+        <WizardStep TModel="BookingDraft" Title="@L["Departures"]" OnLeaveAsync="_ => Task.FromResult(LeaveDepartures())">
             @if (Package is { } package)
             {
-                <DialogSection Icon="@Icons.Material.Filled.Event" Title="Departures" Description="@($"The {TierTitle} tier sets the prices. Choose a departure for each tour.")" />
+                <DialogSection Icon="@Icons.Material.Filled.Event" Title="@L["Departures"]" Description="@L.Format("The {0} tier sets the prices. Choose a departure for each tour.", TierTitle)" />
                 @foreach (var item in package.Items)
                 {
                     <DeparturePicker @key="item.Id" TourName="@item.TourName" Departures="Departures(item.TourId)" Loading="_loading.Contains(item.TourId)"
                                      PriceLocked="true" OnlyPriceId="item.TourPriceId"
-                                     PriceNote="@($"Package price — {item.Prices.GetValueOrDefault(_tierId ?? Guid.Empty):$#,##0.00}{(item.Quantity > 1 ? $" × {item.Quantity}" : "")}")"
+                                     PriceNote="@L.Format("Package price — {0}", $"{item.Prices.GetValueOrDefault(_tierId ?? Guid.Empty):$#,##0.00}{(item.Quantity > 1 ? $" × {item.Quantity}" : "")}")"
                                      IsAdmin="Draft.Abilities.IsAdmin"
                                      Collapsed="@(package.Items.Count > 1 && _openItem != item.Id)" OnExpand="() => _openItem = item.Id" NearDay="_lastDay"
                                      DepartureId="_departureByItem[item.Id]" DepartureIdChanged="id => Picked(package, item.Id, id)" />
@@ -79,10 +79,10 @@
             }
         </WizardStep>
 
-        <WizardStep TModel="BookingDraft" Title="Guests" OnLeaveAsync="_ => Task.FromResult(LeaveGuests())">
+        <WizardStep TModel="BookingDraft" Title="@L["Guests"]" OnLeaveAsync="_ => Task.FromResult(LeaveGuests())">
             @if (Package is { } package)
             {
-                <DialogSection Icon="@Icons.Material.Filled.Summarize" Title="Summary" />
+                <DialogSection Icon="@Icons.Material.Filled.Summarize" Title="@L["Summary"]" />
                 <MudPaper Outlined="true" Elevation="0" Class="pa-2 mb-5">
                     <MudList T="string" Dense="true" ReadOnly="true">
                         @foreach (var item in package.Items)
@@ -92,8 +92,8 @@
                                 <div class="dialog-summary__line">
                                     <MudText Typo="Typo.body2">@item.TourName@(item.Quantity > 1 ? $" × {item.Quantity}" : "")</MudText>
                                     <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                                        @(departure is null ? "No departure selected"
-                                            : $"Package price ({item.Prices.GetValueOrDefault(_tierId ?? Guid.Empty):$#,##0.00}) · {departure.StartDate:ddd dd MMM · h:mm tt}")
+                                        @(departure is null ? L["No departure selected"]
+                                            : L.Format("Package price ({0}) · {1}", item.Prices.GetValueOrDefault(_tierId ?? Guid.Empty).ToString("$#,##0.00"), departure.StartDate.ToString("ddd dd MMM · h:mm tt")))
                                     </MudText>
                                 </div>
                             </MudListItem>
@@ -102,15 +102,15 @@
                 </MudPaper>
                 @if (Pickups.Count > 0)
                 {
-                    <DialogSection Icon="@Icons.Material.Filled.DirectionsBus" Title="Pick Up Location" Description="Applied to every tour in the package." />
+                    <DialogSection Icon="@Icons.Material.Filled.DirectionsBus" Title="@L["Pick Up Location"]" Description="@L["Applied to every tour in the package."]" />
                     <PickupPicker Pickups="Pickups" @bind-Value="_pickup" Class="mb-5" />
                 }
-                <DialogSection Icon="@Icons.Material.Filled.People" Title="Guests"
-                               Description="The lead guest is the booking's guest. Any additional guests added here apply to every tour in the package." />
+                <DialogSection Icon="@Icons.Material.Filled.People" Title="@L["Guests"]"
+                               Description="@L["The lead guest is the booking's guest. Any additional guests added here apply to every tour in the package."]" />
                 <GuestListPicker GuestIds="_guests" NameOf="Draft.NameOf" Remember="Draft.Remember" LeadGuestId="@Draft.Editor.GuestId" OnChanged="StateHasChanged" />
                 <MudDivider Class="my-3" />
                 <div class="d-flex justify-end">
-                    <MudText Typo="Typo.subtitle1"><strong>Total (@(_guests.Count + 1) guest@(_guests.Count == 0 ? "" : "s")): @((package.TotalFor(_tierId ?? Guid.Empty) * (_guests.Count + 1)).ToString("$#,##0.00"))</strong></MudText>
+                    <MudText Typo="Typo.subtitle1"><strong>@(_guests.Count == 0 ? L.Format("Total ({0} guest): {1}", _guests.Count + 1, (package.TotalFor(_tierId ?? Guid.Empty) * (_guests.Count + 1)).ToString("$#,##0.00")) : L.Format("Total ({0} guests): {1}", _guests.Count + 1, (package.TotalFor(_tierId ?? Guid.Empty) * (_guests.Count + 1)).ToString("$#,##0.00")))</strong></MudText>
                 </div>
             }
         </WizardStep>
@@ -154,7 +154,7 @@
     /// <summary>Chosen departures after the lead guest checks out.</summary>
     private IEnumerable<string> LateDepartures => _stay?.Stay is not { } stay ? [] : ChosenDepartures
         .Where(d => DateOnly.FromDateTime(d.Start) > stay.CheckOut)
-        .Select(d => $"{d.Tour} on {d.Start:ddd d MMM} is after they check out of {stay.Hostel} ({stay.CheckOut:ddd d MMM}).");
+        .Select(d => L.Format("{0} on {1} is after they check out of {2} ({3}).", d.Tour, d.Start.ToString("ddd d MMM"), stay.Hostel, stay.CheckOut.ToString("ddd d MMM")));
 
     private IReadOnlyList<(string Tour, DateTime Start)> ChosenDepartures => Package is null ? []
         : [.. Package.Items.Select(i => (i.TourName, Chosen(i)?.StartDate)).Where(x => x.StartDate is not null).Select(x => (x.TourName, x.StartDate!.Value))];
@@ -195,7 +195,7 @@
     {
         if (Package is not { } package || _tierId is null)
         {
-            Snackbar.Add("Choose a package and tier.", Severity.Warning);
+            Snackbar.Add(L["Choose a package and tier."], Severity.Warning);
             return false;
         }
 
@@ -263,7 +263,7 @@
                 _pickup = pickup;
             return true;
         }
-        Snackbar.Add("Choose a departure for every tour.", Severity.Warning);
+        Snackbar.Add(L["Choose a departure for every tour."], Severity.Warning);
         return false;
     }
 
@@ -271,7 +271,7 @@
     {
         if (Pickups.Count == 0 || !string.IsNullOrWhiteSpace(_pickup))
             return true;
-        Snackbar.Add("Choose a pick up location.", Severity.Warning);
+        Snackbar.Add(L["Choose a pick up location."], Severity.Warning);
         return false;
     }
 

@@ -1,17 +1,17 @@
 @* Pick up location: one of the tour's pick up points, or "Other" with the place typed in. *@
 
-<MudSelect T="string" Label="Pick Up Location" Value="_choice" ValueChanged="ChooseAsync" Variant="Variant.Outlined" Disabled="Disabled" Class="@Class"
-           Placeholder="Select a pick up location" HelperText="@Hint" Required="Required" RequiredError="Pick up location is required">
+<MudSelect T="string" Label="@L["Pick Up Location"]" Value="_choice" ValueChanged="ChooseAsync" Variant="Variant.Outlined" Disabled="Disabled" Class="@Class"
+           Placeholder="@L["Select a pick up location"]" HelperText="@Hint" Required="Required" RequiredError="@L["Pick up location is required"]">
     @foreach (var pickup in Pickups)
     {
         <MudSelectItem T="string" Value="pickup">@pickup</MudSelectItem>
     }
-    <MudSelectItem T="string" Value="@Other">Other</MudSelectItem>
+    <MudSelectItem T="string" Value="@Other">@L["Other"]</MudSelectItem>
 </MudSelect>
 @if (_choice == Other)
 {
-    <MudTextField T="string" Label="Other Pick Up Location" Value="_other" ValueChanged="SetOtherAsync" Immediate="true" MaxLength="500"
-                  Variant="Variant.Outlined" Class="mt-3" Disabled="Disabled" Required="Required" RequiredError="Please enter the pick up location" />
+    <MudTextField T="string" Label="@L["Other Pick Up Location"]" Value="_other" ValueChanged="SetOtherAsync" Immediate="true" MaxLength="500"
+                  Variant="Variant.Outlined" Class="mt-3" Disabled="Disabled" Required="Required" RequiredError="@L["Please enter the pick up location"]" />
 }
 
 @code {

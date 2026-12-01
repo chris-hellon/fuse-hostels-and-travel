@@ -19,6 +19,15 @@ internal sealed class HttpAuthClient(HttpClient http, ClientAuthenticationStateP
     public Task SignOutAsync(CancellationToken cancellationToken = default) =>
         PostAsync<object?>(AuthRoutes.SignOut, null, cancellationToken);
 
+    public Task SetLanguageAsync(string language, CancellationToken cancellationToken = default) =>
+        PostAsync(AuthRoutes.Language, new SetLanguageRequest(language), cancellationToken);
+
+    public Task SetWhatsNewSeenAsync(string release, CancellationToken cancellationToken = default) =>
+        PostAsync(AuthRoutes.WhatsNewSeen, new SetWhatsNewSeenRequest(release), cancellationToken);
+
+    public Task PutOffWhatsNewAsync(string release, CancellationToken cancellationToken = default) =>
+        PostAsync(AuthRoutes.WhatsNewLater, new SetWhatsNewSeenRequest(release), cancellationToken);
+
     private async Task PostAsync<T>(string route, T body, CancellationToken cancellationToken)
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, route)

@@ -5,12 +5,12 @@
         <MudText Typo="Typo.h6">@Title</MudText>
     </TitleContent>
     <DialogContent>
-        <MudTextField T="string" @bind-Value="_search" Placeholder="@SearchPlaceholder" Variant="Variant.Outlined" Margin="Margin.Dense"
+        <MudTextField T="string" @bind-Value="_search" Placeholder="@(SearchPlaceholder ?? L["Search"])" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" DebounceInterval="150" Clearable="true" Class="mb-3" />
         <div class="picker-dialog__list">
             @if (Filtered.Count == 0)
             {
-                <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">Nothing matches your search.</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">@L["Nothing matches your search."]</MudText>
             }
             @foreach (var option in Filtered)
             {
@@ -27,9 +27,9 @@
         </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_chosen.Count == 0)" OnClick="() => Dialog.Close(DialogResult.Ok(_chosen.ToList()))">
-            @(_chosen.Count == 0 ? ConfirmText : $"{ConfirmText} ({_chosen.Count})")
+            @(_chosen.Count == 0 ? ConfirmLabel : $"{ConfirmLabel} ({_chosen.Count})")
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -40,8 +40,9 @@
     [Parameter, EditorRequired] public IReadOnlyList<PickOption> Options { get; set; } = [];
     /// <summary>Ids already in use (not offered).</summary>
     [Parameter] public IReadOnlyCollection<DefaultIdType> Excluded { get; set; } = [];
-    [Parameter] public string SearchPlaceholder { get; set; } = "Search";
-    [Parameter] public string ConfirmText { get; set; } = "Add";
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public string? ConfirmText { get; set; }
+    private string ConfirmLabel => ConfirmText ?? L["Add"];
 
     private string? _search;
     private readonly HashSet<DefaultIdType> _chosen = [];
@@ -62,7 +63,7 @@
 
     /// <summary>Shows the picker; returns the chosen ids (empty when cancelled).</summary>
     public static async Task<IReadOnlyList<DefaultIdType>> ShowAsync(IDialogService dialogs, string title, IReadOnlyList<PickOption> options,
-        IReadOnlyCollection<DefaultIdType>? excluded = null, string searchPlaceholder = "Search", string confirmText = "Add")
+        IReadOnlyCollection<DefaultIdType>? excluded = null, string? searchPlaceholder = null, string? confirmText = null)
     {
         var dialog = await dialogs.ShowAsync<PickerDialog>(null, new DialogParameters<PickerDialog>
         {

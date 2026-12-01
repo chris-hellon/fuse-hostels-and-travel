@@ -31,6 +31,8 @@ public sealed record DepartureRow
     public string TourName { get; init; } = "";
     public string? GuestId { get; init; }
     public string? GuestName { get; init; }
+    /// <summary>The guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    public bool GuestIsStaff { get; init; }
     public DateTime StartDate { get; init; }
     public DateTime EndDate { get; init; }
     public string? PickupLocation { get; init; }
@@ -96,6 +98,8 @@ public sealed record BookingActivityRow
     public string Description { get; init; } = "";
     public string? GuestId { get; init; }
     public string? GuestName { get; init; }
+    /// <summary>The guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    public bool GuestIsStaff { get; init; }
     public DateTime BookingDate { get; init; }
     public decimal TotalAmount { get; init; }
     public bool IsPaid { get; init; }

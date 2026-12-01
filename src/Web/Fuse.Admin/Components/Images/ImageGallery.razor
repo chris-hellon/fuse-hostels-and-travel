@@ -14,7 +14,7 @@
             }
             else
             {
-                <img src="@url" alt="Image @(index + 1)" loading="lazy" @onerror="() => _broken.Add(url)" />
+                <img src="@url" alt="@L.Format("Image {0}", index + 1)" loading="lazy" @onerror="() => _broken.Add(url)" />
             }
             <span class="image-gallery__index">@(index + 1)</span>
             @if (Badge?.Invoke(item) is { } badge)
@@ -24,17 +24,17 @@
             <div class="image-gallery__actions">
                 @if (CanMove)
                 {
-                    <MudTooltip Text="Move earlier">
-                        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" Disabled="@(index == 0 || Busy)" OnClick="() => OnMove.InvokeAsync((index, -1))" aria-label="Move earlier" />
+                    <MudTooltip Text="@L["Move earlier"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" Disabled="@(index == 0 || Busy)" OnClick="() => OnMove.InvokeAsync((index, -1))" aria-label="@L["Move earlier"]" />
                     </MudTooltip>
                 }
-                <MudTooltip Text="Remove">
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => OnRemove.InvokeAsync(item)" aria-label="Remove" />
+                <MudTooltip Text="@L["Remove"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => OnRemove.InvokeAsync(item)" aria-label="@L["Remove"]" />
                 </MudTooltip>
                 @if (CanMove)
                 {
-                    <MudTooltip Text="Move later">
-                        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Disabled="@(index == Items.Count - 1 || Busy)" OnClick="() => OnMove.InvokeAsync((index, 1))" aria-label="Move later" />
+                    <MudTooltip Text="@L["Move later"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Disabled="@(index == Items.Count - 1 || Busy)" OnClick="() => OnMove.InvokeAsync((index, 1))" aria-label="@L["Move later"]" />
                     </MudTooltip>
                 }
             </div>
@@ -49,7 +49,7 @@
         else
         {
             <MudIcon Icon="@Icons.Material.Outlined.AddPhotoAlternate" Class="mud-text-secondary" />
-            <MudText Typo="Typo.caption">Add images</MudText>
+            <MudText Typo="Typo.caption">@L["Add images"]</MudText>
         }
     </div>
 </div>

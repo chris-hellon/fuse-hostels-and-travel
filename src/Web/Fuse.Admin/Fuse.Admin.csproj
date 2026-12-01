@@ -10,11 +10,12 @@
 
   <ItemGroup>
     <PackageReference Include="MudBlazor" />
-    <PackageReference Include="Heron.MudCalendar" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Help's guides, read at run time by Help/HelpLibrary.cs under their own paths (help/en/{area}/{file}.md). -->
+    <!-- The admin's translations, read by Text/AdminPhrases.cs as text/{language}.json. -->
+    <EmbeddedResource Include="Text\*.json" LogicalName="text/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Help\**\*.md" LogicalName="help/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
   </ItemGroup>
 

@@ -3,24 +3,24 @@
 <ModalWizard Help="events/create-an-event" TModel="EventDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Event" : "Edit Event")
+        @(IsCreate ? L["Create Event"] : L["Edit Event"])
     </TitleContent>
     <ChildContent>
         @if (_draft is not null)
         {
-            <WizardStep TModel="EventDraft" Title="Details" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["Name", "Colour", "ExternalUrl"])">
+            <WizardStep TModel="EventDraft" Title="@L["Details"]" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["Name", "Colour", "ExternalUrl"])">
                 <EventDetailsStep Draft="_draft" Categories="_categories" Tours="_tours" />
             </WizardStep>
-            <WizardStep TModel="EventDraft" Title="Content" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["ShortDescription"])" OnLeaveAsync="_ => Task.FromResult(ContentIsValid())">
+            <WizardStep TModel="EventDraft" Title="@L["Content"]" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["ShortDescription"])" OnLeaveAsync="_ => Task.FromResult(ContentIsValid())">
                 <ContentSections @ref="_content" Sections="_sections" />
             </WizardStep>
-            <WizardStep TModel="EventDraft" Title="Schedule" Help="events/dates-and-repeating-events" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["StartDate", "EndDate", "RecurrenceInterval", "RecurrenceEndDate", "RecurrenceDaysOfWeek", "TimeSlots"])" OnLeaveAsync="_ => Task.FromResult(_schedule?.Validate() ?? true)">
+            <WizardStep TModel="EventDraft" Title="@L["Schedule"]" Help="events/dates-and-repeating-events" Validator="Rules" ValidationModel="_draft.Details" ValidationProperties="@(["StartDate", "EndDate", "RecurrenceInterval", "RecurrenceEndDate", "RecurrenceDaysOfWeek", "TimeSlots"])" OnLeaveAsync="_ => Task.FromResult(_schedule?.Validate() ?? true)">
                 <EventScheduleStep @ref="_schedule" Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="EventDraft" Title="Hostels">
+            <WizardStep TModel="EventDraft" Title="@L["Hostels"]">
                 <EventPropertiesStep Draft="_draft" Properties="_properties" />
             </WizardStep>
-            <WizardStep TModel="EventDraft" Title="Image">
+            <WizardStep TModel="EventDraft" Title="@L["Image"]">
                 <EventImageStep Draft="_draft" />
             </WizardStep>
         }
@@ -55,8 +55,8 @@
         _tours = tours.Result;
         _properties = properties.Result;
         var details = draft.Result.Details;
-        _short = new ContentSection("Short description", "A line or two for event cards and the calendar", () => details.ShortDescription, v => details.ShortDescription = v);
-        _sections = [_short, new("Full description", "The main text on the event page", () => details.Description, v => details.Description = v)];
+        _short = new ContentSection(L["Short description"], L["A line or two for event cards and the calendar"], () => details.ShortDescription, v => details.ShortDescription = v);
+        _sections = [_short, new(L["Full description"], L["The main text on the event page"], () => details.Description, v => details.Description = v)];
         _draft = draft.Result;
     });
 
@@ -68,15 +68,15 @@
         if ((_draft!.Details.ShortDescription?.Length ?? 0) <= EventInputValidator.ShortDescriptionMax)
             return true;
         _content?.Select(_short!);
-        Snackbar.Add("The short description is too long. Keep it to a line or two.", Severity.Warning);
+        Snackbar.Add(L["The short description is too long. Keep it to a line or two."], Severity.Warning);
         return false;
     }
 
     private async Task<bool> SaveAsync(EventDraft draft) =>
-        await Snackbar.TryAsync(async () => await Api.Send(draft.ToCommand()), IsCreate ? "Event created." : "Event saved.");
+        await Snackbar.TryAsync(async () => await Api.Send(draft.ToCommand()), IsCreate ? L["Event created."] : L["Event saved."]);
 
     private async Task<bool> CancelAsync() =>
         _draft is not { HasChanges: true }
-        || await Dialogs.ConfirmAsync("Discard your changes?", "You've changed this event but haven't saved it. If you close now, those changes are lost.",
-            "Discard changes", "Keep editing");
+        || await Dialogs.ConfirmAsync(L["Discard your changes?"], L["You've changed this event but haven't saved it. If you close now, those changes are lost."],
+            L["Discard changes"], L["Keep editing"]);
 }

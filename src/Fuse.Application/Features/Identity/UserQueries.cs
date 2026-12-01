@@ -57,7 +57,25 @@ internal sealed class SearchStaffHandler(IAppDbContext db, ITenantContext tenant
             OrderBy = StoredProcedures.ProcedureOrderBy(query.OrderBy, "FullName"),
         }, cancellationToken);
 
-        return UserSearch.ToPage(rows, query);
+        var page = UserSearch.ToPage(rows, query);
+        return page with { Items = await WithWhatsNewAsync(page.Items, cancellationToken) };
+    }
+
+    /// <summary>The What's New release each person last read, and when: their own user claims, one query for the page.</summary>
+    private async Task<IReadOnlyList<UserSummary>> WithWhatsNewAsync(IReadOnlyList<UserSummary> staff, CancellationToken cancellationToken)
+    {
+        var ids = staff.Select(s => s.Id).ToList();
+        var claims = await db.UserClaims.AsNoTracking()
+            .Where(c => ids.Contains(c.UserId) && (c.ClaimType == FuseClaims.WhatsNewSeen || c.ClaimType == FuseClaims.WhatsNewSeenOn))
+            .Select(c => new { c.UserId, c.ClaimType, c.ClaimValue })
+            .ToListAsync(cancellationToken);
+        string? Value(string id, string type) => claims.FirstOrDefault(c => c.UserId == id && c.ClaimType == type)?.ClaimValue;
+        return [.. staff.Select(s => s with
+        {
+            WhatsNewRead = Value(s.Id, FuseClaims.WhatsNewSeen),
+            WhatsNewReadOn = DateTime.TryParse(Value(s.Id, FuseClaims.WhatsNewSeenOn), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var on) ? on : null,
+        })];
     }
 }
 

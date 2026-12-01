@@ -4,7 +4,7 @@
 @* The host is a size container, so the layout follows the space it's given (dialog, page, phone). *@
 <div class="content-sections-host">
 <div class="content-sections">
-    <nav class="content-sections__nav" aria-label="Sections">
+    <nav class="content-sections__nav" aria-label="@L["Sections"]">
         @foreach (var section in Sections)
         {
             var selected = section == Current;
@@ -21,8 +21,8 @@
             </button>
         }
         <div class="content-sections__legend">
-            <span><span class="content-sections__dot is-filled" aria-hidden="true"></span> Filled in</span>
-            <span><span class="content-sections__dot" aria-hidden="true"></span> Empty</span>
+            <span><span class="content-sections__dot is-filled" aria-hidden="true"></span> @L["Filled in"]</span>
+            <span><span class="content-sections__dot" aria-hidden="true"></span> @L["Empty"]</span>
         </div>
     </nav>
     <div class="content-sections__editor">
@@ -35,7 +35,7 @@
                 }
                 @if (Current.Form is null)
                 {
-                    <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.OpenInFull" OnClick="ExpandAsync">Expand</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.OpenInFull" OnClick="ExpandAsync">@L["Expand"]</MudButton>
                 }
             </span>
         </div>
@@ -77,7 +77,7 @@
         if (Sections.FirstOrDefault(s => s.Required && !s.HasText) is not { } missing)
             return true;
         Select(missing);
-        Snackbar.Add(missing.Form is null ? $"Add the {missing.Label.ToLowerInvariant()} before moving on." : $"Fill in the {missing.Label.ToLowerInvariant()} before moving on.",
+        Snackbar.Add(missing.Form is null ? L.Format("Add the {0} before moving on.", missing.Label.ToLowerInvariant()) : L.Format("Fill in the {0} before moving on.", missing.Label.ToLowerInvariant()),
             Severity.Warning);
         return false;
     }

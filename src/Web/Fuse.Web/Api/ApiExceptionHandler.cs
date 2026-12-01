@@ -27,11 +27,17 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
             _ => new ProblemDetails { Status = 500, Title = new ServerErrorException().Message },
         };
 
+        // Staff who use the admin in Vietnamese get its messages in Vietnamese too (their account's language claim).
+        var text = new Fuse.UI.UiText();
+        Fuse.Admin.Text.AdminPhrases.Use(text, context.User.FindFirst(Fuse.Shared.Authorization.FuseClaims.Language)?.Value);
+        if (exception is AppException)
+            problem.Title = text.Message(problem.Title);
+
         if (exception is AppException appException)
         {
             problem.Extensions[ApiHeaders.ErrorType] = appException.GetType().Name;
             if (appException is RequestValidationException validation)
-                problem.Extensions[ApiHeaders.Errors] = validation.Errors;
+                problem.Extensions[ApiHeaders.Errors] = validation.Errors.ToDictionary(e => e.Key, e => e.Value.Select(text.Message).ToArray());
         }
         else if (problem.Status == 500)
         {

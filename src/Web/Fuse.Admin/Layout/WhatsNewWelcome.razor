@@ -1,0 +1,262 @@
+@using Fuse.Admin.Help
+@implements IAsyncDisposable
+@inject IAuthClient Auth
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+@inject HelpRequests HelpRequests
+
+@* The welcome page: the newest What's New release, shown in place of the page after sign-in until the person has read
+   it ("Got it", saved on their account) or put it off ("Remind me later", until they next sign in). Only the changes they
+   can use, grouped by area, each opening its guide in the help panel. The top bar's EN/VI switch is highlighted
+   (WelcomeState) and a line in the other language says where it is. Opening another page only steps it aside: it's
+   back on the dashboard (or a reload) until one of its two buttons is used. *@
+
+@if (State.Showing && _release is { } release)
+{
+    <div class="whats-new">
+        <section class="whats-new__card">
+            <div class="whats-new__icon" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.AutoAwesome" /></div>
+            <div class="whats-new__intro">
+                <h1>@(First ? L["Welcome to the new Fuse"] : L["What's new in Fuse"])</h1>
+                <p>@(First ? L["Here's what's changed since the old system. Read what matters to you; each change links to its guide."]
+                       : L.Format("{0} · {1}: what's changed since your last visit. Each change links to its guide.", release.Title, release.Subtitle ?? ""))</p>
+                <div class="whats-new__hint">
+                    <MudIcon Icon="@Icons.Material.Filled.Translate" Size="Size.Small" />
+                    @if (L.IsVietnamese)
+                    {
+                        <span lang="en"><b>Prefer English?</b> Click <span class="whats-new__key">VI</span> at the top right and choose English.</span>
+                    }
+                    else
+                    {
+                        <span lang="vi"><b>Đọc bằng tiếng Việt?</b> Bấm <span class="whats-new__key">EN</span> ở góc trên bên phải và chọn Tiếng Việt.</span>
+                    }
+                </div>
+            </div>
+            <div class="whats-new__actions">
+                @if (LaterLeft > 0)
+                {
+                    <MudButton Variant="Variant.Text" Disabled="_saving" OnClick="LaterAsync">@L.Format("Remind me later ({0} left)", LaterLeft)</MudButton>
+                }
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_saving || !ReadAll)" OnClick="GotItAsync">
+                    @(ReadAll ? L["Got it, don't show again"] : L.Format("Read to the end to continue ({0} of {1})", _seen, Total))
+                </MudButton>
+                <div class="whats-new__progress" role="progressbar" aria-valuemin="0" aria-valuemax="@Total" aria-valuenow="@_seen" aria-label="@L["Read so far"]">
+                    <span style="@($"width:{(Total == 0 ? 100 : 100 * _seen / Total)}%")"></span>
+                </div>
+            </div>
+        </section>
+
+        <div class="whats-new__body">
+            <nav class="whats-new__jump" aria-label="@L["Jump to"]">
+                <div class="whats-new__jump-title">@L["Jump to"]</div>
+                @foreach (var group in _groups)
+                {
+                    <button type="button" class="@($"whats-new__jump-item{(group.Key == _at ? " is-on" : "")}")" @onclick="() => JumpAsync(group.Key)">
+                        <span>@group.Name</span><span>@group.Changes.Count</span>
+                    </button>
+                }
+            </nav>
+            <div class="whats-new__list">
+                @foreach (var group in _groups)
+                {
+                    <div class="whats-new__group" id="@($"whats-new-{group.Key}")"><span>@group.Name</span><span>@group.Changes.Count</span></div>
+                    @foreach (var (change, guide) in group.Changes)
+                    {
+                        <div class="help-change">
+                            <span class="@($"help-tag help-tag--{change.Kind.ToLowerInvariant()}")">@L[change.Kind]</span>
+                            <div>
+                                <h5>@change.Title</h5>
+                                <p>@change.Text</p>
+                            </div>
+                            @if (guide is not null)
+                            {
+                                <button type="button" class="help-change__go" @onclick="() => HelpRequests.Open(guide)">@L["Show me →"]</button>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Put off until the next sign-in (this browser tab's session); the layout clears it on sign out.</summary>
+    public const string LaterKey = "fuse.whatsNewLater";
+
+    [Parameter, EditorRequired] public WelcomeState State { get; set; } = null!;
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private sealed record Group(string Key, string Name, List<(HelpChange Change, string? Guide)> Changes);
+
+    private HelpRelease? _release;
+    private List<Group> _groups = [];
+    private string? _at;
+    private bool _saving;
+    /// <summary>Still to be read this session: neither button used yet.</summary>
+    private bool _pending;
+    /// <summary>How many changes have been on screen ("Got it" unlocks at all of them); watched in the browser.</summary>
+    private int _seen;
+    private bool _watch;
+    private int _laterUsed;
+    private DotNetObjectReference<WhatsNewWelcome>? _self;
+
+    /// <summary>Remind me later works this many times per release; after that it has to be read.</summary>
+    public const int LaterTimes = 3;
+
+    private int Total => _groups.Sum(g => g.Changes.Count);
+    private bool ReadAll => _seen >= Total;
+    private int LaterLeft => Math.Max(0, LaterTimes - _laterUsed);
+
+    /// <summary>The first release is the move to the new Fuse: it says welcome.</summary>
+    private bool First => HelpLibrary.ReleasesIn(L.Language).Count == 1;
+
+    /// <summary>
+    /// Whether <paramref name="user"/> gets the welcome page: staff who haven't read the newest release, when it has
+    /// changes they can use.
+    /// </summary>
+    public static bool ShouldShow(ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true && user.IsStaff()
+        && HelpLibrary.CurrentRelease is { } current
+        && user.FindFirst(FuseClaims.WhatsNewSeen)?.Value != current
+        && HelpLibrary.Releases[0].Changes.Any(c => HelpLibrary.CanSee(user, c));
+
+    protected override void OnInitialized() => Navigation.LocationChanged += Left;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_watch && State.Showing)
+        {
+            _watch = false;
+            await WatchAsync();
+        }
+        // Only once the page is interactive: "Remind me later" is kept in the browser's session storage.
+        if (!firstRender || AuthState is null)
+            return;
+        var user = (await AuthState).User;
+        if (!ShouldShow(user) || await LaterAsked())
+            return;
+        _release = HelpLibrary.ReleasesIn(L.Language)[0];
+        _groups = GroupsFor(user, _release);
+        _at = _groups.FirstOrDefault()?.Key;
+        _laterUsed = FuseClaims.WhatsNewLaterCount(user.FindFirst(FuseClaims.WhatsNewLater)?.Value, _release.Id);
+        _pending = true;
+        _watch = true;
+        State.Set(true);
+        StateHasChanged();
+    }
+
+    /// <summary>The changes <paramref name="user"/> can use, by area in Help's order; those with no guide last.</summary>
+    private List<Group> GroupsFor(ClaimsPrincipal user, HelpRelease release)
+    {
+        var changes = release.Changes.Where(c => HelpLibrary.CanSee(user, c))
+            .Select(c => (Change: c, Area: c.Guide?.Split('/')[0]))
+            .ToList();
+        var groups = HelpLibrary.Areas
+            .Select(a => new Group(a.Key, L[a.Title], [.. changes.Where(c => c.Area == a.Key).Select(c => (c.Change, c.Change.Guide))]))
+            .Where(g => g.Changes.Count > 0)
+            .ToList();
+        var general = changes.Where(c => c.Area is null || HelpLibrary.Area(c.Area) is null).Select(c => (c.Change, c.Change.Guide)).ToList();
+        if (general.Count > 0)
+            groups.Add(new Group("general", L["General"], general));
+        return groups;
+    }
+
+    private async Task JumpAsync(string key)
+    {
+        _at = key;
+        await Js.InvokeVoidAsync("eval", $"document.getElementById('whats-new-{key}')?.scrollIntoView({{behavior:'smooth',block:'start'}})");
+    }
+
+    private async Task<bool> LaterAsked()
+    {
+        // Holds the release put off, so a newer one (or an older value) doesn't count.
+        try { return await Js.InvokeAsync<string?>("sessionStorage.getItem", LaterKey) == HelpLibrary.CurrentRelease; }
+        catch (JSException) { return false; }
+    }
+
+    /// <summary>
+    /// Counts each change once it's mostly on screen (an IntersectionObserver), telling <see cref="Seen"/> how many so
+    /// far: "Got it" waits until every one has been scrolled past.
+    /// </summary>
+    private async Task WatchAsync()
+    {
+        _self ??= DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("eval", """
+            window.fuseWhatsNew = window.fuseWhatsNew || {
+              watch(self) {
+                this.stop();
+                const seen = new Set();
+                this.io = new IntersectionObserver(entries => {
+                  let more = false;
+                  for (const e of entries) if (e.isIntersecting) { seen.add(e.target); this.io.unobserve(e.target); more = true; }
+                  if (more) self.invokeMethodAsync('Seen', seen.size);
+                }, { threshold: 0.6 });
+                document.querySelectorAll('.whats-new .help-change').forEach(r => this.io.observe(r));
+              },
+              stop() { this.io?.disconnect(); this.io = null; }
+            };
+            """);
+        await Js.InvokeVoidAsync("fuseWhatsNew.watch", _self);
+    }
+
+    [JSInvokable]
+    public void Seen(int count)
+    {
+        if (count <= _seen)
+            return;
+        _seen = Math.Min(count, Total);
+        StateHasChanged();
+    }
+
+    private async Task LaterAsync()
+    {
+        if (_release is null || LaterLeft == 0)
+            return;
+        _saving = true;
+        var counted = await Snackbar.TryAsync(() => Auth.PutOffWhatsNewAsync(_release.Id));
+        _saving = false;
+        if (!counted)
+            return;
+        _laterUsed++;
+        try { await Js.InvokeVoidAsync("sessionStorage.setItem", LaterKey, _release.Id); }
+        catch (JSException) { /* no session storage: it simply shows again next time */ }
+        _pending = false;
+        State.Set(false);
+    }
+
+    private async Task GotItAsync()
+    {
+        if (_release is null)
+            return;
+        _saving = true;
+        if (await Snackbar.TryAsync(() => Auth.SetWhatsNewSeenAsync(_release.Id)))
+        {
+            _pending = false;
+            State.Set(false);
+        }
+        _saving = false;
+    }
+
+    // Another page (the menu, the top bar) steps it aside without putting it off; back on the dashboard, it's there again.
+    private void Left(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!_pending)
+            return;
+        var back = IsDashboard(e.Location);
+        _watch = back && !State.Showing;
+        State.Set(back);
+    }
+
+    private bool IsDashboard(string location) =>
+        Navigation.ToBaseRelativePath(location).Split('?', '#')[0].TrimEnd('/') == "admin";
+
+    public async ValueTask DisposeAsync()
+    {
+        Navigation.LocationChanged -= Left;
+        try { await Js.InvokeVoidAsync("eval", "window.fuseWhatsNew?.stop()"); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+        _self?.Dispose();
+    }
+}

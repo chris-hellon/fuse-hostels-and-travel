@@ -94,6 +94,7 @@ public interface IAppDbContext
     DbSet<ApplicationRole> Roles { get; }
     DbSet<IdentityUserRole<string>> UserRoles { get; }
     DbSet<ApplicationRoleClaim> RoleClaims { get; }
+    DbSet<IdentityUserClaim<string>> UserClaims { get; }
     DbSet<Trail> AuditTrails { get; }
 
     DatabaseFacade Database { get; }

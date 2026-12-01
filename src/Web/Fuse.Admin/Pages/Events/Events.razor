@@ -1,8 +1,7 @@
 @page "/admin/management/events"
 @attribute [RequirePermission(FuseAction.View, FuseResource.Events)]
-@using Heron.MudCalendar
 
-<AdminPageHeader Title="Events" Description="Manage Events." />
+<AdminPageHeader Title="@L["Events"]" Description="@L["Manage Events."]" />
 
 <div class="d-flex justify-end mb-3">
     <ViewSwitch TView="bool" Options="ViewOptions" Value="_calendar" ValueChanged="ShowCalendarAsync" />
@@ -10,16 +9,16 @@
 
 @* The list stays mounted while the calendar shows, so switching back doesn't reload or flicker. *@
 <div style="@(_calendar ? "display:none" : null)">
-    <EntityTable @ref="_table" T="EventSummary" Fields="_fields" Load="LoadAsync" EntityNamePlural="Events" Resource="@FuseResource.Events"
+    <EntityTable @ref="_table" T="EventSummary" Fields="_fields" Load="LoadAsync" EntityNamePlural="@L["Events"]" Resource="@FuseResource.Events"
                  OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync" />
 </div>
 
 @if (_calendar)
 {
     <MudPaper Elevation="25" Class="pa-2">
-        <MudCalendar T="EventCalendarItem" Items="_items" MonthCellMinHeight="110" Color="Color.Dark"
-                     DateRangeChanged="RangeChangedAsync" ItemClicked="OpenAsync">
-            <CellTemplate>
+        <FuseCalendar TItem="EventCalendarItem" Items="_items" StartOf="e => e.Start" CellHeight="110" ShowViews="true"
+                      RangeChanged="RangeChangedAsync" ItemClicked="OpenAsync" EmptyText="@L["No events"]">
+            <ItemContent>
                 <MudTooltip Inline="false" RootStyle="width:100%;">
                     <ChildContent>
                         <div class="event-chip" style="@($"--event-colour:{context.Colour ?? "var(--mud-palette-dark)"}")">
@@ -27,44 +26,56 @@
                             {
                                 <span class="event-chip__time">@context.Start.ToString("HH:mm")</span>
                             }
-                            @context.Text
+                            <span class="event-chip__name">@context.Text</span>
                         </div>
                     </ChildContent>
                     <TooltipContent>
                         <MudText Typo="Typo.subtitle2">@context.Text</MudText>
-                        <MudText Typo="Typo.caption" Class="d-block">@(context.AllDay ? context.Start.ToString("ddd d MMM") + ", all day" : context.Start.ToString("ddd d MMM, h:mm tt"))</MudText>
+                        <MudText Typo="Typo.caption" Class="d-block">@(context.AllDay ? L.Format("{0}, all day", context.Start.ToString("ddd d MMM")) : context.Start.ToString("ddd d MMM, h:mm tt"))</MudText>
                         @if (context.CategoryName is not null)
                         {
                             <MudText Typo="Typo.caption" Class="d-block">@context.CategoryName</MudText>
                         }
                     </TooltipContent>
                 </MudTooltip>
-            </CellTemplate>
-        </MudCalendar>
+            </ItemContent>
+            <ItemCard>
+                <div class="fuse-cal__card" style="@($"--event-colour:{context.Colour ?? "var(--mud-palette-dark)"}")">
+                    <span class="fuse-cal__card-time">@(context.AllDay ? L["All day"] : context.Start.ToString("HH:mm"))<small>@(context.End is { } end && !context.AllDay ? $"– {end:HH:mm}" : "")</small></span>
+                    <span class="fuse-cal__card-name">@context.Text<small>@context.CategoryName</small></span>
+                </div>
+            </ItemCard>
+        </FuseCalendar>
     </MudPaper>
 }
 
 @code {
-    private static readonly IReadOnlyList<ViewSwitch<bool>.Option> ViewOptions =
-    [
-        new(false, Icons.Material.Filled.ViewList, "List"),
-        new(true, Icons.Material.Filled.CalendarMonth, "Calendar"),
-    ];
+    private IReadOnlyList<ViewSwitch<bool>.Option> ViewOptions = [];
 
-    private readonly IReadOnlyList<EntityField<EventSummary>> _fields =
-    [
-        new(e => e.Name, "Name", nameof(EventSummary.Name)),
-        new(e => e.CategoryName, "Category", nameof(EventSummary.CategoryName), e => @<span><span class="colour-dot" style="@($"background:{e.Colour ?? "transparent"}")"></span>@e.CategoryName</span>),
-        new(e => e.AllDay ? e.StartDate.ToString("ddd d MMM yyyy") : e.StartDate.ToString("ddd d MMM yyyy, HH:mm"), "Starts", nameof(EventSummary.StartDate)),
-        new(e => e.Repeats, "Repeats"),
-        EntityField<EventSummary>.Bool(e => e.PublishToSite, "On Website", nameof(EventSummary.PublishToSite)),
-        EntityField<EventSummary>.Bool(e => e.IsFeatured, "Featured", nameof(EventSummary.IsFeatured)),
-    ];
+    private IReadOnlyList<EntityField<EventSummary>> _fields = [];
+
+    protected override void OnInitialized()
+    {
+        ViewOptions =
+        [
+            new(false, Icons.Material.Filled.ViewList, L["List"]),
+            new(true, Icons.Material.Filled.CalendarMonth, L["Calendar"]),
+        ];
+        _fields =
+        [
+            new(e => e.Name, L["Name"], nameof(EventSummary.Name)),
+            new(e => e.CategoryName, L["Category"], nameof(EventSummary.CategoryName), e => @<span><span class="colour-dot" style="@($"background:{e.Colour ?? "transparent"}")"></span>@e.CategoryName</span>),
+            new(e => e.AllDay ? e.StartDate.ToString("ddd d MMM yyyy") : e.StartDate.ToString("ddd d MMM yyyy, HH:mm"), L["Starts"], nameof(EventSummary.StartDate)),
+            new(e => e.Repeats, L["Repeats"]),
+            EntityField<EventSummary>.Bool(e => e.PublishToSite, L["On Website"], nameof(EventSummary.PublishToSite)),
+            EntityField<EventSummary>.Bool(e => e.IsFeatured, L["Featured"], nameof(EventSummary.IsFeatured)),
+        ];
+    }
 
     private EntityTable<EventSummary>? _table;
     private bool _calendar;
     private List<EventCalendarItem> _items = [];
-    private DateRange? _range;
+    private (DateTime From, DateTime To)? _range;
 
     private async Task<PagedResult<EventSummary>> LoadAsync(GridRequest request, CancellationToken cancellationToken) =>
         await Api.Send(request.Apply(new SearchEvents()), cancellationToken);
@@ -76,9 +87,9 @@
     }
 
     /// <summary>Loads the dates for the month on show. The same range again (a re-render) is ignored.</summary>
-    private async Task RangeChangedAsync(DateRange range)
+    private async Task RangeChangedAsync((DateTime From, DateTime To) range)
     {
-        if (range is not { Start: not null, End: not null } || (_range?.Start == range.Start && _range?.End == range.End))
+        if (_range == range)
             return;
         _range = range;
         await LoadRangeAsync();
@@ -86,7 +97,7 @@
 
     private Task LoadRangeAsync() => Snackbar.TryAsync(async () =>
     {
-        var occurrences = await Api.Send(new ListEventOccurrences(_range!.Start!.Value, _range.End!.Value.Date.AddDays(1).AddTicks(-1)));
+        var occurrences = await Api.Send(new ListEventOccurrences(_range!.Value.From, _range.Value.To.Date.AddDays(1).AddTicks(-1)));
         _items = [.. occurrences.Select(o => new EventCalendarItem
         {
             EventId = o.EventId,
@@ -117,9 +128,9 @@
 
     private async Task DeleteAsync(EventSummary summary)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this event?", $"\"{summary.Name}\" will be deleted straight away, with all its dates.", "Delete event", "Keep event"))
+        if (!await Dialogs.ConfirmAsync(L["Delete this event?"], L.Format("\"{0}\" will be deleted straight away, with all its dates.", summary.Name), L["Delete event"], L["Keep event"]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteEvent(summary.Id)), "Event deleted."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteEvent(summary.Id)), L["Event deleted."]))
         {
             await _table!.ReloadAsync();
             if (_range is not null)

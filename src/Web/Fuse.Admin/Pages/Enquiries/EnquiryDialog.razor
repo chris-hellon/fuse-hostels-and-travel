@@ -11,15 +11,15 @@
         <div class="enquiry-dialog__title">
             <div>
                 <MudText Typo="Typo.h6">@Title</MudText>
-                <MudText Typo="Typo.caption" Class="mud-text-secondary">Sent @Submitted.ToString("dddd d MMMM yyyy, h:mm tt")</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L.Format("Sent {0}", Submitted.ToString("dddd d MMMM yyyy, h:mm tt"))</MudText>
         <DialogHelp Guide="enquiries/reply-to-an-enquiry" />
             </div>
             @if (CanUpdate)
             {
                 <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Disabled="_savingStatus">
                     <ActivatorContent Context="menu">
-                        <button type="button" class="@($"{EnquiryPages.CssClass(_status)} enquiry-status--button")" title="Change the status" @onclick="e => menu.ToggleAsync(e)">
-                            @EnquiryPages.Label(_status)
+                        <button type="button" class="@($"{EnquiryPages.CssClass(_status)} enquiry-status--button")" title="@L["Change the status"]" @onclick="e => menu.ToggleAsync(e)">
+                            @L[EnquiryPages.Label(_status)]
                             <MudIcon Icon="@(_savingStatus ? Icons.Material.Filled.HourglassTop : Icons.Material.Filled.ArrowDropDown)" Size="Size.Small" />
                         </button>
                     </ActivatorContent>
@@ -46,7 +46,7 @@
                 {
                     <div class="enquiry-detail">
                         <div class="enquiry-detail__label">@label</div>
-                        @if (label == "Email")
+                        @if (label == L["Email"])
                         {
                             <div class="enquiry-detail__value"><MudLink Href="@($"mailto:{value}")">@value</MudLink></div>
                         }
@@ -57,7 +57,7 @@
                             @if (value.Length > 240 || value.Count(c => c == '\n') > 4)
                             {
                                 <button type="button" class="enquiry-link" @onclick="() => ToggleField(label)">
-                                    @(open ? "Show less" : $"Show full {label.ToLowerInvariant()}")
+                                    @(open ? L["Show less"] : L.Format("Show full {0}", label.ToLowerInvariant()))
                                     <MudIcon Icon="@(open ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
                                 </button>
                             }
@@ -72,7 +72,7 @@
 
             <section class="enquiry-dialog__conversation">
                 <div class="d-flex align-center mb-2">
-                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1"><b>Conversation</b></MudText>
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1"><b>@L["Conversation"]</b></MudText>
                     @if (_conversation?.ReadsInbox == true)
                     {
                         <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="CheckInboxAsync" Disabled="_checking"
@@ -80,11 +80,11 @@
                             @if (_checking)
                             {
                                 <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" Style="width: 16px; height: 16px;" />
-                                <span>Checking…</span>
+                                <span>@L["Checking…"]</span>
                             }
                             else
                             {
-                                <span>Check for replies</span>
+                                <span>@L["Check for replies"]</span>
                             }
                         </MudButton>
                     }
@@ -97,7 +97,7 @@
                     }
                     else if (_conversation.Messages.Count == 0)
                     {
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary">No emails yet. Replies sent from here@(_conversation.ReadsInbox ? ", and the answers to them," : "") show here.</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@(_conversation.ReadsInbox ? L["No emails yet. Replies sent from here, and the answers to them, show here."] : L["No emails yet. Replies sent from here show here."])</MudText>
                     }
                     else
                     {
@@ -107,7 +107,7 @@
                         {
                             <div class="text-center mb-3">
                                 <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => _showEarlier = true">
-                                    Show @earlier earlier @(earlier == 1 ? "email" : "emails")
+                                    @(earlier == 1 ? L.Format("Show {0} earlier email", earlier) : L.Format("Show {0} earlier emails", earlier))
                                 </MudButton>
                             </div>
                         }
@@ -122,7 +122,7 @@
                             {
                                 // Older ones fold to a line: who, when, the first words. Click to read.
                                 <button type="button" class="@($"enquiry-message enquiry-message--folded {kind}")" @onclick="() => _openMessages.Add(message.Id)">
-                                    <span class="enquiry-message__who">@(sent ? message.SentByName ?? "You" : message.FromName ?? message.From)</span>
+                                    <span class="enquiry-message__who">@(sent ? message.SentByName ?? L["You"] : message.FromName ?? message.From)</span>
                                     <span class="enquiry-message__when">@message.SentOn.ToString("d MMM")</span>
                                     <span class="enquiry-message__preview">@Preview(message.HtmlBody)</span>
                                 </button>
@@ -145,13 +145,13 @@
                 @if (CanUpdate && _conversation is not null)
                 {
                     <div class="@($"enquiry-reply{(_sending ? " enquiry-reply--sending" : "")}")">
-                        <MudTextField T="string" Label="Subject" @bind-Value="_subject" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" Disabled="_sending" />
-                        <RichText @ref="_editor" @bind-Value="_body" Height="90" Label="@($"Reply to {Email}")" />
+                        <MudTextField T="string" Label="@L["Subject"]" @bind-Value="_subject" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" Disabled="_sending" />
+                        <RichText @ref="_editor" @bind-Value="_body" Height="90" Label="@L.Format("Reply to {0}", Email)" />
                         @if (_sending)
                         {
                             <div class="enquiry-reply__overlay" role="status">
                                 <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Medium" />
-                                <span>Sending your reply…</span>
+                                <span>@L["Sending your reply…"]</span>
                             </div>
                         }
                     </div>
@@ -160,7 +160,7 @@
         </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Close" Disabled="_sending">Close</MudButton>
+        <MudButton OnClick="Close" Disabled="_sending">@L["Close"]</MudButton>
         @if (CanUpdate && _conversation is not null)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SendAsync" Disabled="_sending"
@@ -168,11 +168,11 @@
                 @if (_sending)
                 {
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" Style="width: 16px; height: 16px;" />
-                    <span>Sending…</span>
+                    <span>@L["Sending…"]</span>
                 }
                 else
                 {
-                    <span>Send reply</span>
+                    <span>@L["Send reply"]</span>
                 }
             </MudButton>
         }
@@ -275,7 +275,7 @@
         {
             if (_editor is not null)
                 await _editor.FlushAsync();
-            if (await Snackbar.TryAsync(async () => await Api.Send(new ReplyToEnquiry(Kind, Id, _subject ?? "", _body ?? "")), $"Reply sent to {Email}."))
+            if (await Snackbar.TryAsync(async () => await Api.Send(new ReplyToEnquiry(Kind, Id, _subject ?? "", _body ?? "")), L.Format("Reply sent to {0}.", Email)))
             {
                 (_body, _subject, _changed) = ("", null, true);
                 await LoadAsync();
@@ -296,7 +296,7 @@
         {
             if (await Snackbar.TryAsync(async () => found = await Api.Send(new CheckEnquiryInbox(Kind, Id))))
             {
-                Snackbar.Add(found == 0 ? "No new emails." : found == 1 ? "1 new email." : $"{found} new emails.", found == 0 ? Severity.Normal : Severity.Success);
+                Snackbar.Add(found == 0 ? L["No new emails."] : found == 1 ? L["1 new email."] : L.Format("{0} new emails.", found), found == 0 ? Severity.Normal : Severity.Success);
                 if (found > 0)
                 {
                     _changed = true;
@@ -316,7 +316,7 @@
             return;
         _savingStatus = true;
         RefreshTitle();
-        if (await Snackbar.TryAsync(async () => await Api.Send(new SetEnquiryStatus(Kind, Id, status)), $"Marked {EnquiryPages.Label(status).ToLowerInvariant()}."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new SetEnquiryStatus(Kind, Id, status)), L.Format("Marked {0}.", L[EnquiryPages.Label(status)].ToLowerInvariant())))
             (_status, _changed) = (status, true);
         _savingStatus = false;
         RefreshTitle();

@@ -14,31 +14,31 @@
         <div class="guest-trips__stat">
             @if (_stays is null)
             {
-                <b><MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" /></b><span>Checking Cloudbeds…</span>
+                <b><MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" /></b><span>@L["Checking Cloudbeds…"]</span>
             }
             else if (!_stays.Linked)
             {
-                <b>–</b><span>Not linked to Cloudbeds</span>
+                <b>–</b><span>@L["Not linked to Cloudbeds"]</span>
             }
             else
             {
-                <b>@LiveStays.Count</b><span>@(LiveStays.Count == 1 ? "Stay" : "Stays") · @Plural(LiveStays.Sum(s => s.Nights), "night")</span>
+                <b>@LiveStays.Count</b><span>@(LiveStays.Count == 1 ? L["Stay"] : L["Stays"]) · @Nights(LiveStays.Sum(s => s.Nights))</span>
             }
         </div>
         @if (_canViewBookings)
         {
-            <div class="guest-trips__stat"><b>@(_tours is null ? "…" : LiveTours.Count())</b><span>Tours booked</span></div>
-            <div class="guest-trips__stat"><b>@(_tours is null ? "…" : Money(Spent))</b><span>Spent on tours</span></div>
+            <div class="guest-trips__stat"><b>@(_tours is null ? "…" : LiveTours.Count())</b><span>@L["Tours booked"]</span></div>
+            <div class="guest-trips__stat"><b>@(_tours is null ? "…" : Money(Spent))</b><span>@L["Spent on tours"]</span></div>
             @if (_stays is { Linked: true })
             {
-                <div class="guest-trips__stat"><b>@(_tours is null ? "…" : StaysWithoutTours)</b><span>@(StaysWithoutTours == 1 ? "Stay" : "Stays") with no tours</span></div>
+                <div class="guest-trips__stat"><b>@(_tours is null ? "…" : StaysWithoutTours)</b><span>@(StaysWithoutTours == 1 ? L["Stay with no tours"] : L["Stays with no tours"])</span></div>
             }
         }
     </div>
 
     @if (_stays is { Unreachable.Count: > 0 })
     {
-        <MudAlert Severity="Severity.Warning" Dense="true">Cloudbeds couldn't be reached for @string.Join(", ", _stays.Unreachable) just now, so stays there may be missing.</MudAlert>
+        <MudAlert Severity="Severity.Warning" Dense="true">@L.Format("Cloudbeds couldn't be reached for {0} just now, so stays there may be missing.", string.Join(", ", _stays.Unreachable))</MudAlert>
     }
 
     @if (_stays is null || (_canViewBookings && _tours is null))
@@ -49,7 +49,7 @@
     {
         <div class="guest-trips__empty">
             <MudIcon Icon="@Icons.Material.Outlined.Luggage" />
-            <span>No bookings yet.</span>
+            <span>@L["No bookings yet."]</span>
         </div>
     }
     else
@@ -59,10 +59,10 @@
         {
             <div class="@($"guest-trips__stay{(Faded(stay) ? " guest-trips__stay--faded" : "")}")" @key="@($"{stay.Hostel}/{stay.ReservationId}")">
                 <div class="guest-trips__stay-bar">
-                    <a class="guest-trips__stay-head" href="@stay.Url" target="_blank" rel="noopener" title="Open in Cloudbeds">
+                    <a class="guest-trips__stay-head" href="@stay.Url" target="_blank" rel="noopener" title="@L["Open in Cloudbeds"]">
                         <MudIcon Icon="@Icons.Material.Filled.Hotel" Size="Size.Small" />
                         <span class="guest-trips__hostel">@stay.Hostel</span>
-                        <span class="guest-trips__muted">@StayDates(stay) · @Plural(stay.Nights, "night")@(stay.Rooms is { } rooms ? $" · {rooms}" : "")</span>
+                        <span class="guest-trips__muted">@StayDates(stay) · @Nights(stay.Nights)@(stay.Rooms is { } rooms ? $" · {rooms}" : "")</span>
                         <span class="@($"status-pill status-pill--{StayTone(stay.Status)} guest-trips__push")">@stay.Status</span>
                         <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" Class="guest-trips__go" />
                     </a>
@@ -74,7 +74,7 @@
                 </div>
                 @if (_canViewBookings && tours.Count == 0)
                 {
-                    <div class="guest-trips__row guest-trips__muted">No tours booked during this stay</div>
+                    <div class="guest-trips__row guest-trips__muted">@L["No tours booked during this stay"]</div>
                 }
                 @foreach (var tour in tours)
                 {
@@ -84,7 +84,7 @@
         }
         @if (grouped.Outside.Count > 0)
         {
-            <div class="guest-trips__group">@(grouped.Stays.Count == 0 ? "Tours" : "Tours outside a stay")</div>
+            <div class="guest-trips__group">@(grouped.Stays.Count == 0 ? L["Tours"] : L["Tours outside a stay"])</div>
             <div class="guest-trips__stay">
                 @foreach (var tour in grouped.Outside)
                 {
@@ -116,7 +116,7 @@
     private sealed record Groups(IReadOnlyList<(GuestHostelStay Stay, IReadOnlyList<TourLine> Tours)> Stays, IReadOnlyList<TourLine> Outside);
 
     private IReadOnlyList<TourLine> AllTours =>
-        [.. (_tours ?? []).SelectMany(b => (b.Tours.Count > 0 ? b.Tours : [new GuestTourBookingItem("Tour", b.BookingDate, false)]).Select(t => new TourLine(b, t)))];
+        [.. (_tours ?? []).SelectMany(b => (b.Tours.Count > 0 ? b.Tours : [new GuestTourBookingItem(L["Tour"], b.BookingDate, false)]).Select(t => new TourLine(b, t)))];
 
     private IEnumerable<TourLine> LiveTours => AllTours.Where(t => !t.Cancelled);
 
@@ -152,11 +152,11 @@
     private RenderFragment TourRow(TourLine line, bool fullDate) => __builder =>
     {
         <button type="button" class="@($"guest-trips__row guest-trips__tour{(line.Cancelled ? " guest-trips__tour--cancelled" : "")}")"
-                title="Open booking" @onclick="() => OpenAsync(line.Booking)">
+                title="@L["Open booking"]" @onclick="() => OpenAsync(line.Booking)">
             <span class="guest-trips__when">@line.Tour.StartDate.ToString(fullDate ? "ddd d MMM yyyy · HH:mm" : "ddd d · HH:mm", CultureInfo.InvariantCulture)</span>
-            <span class="guest-trips__name">@Name(line.Tour.TourName)@(line.Tour.Cancelled ? " (cancelled)" : "")@(line.Booking.LeadBooker ? "" : " · a guest on someone else's booking")</span>
+            <span class="guest-trips__name">@Name(line.Tour.TourName)@(line.Tour.Cancelled ? " " + L["(cancelled)"] : "")@(line.Booking.LeadBooker ? "" : " · " + L["a guest on someone else's booking"])</span>
             <span class="guest-trips__muted guest-trips__push">#@line.Booking.Reference</span>
-            <span class="@($"status-pill status-pill--{Tone(line.Booking.Status)}")">@BookingStates.Label(line.Booking.Status)</span>
+            <span class="@($"status-pill status-pill--{Tone(line.Booking.Status)}")">@L[BookingStates.Label(line.Booking.Status)]</span>
             <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="guest-trips__go" />
         </button>
     };
@@ -195,7 +195,7 @@
         }
         catch (AppException)
         {
-            _stays = new GuestHostelStays(true, [], ["every hostel"]);
+            _stays = new GuestHostelStays(true, [], [L["every hostel"]]);
         }
         await InvokeAsync(StateHasChanged);
     }
@@ -210,7 +210,7 @@
     private static string Name(string name) =>
         name.Any(char.IsLower) ? name : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.ToLowerInvariant());
 
-    private static string Plural(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
+    private string Nights(int count) => count == 1 ? L.Format("{0} night", count) : L.Format("{0} nights", count);
 
     private static string Money(decimal amount) => $"$ {amount:n2}";
 

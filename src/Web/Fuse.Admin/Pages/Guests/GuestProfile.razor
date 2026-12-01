@@ -1,8 +1,8 @@
 @page "/admin/guests/{Id}/profile"
 @attribute [RequirePermission(FuseAction.View, FuseResource.Guests)]
 
-<AdminPageHeader Title="@(_user?.FullName ?? "Guest")" Description="Guest profile">
-    <MudButton Href="/admin/guests" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">Back to guests</MudButton>
+<AdminPageHeader Title="@(_user?.FullName ?? L["Guest"])" Description="@L["Guest profile"]">
+    <MudButton Href="/admin/guests" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">@L["Back to guests"]</MudButton>
 </AdminPageHeader>
 
 @if (_user is null)
@@ -15,10 +15,10 @@ else
         @{ var canEdit = auth.User.HasPermission(FuseAction.Update, FuseResource.Guests); }
         <MudPaper Class="pa-6" Elevation="25">
             <MudText Typo="Typo.caption" Class="mb-4">
-                Signed up @(_user.SignUpDate?.ToString("dd/MM/yyyy") ?? "—")
+                @L.Format("Signed up {0}", _user.SignUpDate?.ToString("dd/MM/yyyy") ?? "—")
                 @if (!string.IsNullOrEmpty(_user.CloudbedsGuestId))
                 {
-                    <span> · Cloudbeds guest @_user.CloudbedsGuestId</span>
+                    <span> · @L.Format("Cloudbeds guest {0}", _user.CloudbedsGuestId)</span>
                 }
             </MudText>
             <MudForm @ref="_form" ReadOnly="!canEdit">
@@ -27,12 +27,12 @@ else
             @if (canEdit)
             {
                 <div class="d-flex justify-end mt-4">
-                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" Disabled="_saving" OnClick="SaveAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" Disabled="_saving" OnClick="SaveAsync">@L["Save"]</MudButton>
                 </div>
             }
         </MudPaper>
         <MudPaper Class="pa-6 mt-4" Elevation="25">
-            <MudText Typo="Typo.h6" Class="mb-2">Bookings</MudText>
+            <MudText Typo="Typo.h6" Class="mb-2">@L["Bookings"]</MudText>
             <GuestBookings GuestId="@Id" GuestName="@_user.FullName" />
         </MudPaper>
     </AuthorizeView>
@@ -54,7 +54,7 @@ else
         if (!_form.IsValid)
             return;
         _saving = true;
-        await Snackbar.TryAsync(async () => await Api.Send(new UpdateGuest(Id, _user!.Profile)), "Guest saved.");
+        await Snackbar.TryAsync(async () => await Api.Send(new UpdateGuest(Id, _user!.Profile)), L["Guest saved."]);
         _saving = false;
     }
 }

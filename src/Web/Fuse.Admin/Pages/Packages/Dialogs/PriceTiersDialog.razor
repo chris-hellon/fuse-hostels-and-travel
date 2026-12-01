@@ -2,30 +2,30 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6"><MudIcon Icon="@Icons.Material.Outlined.Sell" Class="mr-3 mb-n1" />Price tiers</MudText>
+        <MudText Typo="Typo.h6"><MudIcon Icon="@Icons.Material.Outlined.Sell" Class="mr-3 mb-n1" />@L["Price tiers"]</MudText>
         <DialogHelp Guide="packages/package-price-tiers" />
     </TitleContent>
     <DialogContent>
-        <MudText Typo="Typo.body2" Class="mb-4">Each tier gets its own price for every tour, e.g. Adult and Child.</MudText>
+        <MudText Typo="Typo.body2" Class="mb-4">@L["Each tier gets its own price for every tour, e.g. Adult and Child."]</MudText>
         <MudStack Spacing="2">
             @foreach (var tier in _tiers)
             {
                 <div class="field-row" @key="tier.Key">
-                    <MudTextField T="string" @bind-Value="tier.Title" Placeholder="Tier name" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                    <MudTextField T="string" @bind-Value="tier.Title" Placeholder="@L["Tier name"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                                   Error="@string.IsNullOrWhiteSpace(tier.Title)" />
-                    <MudTooltip Text="@(_tiers.Count == 1 ? "A package needs at least one tier" : "Remove tier")">
+                    <MudTooltip Text="@(_tiers.Count == 1 ? L["A package needs at least one tier"] : L["Remove tier"])">
                         <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" Disabled="@(_tiers.Count == 1)"
-                                       OnClick="() => _tiers.Remove(tier)" aria-label="Remove tier" />
+                                       OnClick="() => _tiers.Remove(tier)" aria-label="@L["Remove tier"]" />
                     </MudTooltip>
                 </div>
             }
         </MudStack>
         <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Class="mt-2"
-                   OnClick="() => _tiers.Add(new Editable(Guid.NewGuid(), string.Empty))">Add tier</MudButton>
+                   OnClick="() => _tiers.Add(new Editable(Guid.NewGuid(), string.Empty))">@L["Add tier"]</MudButton>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!IsValid)" OnClick="Done">Done</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!IsValid)" OnClick="Done">@L["Done"]</MudButton>
     </DialogActions>
 </MudDialog>
 

@@ -56,7 +56,7 @@
     {
         string? url = null;
         if (UploadImage is { } upload)
-            await Snackbar.TryAsync(async () => url = await upload(new FileUpload(name, contentType, Convert.FromBase64String(base64))), "Image added.");
+            await Snackbar.TryAsync(async () => url = await upload(new FileUpload(name, contentType, Convert.FromBase64String(base64))), L["Image added."]);
         return url;
     }
 

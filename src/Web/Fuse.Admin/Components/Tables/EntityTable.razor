@@ -16,11 +16,11 @@
 @if (AdvancedSearchContent is not null)
 {
     <MudExpansionPanels Elevation="Elevation" Class="entity-table__advanced">
-        <MudExpansionPanel Text="Advanced Search" @bind-Expanded="ExpandAdvancedSearch" Dense="Dense">
+        <MudExpansionPanel Text="@L["Advanced Search"]" @bind-Expanded="ExpandAdvancedSearch" Dense="Dense">
             @if (Searchable)
             {
                 <MudTextField T="string" Value="_search" ValueChanged="SearchAsync" Immediate="true"
-                              Placeholder="@($"Search for {EntityNamePlural}")" Adornment="Adornment.Start"
+                              Placeholder="@SearchPlaceholder" Adornment="Adornment.Start"
                               AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" DebounceInterval="500" />
             }
             @AdvancedSearchContent
@@ -28,30 +28,29 @@
     </MudExpansionPanels>
 }
 
-<MudTable @ref="_table" T="T" ServerData="LoadAsync" Elevation="Elevation" Loading="_loading" LoadingProgressColor="Color.Secondary" Class="entity-table mb-0" Dense="Dense">
+<MudTable @ref="_table" T="T" ServerData="LoadAsync" Elevation="Elevation" Loading="_loading" LoadingProgressColor="Color.Secondary" Class="entity-table mb-0" Dense="Dense" SortLabel="@L["Sort by"]">
     <ToolBarContent>
-        <div class="justify-center mud-text-align-center">
+        <div class="entity-table__actions">
             @if (ShowCreate)
             {
                 <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="OnCreate" StartIcon="@Icons.Material.Filled.Add" IconColor="Color.Surface">
-                    @(CreateText ?? "Create")
+                    @(CreateText ?? L["Create"])
                 </MudButton>
             }
             @if (ShowExport)
             {
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnExport" StartIcon="@Icons.Material.Filled.FileDownload"
-                           Style="margin-left: 8px;">Export</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnExport" StartIcon="@Icons.Material.Filled.FileDownload">@L["Export"]</MudButton>
             }
             <MudButton Variant="Variant.Outlined" OnClick="ReloadAsync" StartIcon="@Icons.Material.Filled.Refresh"
-                       Color="Color.Primary" Style="margin-left: 8px;">Reload</MudButton>
+                       Color="Color.Primary">@L["Reload"]</MudButton>
             @ToolbarContent
         </div>
         <MudSpacer />
         @if (Searchable && !(AdvancedSearchContent is not null && ExpandAdvancedSearch))
         {
             <MudTextField T="string" Value="_search" ValueChanged="SearchAsync" Immediate="true" FullWidth="false"
-                          Placeholder="@($"Search for {EntityNamePlural}")" Adornment="Adornment.End"
-                          AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0 mb-3"
+                          Placeholder="@SearchPlaceholder" Adornment="Adornment.End"
+                          AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0 mb-3 entity-table__search"
                           DebounceInterval="500" />
         }
     </ToolBarContent>
@@ -72,7 +71,7 @@
         }
         @if (HasActions)
         {
-            <MudTh Style="text-align:right">Actions</MudTh>
+            <MudTh Style="text-align:right">@L["Actions"]</MudTh>
         }
     </HeaderContent>
 
@@ -96,7 +95,7 @@
         }
         @if (HasActions)
         {
-            <MudTd DataLabel="Actions" Style="text-align: right;">
+            <MudTd DataLabel="@L["Actions"]" Style="text-align: right;">
                 <div class="entity-table__row-actions">
                 @RowButtons?.Invoke(context)
                 @if (HasMenu(context) && SingleAction(context) is { } only)
@@ -109,11 +108,11 @@
                 <RowMenu>
                     @if (ShowEdit && (CanEdit?.Invoke(context) ?? true))
                     {
-                        <MudMenuItem OnClick="() => AfterMenuCloses(OnEdit, context)">@EditText</MudMenuItem>
+                        <MudMenuItem OnClick="() => AfterMenuCloses(OnEdit, context)">@EditLabel</MudMenuItem>
                     }
                     @if (ShowDelete && (CanDelete?.Invoke(context) ?? true))
                     {
-                        <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(OnDelete, context)">Delete</MudMenuItem>
+                        <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(OnDelete, context)">@L["Delete"]</MudMenuItem>
                     }
                     @ExtraActions?.Invoke(context)
                 </RowMenu>
@@ -131,19 +130,22 @@
     </ChildRowContent>
 
     <NoRecordsContent>
-        <MudText>@(_loading ? "Loading…" : "No matching records found")</MudText>
+        <MudText>@(_loading ? L["Loading…"] : L["No matching records found"])</MudText>
     </NoRecordsContent>
 
     <LoadingContent>
-        <MudText>Loading…</MudText>
+        <MudText>@L["Loading…"]</MudText>
     </LoadingContent>
 
     <PagerContent>
-        <MudTablePager RowsPerPageString="Rows Per Page" />
+        <MudTablePager RowsPerPageString="@L["Rows Per Page"]" InfoFormat="@L["{first_item}-{last_item} of {all_items}"]" />
     </PagerContent>
 </MudTable>
 
 @code {
+    // "Search for Bookings"; in Vietnamese the noun goes lower case mid-sentence ("Tìm đặt chỗ").
+    private string SearchPlaceholder => L.Format("Search for {0}", L.IsVietnamese ? EntityNamePlural?.ToLower(new System.Globalization.CultureInfo("vi-VN")) : EntityNamePlural);
+
     /// <summary>Edit/Delete open dialogs, so they run after the actions menu has closed (see <see cref="MenuActions"/>).</summary>
     private Task AfterMenuCloses(EventCallback<T> action, T item) =>
         MenuActions.AfterMenuCloses(() => action.InvokeAsync(item), DispatchExceptionAsync);
@@ -156,7 +158,8 @@
     /// <summary>25 on a page (legacy); 0 when the table sits inside a card.</summary>
     [Parameter] public int Elevation { get; set; } = 25;
     [Parameter] public string? CreateText { get; set; }
-    [Parameter] public string EditText { get; set; } = "Edit";
+    [Parameter] public string? EditText { get; set; }
+    private string EditLabel => EditText ?? L["Edit"];
 
     /// <summary>
     /// The permission resource (e.g. FuseResource.Tours). When set, Create / Edit / Delete only show
@@ -208,8 +211,8 @@
         var delete = ShowDelete && (CanDelete?.Invoke(row) ?? true);
         return (edit, delete) switch
         {
-            (true, false) => new(EditText, EditText == "View" ? Icons.Material.Outlined.Visibility : Icons.Material.Outlined.Edit, false, OnEdit),
-            (false, true) => new("Delete", Icons.Material.Outlined.Delete, true, OnDelete),
+            (true, false) => new(EditLabel, EditText == "View" ? Icons.Material.Outlined.Visibility : Icons.Material.Outlined.Edit, false, OnEdit),
+            (false, true) => new(L["Delete"], Icons.Material.Outlined.Delete, true, OnDelete),
             _ => null,
         };
     }

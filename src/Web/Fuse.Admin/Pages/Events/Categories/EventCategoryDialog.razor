@@ -6,7 +6,7 @@
     <TitleContent>
         <MudText Typo="Typo.h6">
             <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-            @(IsCreate ? "Create Event Category" : "Edit Event Category")
+            @(IsCreate ? L["Create Event Category"] : L["Edit Event Category"])
         </MudText>
         <DialogHelp Guide="events/event-categories" />
     </TitleContent>
@@ -14,22 +14,22 @@
         <MudForm @ref="_form">
             <MudGrid Spacing="3">
                 <MudItem xs="12">
-                    <MudTextField Label="Name" @bind-Value="_input.Name" Required="true" RequiredError="Name is required" MaxLength="128" Variant="Variant.Outlined" />
+                    <MudTextField Label="@L["Name"]" @bind-Value="_input.Name" Required="true" RequiredError="@L["Name is required"]" MaxLength="128" Variant="Variant.Outlined" />
                 </MudItem>
                 <MudItem xs="12" sm="8">
-                    <MudColorPicker Label="Colour" @bind-Text="_input.Colour" Variant="Variant.Outlined" Clearable="true" ShowAlpha="false"
+                    <MudColorPicker Label="@L["Colour"]" @bind-Text="_input.Colour" Variant="Variant.Outlined" Clearable="true" ShowAlpha="false"
                                     ColorPickerMode="ColorPickerMode.HEX" ColorPickerView="ColorPickerView.Palette" Palette="Palette"
-                                    HelperText="For the category's events on the calendar" />
+                                    HelperText="@L["For the category's events on the calendar"]" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
-                    <MudNumericField T="int" Label="Order" @bind-Value="_input.SortOrder" Min="0" Variant="Variant.Outlined" HelperText="Lowest first" />
+                    <MudNumericField T="int" Label="@L["Order"]" @bind-Value="_input.SortOrder" Min="0" Variant="Variant.Outlined" HelperText="@L["Lowest first"]" />
                 </MudItem>
             </MudGrid>
         </MudForm>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync" StartIcon="@Icons.Material.Filled.Save">@L["Save"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -56,7 +56,7 @@
         if (!_form.IsValid)
             return;
         _saving = true;
-        var ok = await Snackbar.TryAsync(async () => await Api.Send(new SaveEventCategory(Category?.Id, _input)), IsCreate ? "Category created." : "Category saved.");
+        var ok = await Snackbar.TryAsync(async () => await Api.Send(new SaveEventCategory(Category?.Id, _input)), IsCreate ? L["Category created."] : L["Category saved."]);
         _saving = false;
         if (ok)
             Dialog.Close(DialogResult.Ok(true));

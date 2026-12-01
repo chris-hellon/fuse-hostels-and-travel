@@ -2,8 +2,8 @@
 
 <div class="cloudbeds-hint">
     <MudIcon Icon="@Icons.Material.Filled.Cloud" Size="Size.Small" Color="Color.Warning" />
-    <span class="cloudbeds-hint__value">Cloudbeds: <strong>@Value</strong></span>
-    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Warning" Class="cloudbeds-hint__use" OnClick="OnApply">Use</MudButton>
+    <span class="cloudbeds-hint__value">@L.Rich("Cloudbeds: {0}", UiText.Tag("strong", Value))</span>
+    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Warning" Class="cloudbeds-hint__use" OnClick="OnApply">@L["Use"]</MudButton>
 </div>
 
 @code {

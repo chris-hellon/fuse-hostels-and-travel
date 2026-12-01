@@ -10,33 +10,33 @@
 <ModalWizard Help="tours/create-a-tour" TModel="TourDraft" Model="_draft" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Tour" : "Edit Tour")
+        @(IsCreate ? L["Create Tour"] : L["Edit Tour"])
     </TitleContent>
     <ChildContent>
         @if (_draft is not null && _lookups is not null)
         {
-            <WizardStep TModel="TourDraft" Title="Basic Information" Validator="BasicRules" ValidationModel="_draft.Details">
+            <WizardStep TModel="TourDraft" Title="@L["Basic Information"]" Validator="BasicRules" ValidationModel="_draft.Details">
                 <TourBasicStep Tour="_draft.Details" Lookups="_lookups" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Content" OnLeaveAsync="_ => Task.FromResult(_content?.Validate() ?? true)">
+            <WizardStep TModel="TourDraft" Title="@L["Content"]" OnLeaveAsync="_ => Task.FromResult(_content?.Validate() ?? true)">
                 <TourContentStep @ref="_content" Tour="_draft.Details" Lookups="_lookups" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Itinerary" Help="tours/tour-itineraries">
+            <WizardStep TModel="TourDraft" Title="@L["Itinerary"]" Help="tours/tour-itineraries">
                 <TourItinerariesStep Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Pricing" Help="tours/tour-prices-and-commission" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["Prices"])">
+            <WizardStep TModel="TourDraft" Title="@L["Pricing"]" Help="tours/tour-prices-and-commission" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["Prices"])">
                 <TourPricingStep Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Dates" Help="tours/tour-dates" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["AddedDates", "AddedDates.Count", "ChangedDates"])">
+            <WizardStep TModel="TourDraft" Title="@L["Dates"]" Help="tours/tour-dates" Validator="ChangeRules" ValidationTarget="@(() => _draft.ToChanges())" ValidationProperties="@(["AddedDates", "AddedDates.Count", "ChangedDates"])">
                 <TourDatesStep Draft="_draft" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Booking" Help="tours/tour-booking-settings">
+            <WizardStep TModel="TourDraft" Title="@L["Booking"]" Help="tours/tour-booking-settings">
                 <TourBookingStep Tour="_draft.Details" Lookups="_lookups" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="SEO">
+            <WizardStep TModel="TourDraft" Title="@L["SEO"]">
                 <TourSeoStep Tour="_draft.Details" />
             </WizardStep>
-            <WizardStep TModel="TourDraft" Title="Images">
+            <WizardStep TModel="TourDraft" Title="@L["Images"]">
                 <TourImagesStep Draft="_draft" />
             </WizardStep>
         }
@@ -76,14 +76,14 @@
                 await Api.Send(new CreateTour(changes));
             else
                 await Api.Send(new UpdateTour(draft.Id!.Value, changes));
-        }, IsCreate ? "Tour created." : "Tour saved.");
+        }, IsCreate ? L["Tour created."] : L["Tour saved."]);
     }
 
     private async Task<bool> CancelAsync()
     {
         if (_draft is not { HasChanges: true })
             return true;
-        return await Dialogs.ConfirmAsync("Discard your changes?", "You've changed this tour but haven't saved it. If you close now, those changes are lost.",
-            "Discard changes", "Keep editing");
+        return await Dialogs.ConfirmAsync(L["Discard your changes?"], L["You've changed this tour but haven't saved it. If you close now, those changes are lost."],
+            L["Discard changes"], L["Keep editing"]);
     }
 }

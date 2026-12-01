@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject IJSRuntime Js
 @inject IAuthClient Auth
 @inject NavigationManager Navigation
 
@@ -11,14 +13,15 @@
 <HelpPanel />
 
 <CascadingValue Value="_bookingsChanged" IsFixed="true">
+<CascadingValue Value="_welcome" IsFixed="true">
 <MudLayout>
     <MudAppBar Elevation="0" Fixed="true" Class="admin-appbar">
-        <MudTooltip Text="Toggle Drawer">
+        <MudTooltip Text="@L["Toggle Drawer"]">
             <MudIconButton Icon="@Icons.Material.Rounded.Notes" Color="Color.Inherit" Edge="Edge.Start" OnClick="() => _drawerOpen = !_drawerOpen" />
         </MudTooltip>
         <MudButton Variant="Variant.Text" Href="/admin" Class="admin-appbar__brand">
             <MudImage Src="@Branding.LogoUrl" Height="40" Class="me-2" />
-            @Branding.Name
+            <span class="admin-appbar__name">@Branding.Name</span>
         </MudButton>
         <MudSpacer />
         <QuickActions />
@@ -29,7 +32,7 @@
         <HelpButton />
         <MudMenu AnchorOrigin="Origin.BottomRight" LockScroll="true" TransformOrigin="Origin.TopRight">
             <ActivatorContent Context="menu">
-                <MudIconButton Icon="@Icons.Material.Filled.Person" Color="Color.Inherit" OnClick="@(e => menu.ToggleAsync(e))" aria-label="Account menu" />
+                <MudIconButton Icon="@Icons.Material.Filled.Person" Color="Color.Inherit" OnClick="@(e => menu.ToggleAsync(e))" aria-label="@L["Account menu"]" />
             </ActivatorContent>
             <ChildContent>
                 <div class="py-2" style="min-width: 220px">
@@ -37,18 +40,18 @@
                     <MudMenuItem Href="/admin/account">
                         <div class="d-flex">
                             <MudIcon Class="mx-2" Icon="@Icons.Material.Filled.Person" />
-                            <MudText>Account</MudText>
+                            <MudText>@L["Account"]</MudText>
                         </div>
                     </MudMenuItem>
                     <MudMenuItem Href="/admin">
                         <div class="d-flex">
                             <MudIcon Class="mx-2" Icon="@Icons.Material.Filled.Dashboard" />
-                            <MudText>Dashboard</MudText>
+                            <MudText>@L["Dashboard"]</MudText>
                         </div>
                     </MudMenuItem>
                     <div class="mt-4 mx-4">
                         <MudButton Color="Color.Error" FullWidth="true" StartIcon="@Icons.Material.Filled.Logout" Variant="Variant.Filled" OnClick="SignOutAsync">
-                            Logout
+                            @L["Logout"]
                         </MudButton>
                     </div>
                 </div>
@@ -60,7 +63,11 @@
     </MudDrawer>
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.False" Class="mt-6 mb-6">
-            @Body
+            <WhatsNewWelcome State="_welcome" />
+            @if (!_welcome.Showing)
+            {
+                @Body
+            }
             <MudScrollToTop TopOffset="400" Style="z-index:2000;">
                 <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" />
             </MudScrollToTop>
@@ -68,13 +75,36 @@
     </MudMainContent>
 </MudLayout>
 </CascadingValue>
+</CascadingValue>
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
     private bool _drawerOpen = true;
+
+    // The person's language first, so everything below (dialogs too) renders in it.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+            Fuse.Admin.Text.AdminPhrases.Use(L, (await AuthState).User.FindFirst(FuseClaims.Language)?.Value);
+    }
     private readonly BookingsChanged _bookingsChanged = new();
+    private readonly WelcomeState _welcome = new();
+
+    protected override void OnInitialized() => _welcome.Changed += Redraw;
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => _welcome.Changed -= Redraw;
 
     private async Task SignOutAsync()
     {
+        try
+        {
+            await Js.InvokeVoidAsync("sessionStorage.removeItem", WhatsNewWelcome.LaterKey);
+            await Js.InvokeVoidAsync("sessionStorage.removeItem", "fuse.languageNoticed");
+        }
+        catch (JSException) { }
         await Auth.SignOutAsync();
         Navigation.NavigateTo("/admin/login");
     }

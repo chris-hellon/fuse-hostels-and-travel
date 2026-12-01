@@ -2,9 +2,9 @@
 
 @* Catch-all while the back office is being rebuilt; specific pages always win over this route. *@
 
-<AdminPageHeader Title="Coming soon" />
+<AdminPageHeader Title="@L["Coming soon"]" />
 <MudAlert Severity="Severity.Info">
-    This screen (<code>/admin/@Path</code>) hasn't been rebuilt in the new Fuse yet.
+    @L.Rich("This screen ({0}) hasn't been rebuilt in the new Fuse yet.", UiText.Tag("code", $"/admin/{Path}"))
 </MudAlert>
 
 @code {

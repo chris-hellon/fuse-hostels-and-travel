@@ -7,11 +7,11 @@
 @if (Details.TourId is not null)
 {
     <MudPaper Outlined="true" Elevation="0" Class="pa-3 mb-4">
-        <MudSwitch T="bool" @bind-Value="Details.FollowsTourDates" Color="Color.Primary" Label="Use the tour's departure dates" />
+        <MudSwitch T="bool" @bind-Value="Details.FollowsTourDates" Color="Color.Primary" Label="@L["Use the tour's departure dates"]" />
         <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
             @(Details.FollowsTourDates
-                ? "The event is on whenever the tour departs, at the departure's time. Add or move dates on the tour; switch a date off here to hide it."
-                : "The event keeps its own dates below. Each date books the tour's departure that day, if there is one.")
+                ? L["The event is on whenever the tour departs, at the departure's time. Add or move dates on the tour; switch a date off here to hide it."]
+                : L["The event keeps its own dates below. Each date books the tour's departure that day, if there is one."])
         </MudText>
         @if (_departures is null)
         {
@@ -19,11 +19,11 @@
         }
         else if (_departures.Count == 0)
         {
-            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">The tour has no departures in the next two months, so there's nothing to book. Add dates to the tour.</MudAlert>
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@L["The tour has no departures in the next two months, so there's nothing to book. Add dates to the tour."]</MudAlert>
         }
         else
         {
-            <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Tour departures (next two months)</MudText>
+            <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">@L["Tour departures (next two months)"]</MudText>
             <div class="occurrence-list">
                 @foreach (var departure in _departures)
                 {
@@ -33,17 +33,17 @@
                         <MudText Typo="Typo.body2" Class="occurrence-list__date">
                             @departure.Start.ToString("ddd dd MMM yyyy · h:mm tt")
                             <span class="mud-text-secondary">
-                                · @(departure.AvailableSpaces > 0 ? $"{departure.AvailableSpaces} places" : "Full")@(departure.OnWebsite ? "" : " · not bookable online")
+                                · @(departure.AvailableSpaces > 0 ? L.Format("{0} places", departure.AvailableSpaces) : L["Full"])@(departure.OnWebsite ? "" : " " + L["· not bookable online"])
                             </span>
                             @if (!matched)
                             {
-                                <span class="mud-text-secondary"> · no event this day</span>
+                                <span class="mud-text-secondary"> @L["· no event this day"]</span>
                             }
                         </MudText>
                         @if (Details.FollowsTourDates)
                         {
                             <MudButton Variant="Variant.Text" Size="Size.Small" Color="@(off ? Color.Primary : Color.Error)"
-                                       OnClick="() => Draft.ToggleCancelled(departure.Start)">@(off ? "Restore" : "Hide")</MudButton>
+                                       OnClick="() => Draft.ToggleCancelled(departure.Start)">@(off ? L["Restore"] : L["Hide"])</MudButton>
                         }
                     </div>
                 }
@@ -56,108 +56,108 @@
 {
 <MudGrid Spacing="3">
     <MudItem xs="12" sm="6">
-        <MudSwitch T="bool" Value="Draft.Details.AllDay" ValueChanged="SetAllDay" Color="Color.Primary" Label="All-day event" />
+        <MudSwitch T="bool" Value="Draft.Details.AllDay" ValueChanged="SetAllDay" Color="Color.Primary" Label="@L["All-day event"]" />
     </MudItem>
     @if (!Draft.Details.AllDay)
     {
         <MudItem xs="12" sm="6">
-            <MudSwitch T="bool" Value="MultipleTimes" ValueChanged="SetMultipleTimes" Color="Color.Primary" Label="Multiple times each day" />
+            <MudSwitch T="bool" Value="MultipleTimes" ValueChanged="SetMultipleTimes" Color="Color.Primary" Label="@L["Multiple times each day"]" />
         </MudItem>
     }
 
     <MudItem xs="12" sm="6" md="@(SingleTime ? 3 : 6)">
-        <MudDatePicker Label="Start date" Date="StartDate" DateChanged="d => StartDate = d" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined"
-                       Editable="true" Required="true" RequiredError="Choose a start date" />
+        <MudDatePicker Label="@L["Start date"]" Date="StartDate" DateChanged="d => StartDate = d" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined"
+                       Editable="true" Required="true" RequiredError="@L["Choose a start date"]" />
     </MudItem>
     @if (SingleTime)
     {
         <MudItem xs="12" sm="6" md="3">
-            <MudTimePicker Label="Start time" Time="StartTime" TimeChanged="t => StartTime = t" Variant="Variant.Outlined" Editable="true" />
+            <MudTimePicker Label="@L["Start time"]" Time="StartTime" TimeChanged="t => StartTime = t" Variant="Variant.Outlined" Editable="true" />
         </MudItem>
     }
     <MudItem xs="12" sm="6" md="@(SingleTime ? 3 : 6)">
-        <MudDatePicker Label="End date (optional)" Date="EndDate" DateChanged="d => EndDate = d" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined"
+        <MudDatePicker Label="@L["End date (optional)"]" Date="EndDate" DateChanged="d => EndDate = d" DateFormat="dd/MM/yyyy" Variant="Variant.Outlined"
                        Editable="true" Clearable="true" MinDate="Draft.Details.StartDate.Date" />
     </MudItem>
     @if (SingleTime)
     {
         <MudItem xs="12" sm="6" md="3">
-            <MudTimePicker Label="End time" Time="EndTime" TimeChanged="t => EndTime = t" Variant="Variant.Outlined" Editable="true" Clearable="true" />
+            <MudTimePicker Label="@L["End time"]" Time="EndTime" TimeChanged="t => EndTime = t" Variant="Variant.Outlined" Editable="true" Clearable="true" />
         </MudItem>
     }
     else if (MultipleTimes)
     {
         <MudItem xs="12">
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">Times each day</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Times each day"]</MudText>
             @foreach (var slot in Details.TimeSlots)
             {
                 <MudGrid Spacing="3" Class="mt-0" @key="slot">
                     <MudItem xs="5" md="3">
-                        <MudTimePicker Label="From" Time="slot.StartTime" TimeChanged="t => slot.StartTime = t ?? TimeSpan.Zero"
+                        <MudTimePicker Label="@L["From"]" Time="slot.StartTime" TimeChanged="t => slot.StartTime = t ?? TimeSpan.Zero"
                                        Variant="Variant.Outlined" Editable="true" />
                     </MudItem>
                     <MudItem xs="5" md="3">
-                        <MudTimePicker Label="To (optional)" Time="slot.EndTime" TimeChanged="t => slot.EndTime = t"
+                        <MudTimePicker Label="@L["To (optional)"]" Time="slot.EndTime" TimeChanged="t => slot.EndTime = t"
                                        Variant="Variant.Outlined" Editable="true" Clearable="true" />
                     </MudItem>
                     <MudItem xs="2" md="1" Class="d-flex align-center">
-                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" aria-label="Remove time"
+                        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" aria-label="@L["Remove time"]"
                                        Disabled="Details.TimeSlots.Count == 1" OnClick="() => Details.TimeSlots.Remove(slot)" />
                     </MudItem>
                 </MudGrid>
             }
-            <MudButton Class="mt-2" Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="AddTime">Add time</MudButton>
+            <MudButton Class="mt-2" Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="AddTime">@L["Add time"]</MudButton>
         </MudItem>
     }
 
     <MudItem xs="12">
         <MudDivider Class="my-2" />
-        <MudText Typo="Typo.subtitle2" Class="mb-2">Recurrence</MudText>
+        <MudText Typo="Typo.subtitle2" Class="mb-2">@L["Recurrence"]</MudText>
     </MudItem>
 
     <MudItem xs="12" md="4">
-        <MudSelect T="EventRecurrenceType" Label="Repeats" @bind-Value="Draft.Details.RecurrenceType" Variant="Variant.Outlined">
-            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.None">Does not repeat</MudSelectItem>
-            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.Daily">Every day</MudSelectItem>
-            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.Weekly">On certain days of the week</MudSelectItem>
-            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.Monthly">Monthly</MudSelectItem>
+        <MudSelect T="EventRecurrenceType" Label="@L["Repeats"]" @bind-Value="Draft.Details.RecurrenceType" Variant="Variant.Outlined">
+            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.None">@L["Does not repeat"]</MudSelectItem>
+            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.Daily">@L["Every day"]</MudSelectItem>
+            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.Weekly">@L["On certain days of the week"]</MudSelectItem>
+            <MudSelectItem T="EventRecurrenceType" Value="EventRecurrenceType.Monthly">@L["Monthly"]</MudSelectItem>
         </MudSelect>
     </MudItem>
     @if (Draft.Repeats)
     {
         <MudItem xs="6" md="4">
-            <MudNumericField T="int" Label="@($"Repeat every ({Unit}s)")" Value="Draft.Details.RecurrenceInterval ?? 1"
+            <MudNumericField T="int" Label="@RepeatEveryLabel" Value="Draft.Details.RecurrenceInterval ?? 1"
                              ValueChanged="v => Draft.Details.RecurrenceInterval = Math.Clamp(v, 1, 365)" Min="1" Max="365" Variant="Variant.Outlined" />
         </MudItem>
         <MudItem xs="6" md="4">
-            <MudDatePicker Label="Until (optional)" Date="Draft.Details.RecurrenceEndDate" DateChanged="d => Draft.Details.RecurrenceEndDate = d?.Date"
+            <MudDatePicker Label="@L["Until (optional)"]" Date="Draft.Details.RecurrenceEndDate" DateChanged="d => Draft.Details.RecurrenceEndDate = d?.Date"
                            DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Editable="true" Clearable="true" MinDate="Draft.Details.StartDate.Date" />
         </MudItem>
 
         @if (Draft.Details.RecurrenceType == EventRecurrenceType.Weekly)
         {
             <MudItem xs="12">
-                <MudText Typo="Typo.caption" Class="mud-text-secondary">On</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["On"]</MudText>
                 <div class="d-flex flex-wrap align-center mt-1" style="gap: 8px;">
                     @foreach (var day in EventRecurrence.WeekDays)
                     {
                         var on = EventRecurrence.Includes(Days, day);
                         <MudChip T="string" Size="Size.Medium" Variant="@(on ? Variant.Filled : Variant.Outlined)" Color="@(on ? Color.Primary : Color.Default)"
-                                 OnClick="() => ToggleDay(day)" @key="day">@day.ToString()[..3]</MudChip>
+                                 OnClick="() => ToggleDay(day)" @key="day">@L[day.ToString()[..3]]</MudChip>
                     }
-                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => SetDays(Weekdays)">Weekdays</MudButton>
-                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => SetDays(Weekends)">Weekends</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => SetDays(Weekdays)">@L["Weekdays"]</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => SetDays(Weekends)">@L["Weekends"]</MudButton>
                 </div>
             </MudItem>
         }
 
         <MudItem xs="12">
             <MudPaper Outlined="true" Elevation="0" Class="pa-3">
-                <MudText Typo="Typo.subtitle2">Upcoming occurrences</MudText>
+                <MudText Typo="Typo.subtitle2">@L["Upcoming occurrences"]</MudText>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">@Summary</MudText>
                 @if (Upcoming.Count == 0)
                 {
-                    <MudText Typo="Typo.body2" Color="Color.Error">This rule produces no dates — check the start date and recurrence.</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Error">@L["This rule produces no dates — check the start date and recurrence."]</MudText>
                 }
                 else
                 {
@@ -168,13 +168,13 @@
                             <div class="@($"occurrence-list__item{(cancelled ? " is-cancelled" : "")}")">
                                 <MudText Typo="Typo.body2" Class="occurrence-list__date">@DayText(day)</MudText>
                                 <MudButton Variant="Variant.Text" Size="Size.Small" Color="@(cancelled ? Color.Primary : Color.Error)"
-                                           OnClick="() => Draft.ToggleCancelled(day.Key)">@(cancelled ? "Restore" : "Cancel")</MudButton>
+                                           OnClick="() => Draft.ToggleCancelled(day.Key)">@(cancelled ? L["Restore"] : L["Cancel"])</MudButton>
                             </div>
                         }
                     </div>
                 }
             </MudPaper>
-            <SavedWithParentNote Parent="event" />
+            <SavedWithParentNote Parent="@L["event"]" />
         </MudItem>
     }
 </MudGrid>
@@ -294,11 +294,11 @@
         Details.RecurrenceDaysOfWeek = mask == 0 ? null : mask;
     }
 
-    private string Unit => Details.RecurrenceType switch
+    private string RepeatEveryLabel => Details.RecurrenceType switch
     {
-        EventRecurrenceType.Daily => "day",
-        EventRecurrenceType.Weekly => "week",
-        _ => "month",
+        EventRecurrenceType.Daily => L["Repeat every (days)"],
+        EventRecurrenceType.Weekly => L["Repeat every (weeks)"],
+        _ => L["Repeat every (months)"],
     };
 
     /// <summary>The rule in words, over the upcoming dates (e.g. "Every week on Mon, Thu").</summary>
@@ -333,13 +333,13 @@
             return true; // the tour's departures are the dates
         string? problem = null;
         if (Details.EndDate is { } end && end < Details.StartDate)
-            problem = "The event can't end before it starts.";
+            problem = L["The event can't end before it starts."];
         else if (Draft.Repeats && Details.RecurrenceEndDate is { } until && until.Date < Details.StartDate.Date)
-            problem = "Until can't be before the start date.";
+            problem = L["Until can't be before the start date."];
         else if (MultipleTimes && Details.TimeSlots.Any(t => t.EndTime is { } to && to <= t.StartTime))
-            problem = "A time can't end before it starts.";
+            problem = L["A time can't end before it starts."];
         else if (MultipleTimes && Details.TimeSlots.DistinctBy(t => t.StartTime).Count() != Details.TimeSlots.Count)
-            problem = "Each time must start at a different time.";
+            problem = L["Each time must start at a different time."];
         if (problem is null)
             return true;
         Snackbar.Add(problem, Severity.Warning);

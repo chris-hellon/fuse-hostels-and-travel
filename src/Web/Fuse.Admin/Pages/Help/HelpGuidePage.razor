@@ -4,37 +4,37 @@
 @* A guide: the area's other guides down the side; the guide itself with what it takes (permission, time), whether it's
    new in this release, then its steps, screenshots and tips. Only the guides the person's role can use are listed. *@
 
-<PageTitle>@(_guide?.Title ?? "Help")</PageTitle>
+<PageTitle>@(_guide?.Title ?? L["Help"])</PageTitle>
 
 @if (_user is { } user)
 {
-    <HelpTop NewCount="@(HelpLibrary.Releases.FirstOrDefault()?.Changes.Count(c => HelpLibrary.CanSee(user, c)) ?? 0)" />
+    <HelpTop NewCount="@(HelpLibrary.ReleasesIn(L.Language).FirstOrDefault()?.Changes.Count(c => HelpLibrary.CanSee(user, c)) ?? 0)" />
 
     @if (_guide is { } guide && HelpLibrary.CanSee(user, guide) && HelpLibrary.Area(guide.Area) is { } area)
     {
         <div class="help-layout">
-            <nav class="help-toc" aria-label="@area.Title">
-                <b>@area.Title</b>
-                @foreach (var other in HelpLibrary.InArea(user, area.Key))
+            <nav class="help-toc" aria-label="@L[area.Title]">
+                <b>@L[area.Title]</b>
+                @foreach (var other in HelpLibrary.InArea(user, area.Key, L.Language))
                 {
                     <a class="@(other.Slug == guide.Slug ? "is-on" : null)" href="@other.Url">@other.Title</a>
                 }
             </nav>
             <article class="help-article">
-                <div class="help-crumb"><a href="/admin/help">Help</a> › <a href="@HelpLibrary.InArea(user, area.Key)[0].Url">@area.Title</a> › @guide.Title</div>
+                <div class="help-crumb"><a href="/admin/help">@L["Help"]</a> › <a href="@HelpLibrary.InArea(user, area.Key, L.Language)[0].Url">@L[area.Title]</a> › @guide.Title</div>
                 <h2>@guide.Title</h2>
                 <div class="help-chips">
                     @if (guide.Permission is { } needed)
                     {
-                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" />Needs: @Resource(needed.Resource) – @needed.Action</span>
+                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" />@L.Format("Needs: {0} – {1}", Resource(needed.Resource), needed.Action)</span>
                     }
                     @if (guide.Minutes is { } minutes)
                     {
-                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Outlined.Timer" Size="Size.Small" />@minutes minute@(minutes == 1 ? "" : "s")</span>
+                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Outlined.Timer" Size="Size.Small" />@(minutes == 1 ? L.Format("{0} minute", minutes) : L.Format("{0} minutes", minutes))</span>
                     }
                     @if (guide.Release is not null && guide.Release == HelpLibrary.CurrentRelease)
                     {
-                        <span class="help-chip help-chip--new">New in this release</span>
+                        <span class="help-chip help-chip--new">@L["New in this release"]</span>
                     }
                 </div>
                 <div class="help-body">@((MarkupString)guide.Html)</div>
@@ -43,7 +43,7 @@
     }
     else
     {
-        <MudAlert Severity="Severity.Info" Class="mt-4">That guide isn't here, or isn't for your role. <a href="/admin/help">See all guides</a>.</MudAlert>
+        <MudAlert Severity="Severity.Info" Class="mt-4">@L["That guide isn't here, or isn't for your role."] <a href="/admin/help">@L["See all guides"]</a>.</MudAlert>
     }
 }
 
@@ -58,7 +58,7 @@
     protected override async Task OnParametersSetAsync()
     {
         _user ??= AuthState is null ? null : (await AuthState).User;
-        _guide = HelpLibrary.Guide(Area, Slug);
+        _guide = HelpLibrary.Guide(Area, Slug, L.Language);
     }
 
     /// <summary>"TourBookings" → "Tour bookings".</summary>

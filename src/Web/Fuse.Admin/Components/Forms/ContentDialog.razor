@@ -22,17 +22,17 @@
         }
     </DialogContent>
     <DialogActions>
-        <MudButton EndIcon="@Icons.Material.Filled.Cancel" Disabled="_saving" OnClick="CancelAsync">Cancel</MudButton>
+        <MudButton EndIcon="@Icons.Material.Filled.Cancel" Disabled="_saving" OnClick="CancelAsync">@L["Cancel"]</MudButton>
         <MudSpacer />
         <MudButton Variant="Variant.Filled" Color="Color.Secondary" EndIcon="@(_saving ? null : Icons.Material.Filled.Save)" Disabled="@(Loading || _saving)" OnClick="SaveAsync">
             @if (_saving)
             {
                 <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" Style="width: 16px; height: 16px" />
-                <span>Saving…</span>
+                <span>@L["Saving…"]</span>
             }
             else
             {
-                <span>Save</span>
+                <span>@L["Save"]</span>
             }
         </MudButton>
     </DialogActions>
@@ -49,7 +49,7 @@
     [Parameter, EditorRequired] public IReadOnlyList<ContentSection> Sections { get; set; } = [];
     [Parameter] public Func<FileUpload, Task<string>>? UploadImage { get; set; }
     /// <summary>What's being edited, for the discard question (e.g. "job vacancy").</summary>
-    [Parameter] public string Noun { get; set; } = "record";
+    [Parameter] public string? Noun { get; set; }
     /// <summary>Saves; return true to close.</summary>
     [Parameter, EditorRequired] public Func<Task<bool>> Save { get; set; } = null!;
     [Parameter] public Func<bool>? HasChanges { get; set; }
@@ -78,8 +78,8 @@
     private async Task CancelAsync()
     {
         if (HasChanges?.Invoke() != true
-            || await Dialogs.ConfirmAsync("Discard your changes?", $"You've changed this {Noun} but haven't saved it. If you close now, those changes are lost.",
-                "Discard changes", "Keep editing"))
+            || await Dialogs.ConfirmAsync(L["Discard your changes?"], L.Format("You've changed this {0} but haven't saved it. If you close now, those changes are lost.", Noun ?? L["record"]),
+                L["Discard changes"], L["Keep editing"]))
             Dialog.Cancel();
     }
 }

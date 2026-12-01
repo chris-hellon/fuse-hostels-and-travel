@@ -1,6 +1,6 @@
 @* Tour bookings made today (legacy Today's Activity). *@
 
-<EntityTable @ref="_table" T="BookingActivityRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="Bookings" Dense="true" Elevation="0">
+<EntityTable @ref="_table" T="BookingActivityRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Bookings"]" Dense="true" Elevation="0">
     <AdvancedSearchContent>
         <TourFilter Tours="Tours" Value="_tourId" ValueChanged="FilterAsync" />
     </AdvancedSearchContent>
@@ -9,14 +9,14 @@
 @code {
     [Parameter] public IReadOnlyList<LookupItem> Tours { get; set; } = [];
 
-    private static readonly IReadOnlyList<EntityField<BookingActivityRow>> Fields =
+    private IReadOnlyList<EntityField<BookingActivityRow>> Fields => field ??=
     [
-        EntityField<BookingActivityRow>.Reference(b => b.Reference, nameof(BookingActivityRow.Reference)),
-        new(b => b.Description, "Description", nameof(BookingActivityRow.Description)),
-        new(b => b.GuestName, "Guest", nameof(BookingActivityRow.GuestName), b => @<GuestLink GuestId="@b.GuestId" Name="@b.GuestName" />),
-        new(b => b.BookingDate.ToString("HH:mm"), "Booked At", nameof(BookingActivityRow.BookingDate)),
-        new(b => b.TotalAmount.ToString("$#,##0.00"), "Total", nameof(BookingActivityRow.TotalAmount)),
-        new(b => b.Status, "Status", Template: b => @<BookingStatus State="b.Status" />),
+        EntityField<BookingActivityRow>.Reference(b => b.Reference, nameof(BookingActivityRow.Reference), title: L["Reference"]),
+        new(b => b.Description, L["Description"], nameof(BookingActivityRow.Description)),
+        new(b => b.GuestName, L["Guest"], nameof(BookingActivityRow.GuestName), b => @<GuestLink GuestId="@b.GuestId" Name="@b.GuestName" IsStaff="@b.GuestIsStaff" />),
+        new(b => b.BookingDate.ToString("HH:mm"), L["Booked At"], nameof(BookingActivityRow.BookingDate)),
+        new(b => b.TotalAmount.ToString("$#,##0.00"), L["Total"], nameof(BookingActivityRow.TotalAmount)),
+        new(b => b.Status, L["Status"], Template: b => @<BookingStatus State="b.Status" />),
     ];
 
     private EntityTable<BookingActivityRow>? _table;

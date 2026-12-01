@@ -1,18 +1,21 @@
 @page "/admin/management/page-management/pages"
 @attribute [RequirePermission(FuseAction.View, FuseResource.Pages)]
 
-<AdminPageHeader Title="Pages" Description="Manage Pages." />
+<AdminPageHeader Title="@L["Pages"]" Description="@L["Manage Pages."]" />
 
-<EntityTable @ref="_table" T="PageSummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="Pages" Resource="@FuseResource.Pages"
+<EntityTable @ref="_table" T="PageSummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Pages"]" Resource="@FuseResource.Pages"
              OnEdit="p => OpenAsync(p.Id)" OnDelete="DeleteAsync" CanDelete="p => !p.ManagedElsewhere" />
 
 @code {
-    private static readonly IReadOnlyList<EntityField<PageSummary>> Fields =
-    [
-        new(p => p.Title, "Title", nameof(PageSummary.Title)),
-        new(p => p.UrlSlug, "URL Slug", nameof(PageSummary.UrlSlug)),
-        new(p => p.ManagedElsewhere ? "Its tour or property" : "Here", "SEO Edited In"),
-    ];
+    private IReadOnlyList<EntityField<PageSummary>> Fields = [];
+
+    protected override void OnInitialized() =>
+        Fields =
+        [
+            new(p => p.Title, L["Title"], nameof(PageSummary.Title)),
+            new(p => p.UrlSlug, L["URL Slug"], nameof(PageSummary.UrlSlug)),
+            new(p => p.ManagedElsewhere ? L["Its tour or property"] : L["Here"], L["SEO Edited In"]),
+        ];
 
     private EntityTable<PageSummary>? _table;
 
@@ -29,10 +32,10 @@
 
     private async Task DeleteAsync(PageSummary page)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this page?", $"\"{page.Title}\" will be deleted straight away.", "Delete page", "Keep page",
-                detail: "Its SEO and any page modals shown on it go too. The website may need this page, so only delete pages you know are unused."))
+        if (!await Dialogs.ConfirmAsync(L["Delete this page?"], L.Format("\"{0}\" will be deleted straight away.", page.Title), L["Delete page"], L["Keep page"],
+                detail: L["Its SEO and any page modals shown on it go too. The website may need this page, so only delete pages you know are unused."]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new DeletePage(page.Id)), "Page deleted."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new DeletePage(page.Id)), L["Page deleted."]))
             await _table!.ReloadAsync();
     }
 }

@@ -135,4 +135,37 @@ public sealed class HelpGuideTests
         named.Where(n => n.Guide.Split('/') is not [var area, var slug] || HelpLibrary.Guide(area, slug) is null)
             .Select(n => $"{n.File}: {n.Guide}").ShouldBeEmpty();
     }
+
+    /// <summary>The links and screenshots in a guide's HTML (what must match between languages).</summary>
+    private static string[] Targets(string html) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(html, "(?:href|src)=\"([^\"]+)\"").Select(m => m.Groups[1].Value).Order()];
+
+    [Fact]
+    public void Every_guide_is_in_vietnamese_with_the_same_links_and_screenshots()
+    {
+        HelpLibrary.Translated("vi").Order().ShouldBe(HelpLibrary.Guides.Select(g => $"{g.Area}/{g.Slug}").Order(), "guides with no Vietnamese, or Vietnamese with no English guide");
+        foreach (var english in HelpLibrary.Guides)
+        {
+            var vietnamese = HelpLibrary.Guide(english.Area, english.Slug, "vi")!;
+            vietnamese.Title.ShouldNotBe(english.Title, english.Url);
+            vietnamese.Html.ShouldNotBe(english.Html, english.Url);
+            Targets(vietnamese.Html).ShouldBe(Targets(english.Html), $"{english.Url}: links or screenshots differ");
+            (vietnamese.Order, vietnamese.Permission, vietnamese.Release).ShouldBe((english.Order, english.Permission, english.Release));
+            System.Text.RegularExpressions.Regex.Count(vietnamese.Html, "help-box--warning").ShouldBe(
+                System.Text.RegularExpressions.Regex.Count(english.Html, "help-box--warning"), $"{english.Url}: warning boxes differ");
+        }
+    }
+
+    [Fact]
+    public void Whats_new_in_vietnamese_has_the_same_releases_and_changes()
+    {
+        var english = HelpLibrary.ReleasesIn("en");
+        var vietnamese = HelpLibrary.ReleasesIn("vi");
+        vietnamese.Select(r => r.Id).ShouldBe(english.Select(r => r.Id));
+        foreach (var (en, vi) in english.Zip(vietnamese))
+        {
+            vi.Changes.Select(c => (c.Kind, c.Guide)).ShouldBe(en.Changes.Select(c => (c.Kind, c.Guide)), en.Id);
+            vi.Changes.Zip(en.Changes).Where(p => p.First.Title == p.Second.Title).Select(p => p.First.Title).ShouldBeEmpty(en.Id);
+        }
+    }
 }
