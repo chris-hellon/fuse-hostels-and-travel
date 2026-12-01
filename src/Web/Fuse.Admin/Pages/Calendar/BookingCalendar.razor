@@ -1,28 +1,27 @@
 @page "/admin/calendar"
 @attribute [RequirePermission(FuseAction.View, FuseResource.Calendar)]
 @using System.Globalization
-@using Heron.MudCalendar
 
 @* Legacy booking calendar: each tour departure with paid guests (time, tour, guest count); click one for its guest list.
    Filter by tour category, or hide rentals. The month shows up to MonthLimit departures a day, then "+N more", which
    opens that day. The week shows each at its start time in a half-hour slot, with the name wrapping; the day is a plain
    list (time, tour, category, guests). *@
 
-<AdminPageHeader Title="Calendar" Description="Tour departures with paid guests. Click one to see who's on it." />
+<AdminPageHeader Title="@L["Calendar"]" Description="@L["Tour departures with paid guests. Click one to see who's on it."]" />
 
 <div class="calendar-filters">
-    <MudSelect T="string" Label="Categories" MultiSelection="true" SelectedValues="_categories" SelectedValuesChanged="SetCategories"
+    <MudSelect T="string" Label="@L["Categories"]" MultiSelection="true" SelectedValues="_categories" SelectedValuesChanged="SetCategories"
                Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Class="calendar-filters__categories"
-               MultiSelectionTextFunc="@(values => values.Count == 0 ? "All categories" : string.Join(", ", values))" Placeholder="All categories">
+               MultiSelectionTextFunc="@(values => values.Count == 0 ? L["All categories"] : string.Join(", ", values.Select(CategoryText)))" Placeholder="@L["All categories"]">
         @foreach (var category in Categories)
         {
-            <MudSelectItem T="string" Value="category">@category</MudSelectItem>
+            <MudSelectItem T="string" Value="category">@CategoryText(category)</MudSelectItem>
         }
     </MudSelect>
-    <MudSwitch T="bool" Value="_hideRentals" ValueChanged="SetHideRentals" Color="Color.Secondary" Label="Hide rentals" />
+    <MudSwitch T="bool" Value="_hideRentals" ValueChanged="SetHideRentals" Color="Color.Secondary" Label="@L["Hide rentals"]" />
 </div>
 
-@if (_view == CalendarView.Day)
+@if (_view == CalendarMode.Day)
 {
     @* Day: a plain list, earliest first, with its own toolbar (as the calendar's). *@
     <MudPaper Elevation="0" Class="calendar-panel">
@@ -31,21 +30,21 @@
             {
                 @* Opened from a month or week's "+N more": straight back to it. *@
                 <MudButton Variant="Variant.Outlined" Color="Color.Dark" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="GoBack">
-                    Back to @(from == CalendarView.Week ? "week" : "month")
+                    @(from == CalendarMode.Week ? L["Back to week"] : L["Back to month"])
                 </MudButton>
             }
-            <MudButton Variant="Variant.Filled" Color="Color.Dark" Class="day-list__nav" aria-label="Previous day" OnClick="() => MoveDayAsync(-1)">
+            <MudButton Variant="Variant.Filled" Color="Color.Dark" Class="day-list__nav" aria-label="@L["Previous day"]" OnClick="() => MoveDayAsync(-1)">
                 <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" />
             </MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Dark" Class="day-list__nav" aria-label="Next day" OnClick="() => MoveDayAsync(1)">
+            <MudButton Variant="Variant.Filled" Color="Color.Dark" Class="day-list__nav" aria-label="@L["Next day"]" OnClick="() => MoveDayAsync(1)">
                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" />
             </MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Dark" OnClick="() => GoToDayAsync(DateTime.Today)">Today</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Dark" OnClick="() => GoToDayAsync(DateTime.Today)">@L["Today"]</MudButton>
             <span class="day-list__date">@_day.ToString("dddd d MMMM yyyy")</span>
             <MudButtonGroup Variant="Variant.Outlined" Color="Color.Dark" Class="day-list__views">
-                <MudButton OnClick="() => SwitchTo(CalendarView.Month)">Month</MudButton>
-                <MudButton OnClick="() => SwitchTo(CalendarView.Week)">Week</MudButton>
-                <MudButton Variant="Variant.Filled">Day</MudButton>
+                <MudButton OnClick="() => SwitchTo(CalendarMode.Month)">@L["Month"]</MudButton>
+                <MudButton OnClick="() => SwitchTo(CalendarMode.Week)">@L["Week"]</MudButton>
+                <MudButton Variant="Variant.Filled">@L["Day"]</MudButton>
             </MudButtonGroup>
         </div>
         @if (_dayDepartures is null)
@@ -54,14 +53,14 @@
         }
         else if (!DayShown.Any())
         {
-            <div class="day-list__empty">No departures with paid guests on this day@(DeparturesHidden ? " (some are hidden by the filters)" : "").</div>
+            <div class="day-list__empty">@(DeparturesHidden ? L["No departures with paid guests on this day (some are hidden by the filters)."] : L["No departures with paid guests on this day."])</div>
         }
         else
         {
             <div class="day-list">
                 @foreach (var departure in DayShown)
                 {
-                    <button type="button" class="day-list__row" title="See who's on it" @onclick="() => ShowGuestsAsync(departure)">
+                    <button type="button" class="day-list__row" title="@L["See who's on it"]" @onclick="() => ShowGuestsAsync(departure)">
                         <span class="day-list__time">@departure.Start.ToString("HH:mm")<small>@(departure.End > departure.Start ? $"– {departure.End:HH:mm}" : "")</small></span>
                         <span class="day-list__tour">
                             <span class="day-list__name">@Name(departure.TourName)</span>
@@ -81,33 +80,36 @@
 else
 {
     <MudPaper Elevation="0" Class="calendar-panel">
-        <MudCalendar T="DepartureCalendarItem" Items="Items" MonthCellMinHeight="130" Color="Color.Dark" ShowTodayButton="true"
-                     @bind-View="_view" @bind-CurrentDay="_day" DayStartTime="new TimeOnly(6, 0)"
-                     DateRangeChanged="RangeChangedAsync" ItemClicked="OpenAsync">
-            <CellTemplate>
-                @if (context.Departure is { } departure)
-                {
-                    <MudTooltip Inline="false" RootStyle="width:100%; height:100%;">
-                        <ChildContent>
-                            <div class="@($"event-chip{(_view == CalendarView.Month ? "" : " event-chip--timeline")}")">
-                                <span class="event-chip__time">@departure.Start.ToString("HH:mm")</span>
-                                <span class="event-chip__name">@Name(departure.TourName)</span>
-                                <span class="event-chip__count">@departure.Guests</span>
-                            </div>
-                        </ChildContent>
-                        <TooltipContent>
-                            <MudText Typo="Typo.subtitle2">@Name(departure.TourName)</MudText>
-                            <MudText Typo="Typo.caption" Class="d-block">@departure.Start.ToString("ddd d MMM, HH:mm") – @departure.End.ToString("HH:mm")</MudText>
-                            <MudText Typo="Typo.caption" Class="d-block">@Guests(departure.Guests)@(departure.Category is { } category ? $" · {category}" : "")</MudText>
-                        </TooltipContent>
-                    </MudTooltip>
-                }
-                else
-                {
-                    <div class="event-chip event-chip--more">+@context.More more</div>
-                }
-            </CellTemplate>
-        </MudCalendar>
+        <FuseCalendar TItem="CalendarDeparture" Items="Shown.ToList()" StartOf="d => d.Start" View="_view" ViewChanged="v => SwitchTo(v)"
+                      @bind-Day="_day" RangeChanged="RangeChangedAsync" ItemClicked="ShowGuestsAsync" DayClicked="OpenDayAsync"
+                      MonthLimit="MonthLimit" CellHeight="130" EmptyText="@L["No departures"]">
+            <ItemContent>
+                <MudTooltip Inline="false" RootStyle="width:100%;">
+                    <ChildContent>
+                        <div class="event-chip">
+                            <span class="event-chip__time">@context.Start.ToString("HH:mm")</span>
+                            <span class="event-chip__name">@Name(context.TourName)</span>
+                            <span class="event-chip__count">@context.Guests</span>
+                        </div>
+                    </ChildContent>
+                    <TooltipContent>
+                        <MudText Typo="Typo.subtitle2">@Name(context.TourName)</MudText>
+                        <MudText Typo="Typo.caption" Class="d-block">@context.Start.ToString("ddd d MMM, HH:mm") – @context.End.ToString("HH:mm")</MudText>
+                        <MudText Typo="Typo.caption" Class="d-block">@Guests(context.Guests)@(context.Category is { } category ? $" · {category}" : "")</MudText>
+                    </TooltipContent>
+                </MudTooltip>
+            </ItemContent>
+            <ItemCard>
+                <div class="fuse-cal__card" title="@L["See who's on it"]">
+                    <span class="fuse-cal__card-time">@context.Start.ToString("HH:mm")<small>@(context.End > context.Start ? $"– {context.End:HH:mm}" : "")</small></span>
+                    <span class="fuse-cal__card-name">@Name(context.TourName)<small>@context.Category</small></span>
+                    <span class="fuse-cal__card-count"><MudIcon Icon="@Icons.Material.Outlined.Group" Size="Size.Small" /> @context.Guests</span>
+                </div>
+            </ItemCard>
+            <MoreViews>
+                <button type="button" class="fuse-cal__btn" @onclick="() => SwitchTo(CalendarMode.Day)">@L["Day"]</button>
+            </MoreViews>
+        </FuseCalendar>
     </MudPaper>
 }
 
@@ -120,11 +122,11 @@ else
     /// <summary>The categories to choose from: those on show in the month / week, or the day.</summary>
     private IEnumerable<CalendarDeparture> Known => _departures.Concat(_dayDepartures ?? []);
     private bool _hideRentals;
-    private CalendarView _view = CalendarView.Month;
+    private CalendarMode _view = CalendarMode.Month;
     /// <summary>The view a "+N more" was clicked in (the day's Back button returns to it).</summary>
-    private CalendarView? _cameFrom;
+    private CalendarMode? _cameFrom;
 
-    private void SwitchTo(CalendarView view)
+    private void SwitchTo(CalendarMode view)
     {
         _cameFrom = null;
         _view = view;
@@ -132,11 +134,11 @@ else
 
     private void GoBack()
     {
-        _view = _cameFrom ?? CalendarView.Month;
+        _view = _cameFrom ?? CalendarMode.Month;
         _cameFrom = null;
     }
     private DateTime _day = DateTime.Today;
-    private DateRange? _range;
+    private (DateTime From, DateTime To)? _range;
 
     private IEnumerable<string> Categories => Known.Select(d => d.Category ?? "No category").Distinct().Order();
 
@@ -159,7 +161,7 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_view == CalendarView.Day && _dayLoaded != _day.Date)
+        if (_view == CalendarMode.Day && _dayLoaded != _day.Date)
             await LoadDayAsync();
     }
 
@@ -185,42 +187,10 @@ else
         await LoadDayAsync();
     }
 
-    /// <summary>The filtered departures; in the month, each day's first few then "+N more".</summary>
-    private List<DepartureCalendarItem> Items => _view != CalendarView.Month
-        ? [.. Shown.Select(Slot)]
-        : [.. Shown.GroupBy(d => d.Start.Date).SelectMany(day =>
-        {
-            var ordered = day.OrderBy(d => d.Start).ToList();
-            if (ordered.Count <= MonthLimit + 1)
-                return ordered.Select(Item);
-            return ordered.Take(MonthLimit).Select(Item).Append(new DepartureCalendarItem
-            {
-                Start = day.Key.AddDays(1).AddSeconds(-2),
-                End = day.Key.AddDays(1).AddSeconds(-1),
-                More = ordered.Count - MonthLimit,
-            });
-        })];
+    private string Guests(int count) => count == 1 ? L.Format("{0} guest", count) : L.Format("{0} guests", count);
 
-    /// <summary>Month: the departure on its day (its end, cut at midnight, only keeps it to that day).</summary>
-    private static DepartureCalendarItem Item(CalendarDeparture d)
-    {
-        var endOfDay = d.Start.Date.AddDays(1).AddSeconds(-1);
-        var end = d.End <= d.Start ? d.Start.AddMinutes(30) : d.End;
-        return new DepartureCalendarItem { Departure = d, Start = d.Start, End = end > endOfDay ? endOfDay : end, Text = d.TourName };
-    }
-
-    /// <summary>
-    /// Week and day: a half-hour slot at its start (the tooltip has its real times). Drawn at full length, tours of a few
-    /// hours overlap everything after them and each is squeezed into a sliver.
-    /// </summary>
-    private static DepartureCalendarItem Slot(CalendarDeparture d)
-    {
-        var endOfDay = d.Start.Date.AddDays(1).AddSeconds(-1);
-        var end = d.Start.AddMinutes(30);
-        return new DepartureCalendarItem { Departure = d, Start = d.Start, End = end > endOfDay ? endOfDay : end, Text = d.TourName };
-    }
-
-    private static string Guests(int count) => count == 1 ? "1 guest" : $"{count} guests";
+    /// <summary>A category's name, with "No category" (the filter's value for none) in the admin's language.</summary>
+    private string CategoryText(string category) => category == "No category" ? L["No category"] : category;
 
     /// <summary>Tour names are stored in capitals ("SUNSET RIVER CRUISE TOUR"); read as "Sunset River Cruise Tour".</summary>
     private static string Name(string name) =>
@@ -231,25 +201,21 @@ else
     private void SetHideRentals(bool hide) => _hideRentals = hide;
 
     /// <summary>Loads the dates on show. The same range again (a re-render) is ignored.</summary>
-    private async Task RangeChangedAsync(DateRange range)
+    private async Task RangeChangedAsync((DateTime From, DateTime To) range)
     {
-        if (range is not { Start: not null, End: not null } || (_range?.Start == range.Start && _range?.End == range.End))
+        if (_range == range)
             return;
         _range = range;
-        await Snackbar.TryAsync(async () => _departures = await Api.Send(new ListCalendarDepartures(range.Start.Value, range.End.Value)));
+        await Snackbar.TryAsync(async () => _departures = await Api.Send(new ListCalendarDepartures(range.From, range.To)));
     }
 
-    private async Task OpenAsync(DepartureCalendarItem item)
+    /// <summary>A day's number or "+N more": that day, every departure (with a way back to where it was clicked).</summary>
+    private Task OpenDayAsync(DateTime day)
     {
-        if (item.Departure is not { } departure)
-        {
-            // "+N more": that day, every departure (with a way back to where it was clicked).
-            _cameFrom = _view;
-            _day = item.Start.Date;
-            _view = CalendarView.Day;
-            return;
-        }
-        await ShowGuestsAsync(departure);
+        _cameFrom = _view;
+        _day = day.Date;
+        _view = CalendarMode.Day;
+        return Task.CompletedTask;
     }
 
     private async Task ShowGuestsAsync(CalendarDeparture departure) =>

@@ -44,9 +44,11 @@ builder.Services.AddMediator(options =>
 builder.Services.AddScoped<IApi, MediatorApi>();
 builder.Services.AddScoped<Fuse.UI.FileSaver>();
 builder.Services.AddScoped<Fuse.UI.HelpRequests>();
+builder.Services.AddScoped<Fuse.UI.UiText>();
 builder.Services.AddScoped<IAuthClient, ServerAuthClient>();
 builder.Services.AddScoped<LazyAssemblyLoader>();
 builder.Services.AddMudServices();
+builder.Services.AddTransient<MudBlazor.MudLocalizer, Fuse.UI.UiMudLocalizer>();
 
 builder.Services.AddContractEndpointAuthorization();
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, PermissionPolicyProvider>();

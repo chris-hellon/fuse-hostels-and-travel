@@ -9,10 +9,10 @@
     @if (Framed)
     {
         <div class="departure-picker__title">
-            <span>@TourName@(GuestCount > 1 ? $" · {GuestCount} guests" : "")</span>
+            <span>@TourName@(GuestCount > 1 ? " · " + L.Format("{0} guests", GuestCount) : "")</span>
             @if (Collapsed)
             {
-                <MudLink Typo="Typo.body2" Color="Color.Secondary" OnClick="OnExpand">@(Chosen is null ? "Choose" : "Change")</MudLink>
+                <MudLink Typo="Typo.body2" Color="Color.Secondary" OnClick="OnExpand">@(Chosen is null ? L["Choose"] : L["Change"])</MudLink>
             }
         </div>
     }
@@ -24,7 +24,7 @@
         }
         else
         {
-            <div class="departure-picker__chosen is-empty">No departure chosen yet</div>
+            <div class="departure-picker__chosen is-empty">@L["No departure chosen yet"]</div>
         }
     }
     else if (Loading)
@@ -33,18 +33,18 @@
     }
     else if (Available.Count == 0)
     {
-        <MudText Typo="Typo.body2" Color="Color.Error">No upcoming departures for this tour.</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Error">@L["No upcoming departures for this tour."]</MudText>
     }
     else
     {
         @if (HasStay)
         {
             <div class="departure-picker__stay">
-                <MudIcon Icon="@Icons.Material.Filled.Hotel" Size="Size.Small" />@During(StayFrom!.Value, StayTo!.Value) (marked below; other days are there too)
+                <MudIcon Icon="@Icons.Material.Filled.Hotel" Size="Size.Small" />@L.Format("{0} (marked below; other days are there too)", During(StayFrom!.Value, StayTo!.Value, L))
             </div>
         }
         <div class="departure-picker__days">
-            <button type="button" class="departure-picker__day departure-picker__day--nav" disabled="@(!Days.Any(d => d < _stripStart))" @onclick="() => Shift(-7)" aria-label="Earlier days">
+            <button type="button" class="departure-picker__day departure-picker__day--nav" disabled="@(!Days.Any(d => d < _stripStart))" @onclick="() => Shift(-7)" aria-label="@L["Earlier days"]">
                 <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" />
             </button>
             @for (var i = 0; i < 7; i++)
@@ -55,11 +55,11 @@
                     @day.ToString("ddd")<b>@day.Day</b>@day.ToString("MMM")
                 </button>
             }
-            <button type="button" class="departure-picker__day departure-picker__day--nav" disabled="@(!Days.Any(d => d > _stripStart.AddDays(6)))" @onclick="() => Shift(7)" aria-label="Later days">
+            <button type="button" class="departure-picker__day departure-picker__day--nav" disabled="@(!Days.Any(d => d > _stripStart.AddDays(6)))" @onclick="() => Shift(7)" aria-label="@L["Later days"]">
                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" />
             </button>
             <div class="departure-picker__calendar">
-                <button type="button" class="departure-picker__day departure-picker__day--nav" @onclick="() => _calendarOpen = !_calendarOpen" aria-label="Choose a date">
+                <button type="button" class="departure-picker__day departure-picker__day--nav" @onclick="() => _calendarOpen = !_calendarOpen" aria-label="@L["Choose a date"]">
                     <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" />
                 </button>
                 <MudPopover Open="_calendarOpen" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="departure-picker__popover">
@@ -72,13 +72,13 @@
         </div>
         @if (Difference is not null && !PriceLocked)
         {
-            <div class="departure-picker__legend">@(GuestCount == 1 ? "Prices are per person." : $"Prices are per person; the difference is for all {GuestCount} guests.")</div>
+            <div class="departure-picker__legend">@(GuestCount == 1 ? L["Prices are per person."] : L.Format("Prices are per person; the difference is for all {0} guests.", GuestCount))</div>
         }
 
         <div class="departure-picker__slots">
             @if (!Slots.Any())
             {
-                <div class="departure-picker__empty">No departures on @_day.ToString("dddd d MMMM").</div>
+                <div class="departure-picker__empty">@L.Format("No departures on {0}.", _day.ToString("dddd d MMMM"))</div>
             }
             @foreach (var slot in Slots)
             {
@@ -86,9 +86,9 @@
                 var full = spaces < GuestCount && !slot.Any(d => d.Id == HeldDepartureId);
                 <div class="@($"departure-picker__slot{(full ? " is-full" : "")}")">
                     <div class="departure-picker__when">
-                        @slot.Key.ToString("HH:mm")@(slot.Key < DateTime.Now ? " (past)" : "")
+                        @slot.Key.ToString("HH:mm")@(slot.Key < DateTime.Now ? " " + L["(past)"] : "")
                         <span class="@($"departure-picker__spaces {(full ? "is-full" : spaces - GuestCount < 4 ? "is-low" : "")}")">
-                            @(full ? $"Needs {GuestCount} · {Math.Max(0, spaces)} left" : spaces >= NoLimit ? "No limit" : $"{spaces} left")
+                            @(full ? L.Format("Needs {0} · {1} left", GuestCount, Math.Max(0, spaces)) : spaces >= NoLimit ? L["No limit"] : L.Format("{0} left", spaces))
                         </span>
                     </div>
                     <div class="departure-picker__prices">
@@ -100,7 +100,7 @@
                                     class="@($"departure-picker__price{(d.Id == DepartureId ? " is-on" : "")}{(held ? " is-current" : "")}")">
                                 @if (TheirPriceId is not null && d.PriceId == TheirPriceId || held)
                                 {
-                                    <span class="departure-picker__theirs">@(TheirPriceId is not null && d.PriceId == TheirPriceId ? "Their price" : "")@(held ? (TheirPriceId is not null && d.PriceId == TheirPriceId ? " · current" : "Current") : "")</span>
+                                    <span class="departure-picker__theirs">@(TheirPriceId is not null && d.PriceId == TheirPriceId ? L["Their price"] : "")@(held ? (TheirPriceId is not null && d.PriceId == TheirPriceId ? " · " + L["current"] : L["Current"]) : "")</span>
                                 }
                                 <b>@TileTitle(d)</b>
                                 <span class="departure-picker__amount">
@@ -108,7 +108,7 @@
                                     @if (difference is { } change && !PriceLocked)
                                     {
                                         <span class="@($"departure-picker__difference {(change > 0 ? "is-up" : change < 0 ? "is-down" : "")}")">
-                                            @(change == 0 ? "no change" : $"{(change > 0 ? "+" : "−")} {Math.Abs(change):$#,##0.00}")
+                                            @(change == 0 ? L["no change"] : $"{(change > 0 ? "+" : "−")} {Math.Abs(change):$#,##0.00}")
                                         </span>
                                     }
                                 </span>
@@ -122,7 +122,9 @@
         @if (Chosen is { } chosen && Full(chosen))
         {
             <div class="departure-picker__warning">
-                <b>Over capacity.</b> @chosen.StartDate.ToString("ddd d MMM") at @chosen.StartDate.ToString("HH:mm") has @Math.Max(0, Spaces(chosen)) space@(Spaces(chosen) == 1 ? "" : "s") for @GuestCount guest@(GuestCount == 1 ? "" : "s"). Only administrators can book it.
+                <b>@L["Over capacity."]</b> @L.Format("{0} at {1} has {2} for {3}. Only administrators can book it.", chosen.StartDate.ToString("ddd d MMM"), chosen.StartDate.ToString("HH:mm"),
+                    Spaces(chosen) == 1 ? L.Format("{0} space", Math.Max(0, Spaces(chosen))) : L.Format("{0} spaces", Math.Max(0, Spaces(chosen))),
+                    GuestCount == 1 ? L.Format("{0} guest", GuestCount) : L.Format("{0} guests", GuestCount))
             </div>
         }
     }
@@ -201,7 +203,7 @@
         ? [slot.FirstOrDefault(d => d.Id == DepartureId) ?? slot.FirstOrDefault(d => d.Id == HeldDepartureId) ?? slot.OrderByDescending(d => d.AvailableSpaces).First()]
         : slot.OrderBy(d => TheirPriceId is not null && d.PriceId == TheirPriceId ? 0 : 1).ThenBy(d => d.Price);
 
-    private string TileTitle(DepartureOption d) => PriceLocked ? PriceNote ?? "Set by the pack" : string.IsNullOrEmpty(d.PriceTitle) ? "Price" : d.PriceTitle;
+    private string TileTitle(DepartureOption d) => PriceLocked ? PriceNote ?? L["Set by the pack"] : string.IsNullOrEmpty(d.PriceTitle) ? L["Price"] : d.PriceTitle;
 
     private string TilePrice(DepartureOption d) => PriceLocked ? "" : d.Price.ToString("$#,##0.00");
 
@@ -211,13 +213,14 @@
 
     private bool Full(DepartureOption d) => d.Id != HeldDepartureId && Spaces(d) < GuestCount;
 
-    /// <summary>"During their stay: Tue 22 → Sun 27 Sep".</summary>
-    public static string During(DateOnly from, DateOnly to)
+    /// <summary>"During their stay: Tue 22 → Sun 27 Sep" (in <paramref name="L"/>'s language).</summary>
+    public static string During(DateOnly from, DateOnly to, UiText L)
     {
         var culture = System.Globalization.CultureInfo.InvariantCulture;
         var thisYear = to.Year == DateTime.Today.Year && from.Year == to.Year;
         var start = from.ToString(from.Month == to.Month && from.Year == to.Year ? "ddd d" : thisYear ? "ddd d MMM" : "ddd d MMM yyyy", culture);
-        return $"During their stay: {start} → {to.ToString(thisYear ? "ddd d MMM" : "ddd d MMM yyyy", culture)}";
+        var end = to.ToString(thisYear ? "ddd d MMM" : "ddd d MMM yyyy", culture);
+        return L.Format("During their stay: {0} → {1}", start, end);
     }
 
     protected override void OnParametersSet()

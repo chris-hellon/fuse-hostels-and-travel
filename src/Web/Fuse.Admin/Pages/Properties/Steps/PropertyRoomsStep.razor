@@ -1,15 +1,15 @@
 @using Fuse.Contracts.Properties
 
-<StepToolbar Title="Rooms" Subtitle="@Summary">
-    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">Add room</MudButton>
+<StepToolbar Title="@L["Rooms"]" Subtitle="@Summary">
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">@L["Add room"]</MudButton>
 </StepToolbar>
-<SavedWithParentNote Parent="property" />
+<SavedWithParentNote Parent="@L["property"]" />
 
 @if (Draft.Rooms.Count == 0)
 {
     <div class="admin-empty">
         <MudIcon Icon="@Icons.Material.Outlined.Bed" Size="Size.Large" Class="mud-text-secondary" />
-        <MudText Typo="Typo.body2">No rooms yet. Use <b>Add room</b>.</MudText>
+        <MudText Typo="Typo.body2">@L.Rich("No rooms yet. Use {0}.", UiText.Bold(L["Add room"]))</MudText>
     </div>
 }
 else
@@ -17,7 +17,7 @@ else
     <MudTable T="PropertyRoomEdit" Items="Draft.Rooms" Context="room" Hover="true" Dense="true" Elevation="0" Class="admin-subtable" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
             <MudTh Style="width: 96px"></MudTh>
-            <MudTh>Room</MudTh>
+            <MudTh>@L["Room"]</MudTh>
             <MudTh Style="width: 96px"></MudTh>
         </HeaderContent>
         <RowTemplate>
@@ -31,16 +31,16 @@ else
                     <div class="room-thumb room-thumb--empty"><MudIcon Icon="@Icons.Material.Outlined.Image" Size="Size.Small" /></div>
                 }
             </MudTd>
-            <MudTd DataLabel="Room">
+            <MudTd DataLabel="@L["Room"]">
                 <div>@room.Name</div>
                 @if (room.Id is null)
                 {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">New</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">@L["New"]</MudChip>
                 }
             </MudTd>
             <MudTd Class="admin-row-actions">
-                <MudTooltip Text="Edit"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(room)" aria-label="Edit" /></MudTooltip>
-                <MudTooltip Text="Delete"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(room)" aria-label="Delete" /></MudTooltip>
+                <MudTooltip Text="@L["Edit"]"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(room)" aria-label="@L["Edit"]" /></MudTooltip>
+                <MudTooltip Text="@L["Delete"]"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(room)" aria-label="@L["Delete"]" /></MudTooltip>
             </MudTd>
         </RowTemplate>
     </MudTable>
@@ -49,7 +49,7 @@ else
 @code {
     [Parameter, EditorRequired] public PropertyDraft Draft { get; set; } = null!;
 
-    private string Summary => Draft.Rooms.Count switch { 0 => "No rooms yet", 1 => "1 room", var n => $"{n} rooms" };
+    private string Summary => Draft.Rooms.Count switch { 0 => L["No rooms yet"], 1 => L["1 room"], var n => L.Format("{0} rooms", n) };
 
     private async Task EditAsync(PropertyRoomEdit? room)
     {
@@ -66,7 +66,7 @@ else
 
     private async Task DeleteAsync(PropertyRoomEdit room)
     {
-        if (await Dialogs.ConfirmAsync("Delete this room?", $"{room.Name} will be removed when you save the property.", "Delete room", "Keep room"))
+        if (await Dialogs.ConfirmAsync(L["Delete this room?"], L.Format("{0} will be removed when you save the property.", room.Name), L["Delete room"], L["Keep room"]))
             Draft.Rooms.Remove(room);
     }
 }

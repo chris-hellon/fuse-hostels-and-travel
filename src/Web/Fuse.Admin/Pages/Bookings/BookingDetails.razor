@@ -6,7 +6,7 @@
     {
         <div class="booking-details__loading">
             <MudProgressCircular Color="Color.Secondary" Size="Size.Small" Indeterminate="true" />
-            <MudText Typo="Typo.body2" Class="mud-text-secondary">Loading booking details…</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Loading booking details…"]</MudText>
         </div>
     }
     else
@@ -16,41 +16,41 @@
                primary guest (with their hostel stay). *@
             <div class="booking-details__top">
                 <MudPaper Outlined="true" Square="true" Class="booking-details__section">
-                    <MudText Typo="Typo.body1" Class="booking-details__heading">Booking</MudText>
+                    <MudText Typo="Typo.body1" Class="booking-details__heading">@L["Booking"]</MudText>
                     <div class="booking-details__fields">
                         <div>
-                            <div class="booking-details__label">Booked by</div>
-                            <div>@(_overview.BookedBy ?? "Direct from Website")</div>
+                            <div class="booking-details__label">@L["Booked by"]</div>
+                            <div>@(_overview.BookedBy ?? L["Direct from Website"])</div>
                         </div>
                         @if (!string.IsNullOrEmpty(_overview.BookingSource))
                         {
                             <div>
-                                <div class="booking-details__label">Source</div>
+                                <div class="booking-details__label">@L["Source"]</div>
                                 <div>@_overview.BookingSource</div>
                             </div>
                         }
                         @if (_overview.AmountOutstanding is > 0)
                         {
                             <div>
-                                <div class="booking-details__label">Outstanding</div>
+                                <div class="booking-details__label">@L["Outstanding"]</div>
                                 <div class="booking-details__owed">@Money(_overview.AmountOutstanding.Value)</div>
                             </div>
                         }
                         @if (!string.IsNullOrWhiteSpace(_overview.AdditionalNotes))
                         {
                             <div>
-                                <div class="booking-details__label">Notes</div>
+                                <div class="booking-details__label">@L["Notes"]</div>
                                 <div class="booking-details__notes">@_overview.AdditionalNotes</div>
                             </div>
                         }
                     </div>
                 </MudPaper>
                 <MudPaper Outlined="true" Square="true" Class="booking-details__section">
-                    <MudText Typo="Typo.body1" Class="booking-details__heading">Primary guest</MudText>
+                    <MudText Typo="Typo.body1" Class="booking-details__heading">@L["Primary guest"]</MudText>
                     <div class="booking-details__guest-name">
                         @if (_overview.GuestId is not null)
                         {
-                            <GuestLink GuestId="@_overview.GuestId" Name="@_overview.GuestName" OnSaved="ChangedAsync" />
+                            <GuestLink GuestId="@_overview.GuestId" Name="@_overview.GuestName" IsStaff="@_overview.GuestIsStaff" OnSaved="ChangedAsync" />
                         }
                         else
                         {
@@ -66,19 +66,19 @@
             </div>
 
             <MudPaper Outlined="true" Square="true" Class="booking-details__section">
-            <MudText Typo="Typo.body1" Class="booking-details__heading">Tours</MudText>
+            <MudText Typo="Typo.body1" Class="booking-details__heading">@L["Tours"]</MudText>
             <MudSimpleTable Elevation="0" Class="booking-details__table">
                 <thead>
                     <tr>
-                        <th>Tour</th>
-                        <th>Guests</th>
-                        <th>Start Date</th>
-                        <th>End Date</th>
-                        <th>Pick Up Location</th>
-                        <th>Price</th>
-                        <th>Total Price</th>
-                        <th>Status</th>
-                        <th>Waiver Signed</th>
+                        <th>@L["Tour"]</th>
+                        <th>@L["Guests"]</th>
+                        <th>@L["Start Date"]</th>
+                        <th>@L["End Date"]</th>
+                        <th>@L["Pick Up Location"]</th>
+                        <th>@L["Price"]</th>
+                        <th>@L["Total Price"]</th>
+                        <th>@L["Status"]</th>
+                        <th>@L["Waiver Signed"]</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -104,25 +104,25 @@
                             <td class="booking-details__money">@Money(item.Price)</td>
                             <td class="booking-details__money">@Money(item.Total)</td>
                             <td><BookingStatusText State="item.Status" /></td>
-                            <td>@(item.WaiverSigned ? "Yes" : "No")</td>
+                            <td>@(item.WaiverSigned ? L["Yes"] : L["No"])</td>
                             <td class="booking-details__actions">
                                 <div class="entity-table__row-actions">
-                                <RowIconButton Icon="@Icons.Material.Outlined.Group" Label="@(open ? "Hide guests" : "Show guests")" Active="open"
+                                <RowIconButton Icon="@Icons.Material.Outlined.Group" Label="@(open ? L["Hide guests"] : L["Show guests"])" Active="open"
                                                OnClick="() => ToggleGuests(item)" />
                                 @if (CanChange(item) || CanEdit(item))
                                 {
                                     <RowMenu>
                                         @if (CanEdit(item))
                                         {
-                                            <MudMenuItem OnClick="() => AfterMenuCloses(() => EditAsync(item))">Edit</MudMenuItem>
+                                            <MudMenuItem OnClick="() => AfterMenuCloses(() => EditAsync(item))">@L["Edit"]</MudMenuItem>
                                         }
                                         @if (CanChange(item) && !item.Refunded)
                                         {
-                                            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => RefundAsync(item))">Refund</MudMenuItem>
+                                            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => RefundAsync(item))">@L["Refund"]</MudMenuItem>
                                         }
                                         @if (CanChange(item))
                                         {
-                                            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => CancelAsync(item))">Cancel</MudMenuItem>
+                                            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => CancelAsync(item))">@L["Cancel"]</MudMenuItem>
                                         }
                                     </RowMenu>
                                 }
@@ -136,12 +136,12 @@
                                     <MudSimpleTable Elevation="0" Class="booking-details__table">
                                         <thead>
                                             <tr>
-                                                <th>Guest Name</th>
-                                                <th>Date of Birth</th>
-                                                <th>Nationality</th>
-                                                <th>Gender</th>
-                                                <th>Email</th>
-                                                <th>Status</th>
+                                                <th>@L["Guest Name"]</th>
+                                                <th>@L["Date of Birth"]</th>
+                                                <th>@L["Nationality"]</th>
+                                                <th>@L["Gender"]</th>
+                                                <th>@L["Email"]</th>
+                                                <th>@L["Status"]</th>
                                                 <th></th>
                                             </tr>
                                         </thead>
@@ -149,7 +149,7 @@
                                             @foreach (var guest in item.Guests)
                                             {
                                                 <tr>
-                                                    <td><GuestLink GuestId="@guest.GuestId" Name="@guest.Name" /></td>
+                                                    <td><GuestLink GuestId="@guest.GuestId" Name="@guest.Name" IsStaff="@guest.GuestIsStaff" /></td>
                                                     <td>@(guest.DateOfBirth?.ToString("dd/MM/yyyy") ?? "-")</td>
                                                     <td>@Countries.DisplayName(guest.Nationality)</td>
                                                     <td>@Genders.DisplayName(guest.Gender)</td>
@@ -160,7 +160,7 @@
                                                         {
                                                             <div class="entity-table__row-actions">
                                                                 <RowMenu>
-                                                                    <MudMenuItem OnClick="() => AfterMenuCloses(() => MoveGuestAsync(item, guest))">Move to another date</MudMenuItem>
+                                                                    <MudMenuItem OnClick="() => AfterMenuCloses(() => MoveGuestAsync(item, guest))">@L["Move to another date"]</MudMenuItem>
                                                                 </RowMenu>
                                                             </div>
                                                         }
@@ -180,15 +180,15 @@
             @if (_overview.Payments.Count > 0)
             {
                 <MudPaper Outlined="true" Square="true" Class="booking-details__section">
-                <MudText Typo="Typo.body1" Class="booking-details__heading">Payments</MudText>
+                <MudText Typo="Typo.body1" Class="booking-details__heading">@L["Payments"]</MudText>
                 <MudSimpleTable Elevation="0" Class="booking-details__table">
                     <thead>
                         <tr>
-                            <th>Amount</th>
-                            <th>Payment Date</th>
-                            <th>Customer Name</th>
-                            <th>Customer Email</th>
-                            <th>Payment Method</th>
+                            <th>@L["Amount"]</th>
+                            <th>@L["Payment Date"]</th>
+                            <th>@L["Customer Name"]</th>
+                            <th>@L["Customer Email"]</th>
+                            <th>@L["Payment Method"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -199,7 +199,7 @@
                                     @Money(payment.Amount)
                                     @if (payment.Refunded)
                                     {
-                                        <span class="status-pill status-pill--warn ml-1">Refunded</span>
+                                        <span class="status-pill status-pill--warn ml-1">@L["Refunded"]</span>
                                     }
                                 </td>
                                 <td>@payment.PaymentDate?.ToString("dd/MM/yyyy HH:mm")</td>
@@ -280,7 +280,7 @@
             { d => d.BookingId, BookingId },
             { d => d.ItemId, item.Id },
             { d => d.GuestId, guest.GuestId },
-            { d => d.GuestName, guest.Name ?? "Guest" },
+            { d => d.GuestName, guest.Name ?? L["Guest"] },
             { d => d.IsAdmin, IsAdmin },
         }, MoveGuestDialog.Options);
         if (await dialog.Result is { Canceled: false })
@@ -306,7 +306,7 @@
     {
         var dialog = await Dialogs.ShowAsync<RefundDialog>(null, new DialogParameters<RefundDialog>
         {
-            { d => d.Title, cancelling ? "Cancel Tour" : "Refund Tour" },
+            { d => d.Title, cancelling ? L["Cancel Tour"] : L["Refund Tour"] },
             { d => d.Subject, "tour" },
             { d => d.Cancelling, cancelling },
             { d => d.MaxAmount, item.Total },

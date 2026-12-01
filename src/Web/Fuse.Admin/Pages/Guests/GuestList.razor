@@ -3,15 +3,15 @@
 @using Fuse.Admin.Components.Bookings
 @inject NavigationManager Navigation
 
-<AdminPageHeader Title="Guests" Description="Manage Guests." />
+<AdminPageHeader Title="@L["Guests"]" Description="@L["Manage Guests."]" />
 
 @* Each guest: book them a tour, open their profile, or show their trips (hostel stays from Cloudbeds with the tours booked
    during each, and any tours outside a stay) under the row, as the guest popup's Bookings tab. *@
-<EntityTable @ref="_table" T="UserSummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="Guests" Resource="@FuseResource.Guests"
+<EntityTable @ref="_table" T="UserSummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Guests"]" Resource="@FuseResource.Guests"
              OnCreate="CreateAsync">
     <RowButtons>
         <NewBookingButton GuestId="@context.Id" GuestName="@context.FullName" OnSaved="() => Booked(context)" />
-        <RowIconButton Icon="@Icons.Material.Outlined.Person" Label="View profile" Href="@($"/admin/guests/{context.Id}/profile")" />
+        <RowIconButton Icon="@Icons.Material.Outlined.Person" Label="@L["View profile"]" Href="@($"/admin/guests/{context.Id}/profile")" />
         <DetailsToggle Open="@_expanded.Contains(context.Id)" OnToggle="() => ToggleDetails(context)" />
     </RowButtons>
     <ChildRowContent>
@@ -29,15 +29,15 @@
 </EntityTable>
 
 @code {
-    private static readonly IReadOnlyList<EntityField<UserSummary>> Fields =
+    private IReadOnlyList<EntityField<UserSummary>> Fields => field ??=
     [
-        new(u => u.FullName, "Name", nameof(UserSummary.FullName),
+        new(u => u.FullName, L["Name"], nameof(UserSummary.FullName),
             u => @<GuestLink GuestId="@u.Id" Name="@u.FullName" />),
-        new(u => u.DateOfBirth?.ToString("dd/MM/yyyy") ?? "-", "Date of Birth", nameof(UserSummary.DateOfBirth)),
-        new(u => Countries.DisplayName(u.Nationality), "Nationality"),
-        new(u => Genders.DisplayName(u.Gender), "Gender"),
-        new(u => u.Email, "Email", nameof(UserSummary.Email)),
-        new(u => u.PhoneNumber, "Phone Number"),
+        new(u => u.DateOfBirth?.ToString("dd/MM/yyyy") ?? "-", L["Date of Birth"], nameof(UserSummary.DateOfBirth)),
+        new(u => Countries.DisplayName(u.Nationality), L["Nationality"]),
+        new(u => Genders.DisplayName(u.Gender), L["Gender"]),
+        new(u => u.Email, L["Email"], nameof(UserSummary.Email)),
+        new(u => u.PhoneNumber, L["Phone Number"]),
     ];
 
     private EntityTable<UserSummary>? _table;
@@ -61,7 +61,7 @@
 
     private async Task CreateAsync()
     {
-        var dialog = await Dialogs.ShowAsync<CreateGuestDialog>("Create Guest");
+        var dialog = await Dialogs.ShowAsync<CreateGuestDialog>(L["Create Guest"]);
         var result = await dialog.Result;
         if (result is { Canceled: false, Data: string id })
             Navigation.NavigateTo($"/admin/guests/{id}/profile");

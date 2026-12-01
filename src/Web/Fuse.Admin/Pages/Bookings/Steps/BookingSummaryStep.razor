@@ -5,7 +5,7 @@
 <div class="booking-summary">
     <div class="booking-summary__top">
         <div class="booking-summary__cell">
-            <small>Primary guest</small>
+            <small>@L["Primary guest"]</small>
             <b>@(E.GuestName ?? "-")</b>
             @if (E.GuestId is { } guestId && Draft.NameOf(guestId).Detail is { Length: > 0 } detail)
             {
@@ -19,14 +19,14 @@
             }
         </div>
         <div class="booking-summary__cell">
-            <small>Booking</small>
+            <small>@L["Booking"]</small>
             <b>@(E.BookingSource ?? "-")</b>
             <div class="booking-summary__sub">
-                @E.Description@(E.BookedByName is { Length: > 0 } by ? $" · booked by {by}" : "")
+                @E.Description@(E.BookedByName is { Length: > 0 } by ? $" · {L.Format("booked by {0}", by)}" : "")
             </div>
         </div>
         <div class="booking-summary__cell">
-            <small>Payment</small>
+            <small>@L["Payment"]</small>
             <b>@PaymentTitle</b>
             <div class="booking-summary__sub">@PaymentNote</div>
         </div>
@@ -62,23 +62,23 @@
                         @line.TourName
                         @if (line.Cancelled)
                         {
-                            <span class="booking-summary__flag">Cancelled</span>
+                            <span class="booking-summary__flag">@L["Cancelled"]</span>
                         }
                         else if (!Draft.IsCreate && line.IsNew)
                         {
-                            <span class="booking-summary__flag is-new">New</span>
+                            <span class="booking-summary__flag is-new">@L["New"]</span>
                         }
                         else if (was is not null)
                         {
-                            <span class="booking-summary__flag is-changed">Changed</span>
+                            <span class="booking-summary__flag is-changed">@L["Changed"]</span>
                         }
                     </div>
                     <div class="booking-summary__who">
-                        @(E.GuestName ?? "Guest")@(line.GuestIds.Count > 0 ? $" + {line.GuestIds.Count}" : "")@(string.IsNullOrWhiteSpace(line.PickupLocation) ? "" : $" · pick up {line.PickupLocation}")@(string.IsNullOrEmpty(line.PriceTitle) ? "" : $" · {line.PriceTitle}")
+                        @(E.GuestName ?? L["Guest"])@(line.GuestIds.Count > 0 ? $" + {line.GuestIds.Count}" : "")@(string.IsNullOrWhiteSpace(line.PickupLocation) ? "" : $" · {L.Format("pick up {0}", line.PickupLocation)}")@(string.IsNullOrEmpty(line.PriceTitle) ? "" : $" · {line.PriceTitle}")
                     </div>
                     @if (was is not null)
                     {
-                        <div class="booking-summary__was">Was @was</div>
+                        <div class="booking-summary__was">@L.Format("Was {0}", was)</div>
                     }
                 </div>
                 <div class="booking-summary__when">
@@ -101,17 +101,17 @@
         @if (Draft.IsCreate)
         {
             <div class="booking-summary__line">
-                <span>@Live.Count() tour@(Live.Count() == 1 ? "" : "s") · @Live.Sum(l => l.GuestCount) place@(Live.Sum(l => l.GuestCount) == 1 ? "" : "s")</span>
+                <span>@(Live.Count() == 1 ? L.Format("{0} tour", Live.Count()) : L.Format("{0} tours", Live.Count())) · @(Live.Sum(l => l.GuestCount) == 1 ? L.Format("{0} place", Live.Sum(l => l.GuestCount)) : L.Format("{0} places", Live.Sum(l => l.GuestCount)))</span>
                 <b class="booking-summary__big">@E.Total.ToString("$#,##0.00")</b>
             </div>
         }
         else
         {
-            <div class="booking-summary__line"><span>@(Difference == 0 ? "Total" : "New total")</span><b class="booking-summary__big">@E.Total.ToString("$#,##0.00")</b></div>
+            <div class="booking-summary__line"><span>@(Difference == 0 ? L["Total"] : L["New total"])</span><b class="booking-summary__big">@E.Total.ToString("$#,##0.00")</b></div>
             @if (Difference != 0)
             {
                 <div class="booking-summary__line booking-summary__line--muted">
-                    <span>Was @E.SavedTotal.ToString("$#,##0.00")@(E.IsPaid ? ", paid" : "")</span>
+                    <span>@(E.IsPaid ? L.Format("Was {0}, paid", E.SavedTotal.ToString("$#,##0.00")) : L.Format("Was {0}", E.SavedTotal.ToString("$#,##0.00")))</span>
                     <span>@(Difference > 0 ? "+" : "−") @Math.Abs(Difference).ToString("$#,##0.00")</span>
                 </div>
             }
@@ -135,22 +135,24 @@
     /// <summary>Paid so far on a saved booking (all of it when paid, part when part paid).</summary>
     private decimal PaidSoFar => E.SavedTotal - (E.AmountOutstanding is > 0 ? E.AmountOutstanding.Value : E.IsPaid ? 0 : E.SavedTotal);
 
-    private string PaymentTitle => Draft.IsCreate ? E.PaymentMethod.ToString()
-        : E.Refunded ? "Refunded"
-        : E.IsPaid ? "Paid"
-        : PaidSoFar > 0 ? "Partially paid"
-        : "Unpaid";
+    private string Method => E.PaymentMethod == BookingPaymentMethod.Cash ? L["Cash"] : E.PaymentMethod.ToString();
+
+    private string PaymentTitle => Draft.IsCreate ? Method
+        : E.Refunded ? L["Refunded"]
+        : E.IsPaid ? L["Paid"]
+        : PaidSoFar > 0 ? L["Partially paid"]
+        : L["Unpaid"];
 
     private string PaymentNote => Draft.IsCreate
-        ? E.PaymentMethod == BookingPaymentMethod.Cash ? "Recorded as paid in cash when you save" : "A payment link and QR code are shown after you save"
-        : E.IsPaid ? $"{E.SavedTotal:$#,##0.00} paid by {E.PaymentMethod}"
-        : PaidSoFar > 0 ? $"{PaidSoFar:$#,##0.00} paid, {E.SavedTotal - PaidSoFar:$#,##0.00} owed"
-        : $"{E.SavedTotal:$#,##0.00} to pay";
+        ? E.PaymentMethod == BookingPaymentMethod.Cash ? L["Recorded as paid in cash when you save"] : L["A payment link and QR code are shown after you save"]
+        : E.IsPaid ? L.Format("{0} paid by {1}", E.SavedTotal.ToString("$#,##0.00"), Method)
+        : PaidSoFar > 0 ? L.Format("{0} paid, {1} owed", PaidSoFar.ToString("$#,##0.00"), (E.SavedTotal - PaidSoFar).ToString("$#,##0.00"))
+        : L.Format("{0} to pay", E.SavedTotal.ToString("$#,##0.00"));
 
     private string? TotalNote => Draft.IsCreate
-        ? E.PaymentMethod == BookingPaymentMethod.Cash ? null : "Nothing is charged yet: the guest pays by Stripe from the link."
-        : E.IsPaid && Difference != 0 ? $"You'll choose how to handle the {Math.Abs(Difference):$#,##0.00} difference (charge, refund or keep) when you save."
-        : !E.IsPaid && PaidSoFar > 0 && Difference != 0 ? $"{Math.Max(0, E.Total - PaidSoFar):$#,##0.00} will be owed after this change."
+        ? E.PaymentMethod == BookingPaymentMethod.Cash ? null : L["Nothing is charged yet: the guest pays by Stripe from the link."]
+        : E.IsPaid && Difference != 0 ? L.Format("You'll choose how to handle the {0} difference (charge, refund or keep) when you save.", Math.Abs(Difference).ToString("$#,##0.00"))
+        : !E.IsPaid && PaidSoFar > 0 && Difference != 0 ? L.Format("{0} will be owed after this change.", Math.Max(0, E.Total - PaidSoFar).ToString("$#,##0.00"))
         : null;
 
     /// <summary>What a saved tour was before this edit ("Thu 3 Dec 09:00 · 2 guests"), or null when it hasn't changed.</summary>
@@ -162,11 +164,11 @@
         if (line.SavedStartDate is { } start && start != line.StartDate)
             parts.Add(start.ToString("ddd d MMM HH:mm"));
         else if (line.SavedTourDateId != line.TourDateId)
-            parts.Add("another price");
+            parts.Add(L["another price"]);
         if (line.SavedGuestCount != line.GuestCount)
-            parts.Add($"{line.SavedGuestCount} guest{(line.SavedGuestCount == 1 ? "" : "s")}");
+            parts.Add(line.SavedGuestCount == 1 ? L.Format("{0} guest", line.SavedGuestCount) : L.Format("{0} guests", line.SavedGuestCount));
         if ((line.SavedPickupLocation ?? "") != (line.PickupLocation ?? ""))
-            parts.Add($"pick up {(string.IsNullOrWhiteSpace(line.SavedPickupLocation) ? "none" : line.SavedPickupLocation)}");
+            parts.Add(L.Format("pick up {0}", string.IsNullOrWhiteSpace(line.SavedPickupLocation) ? L["none"] : line.SavedPickupLocation));
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 }

@@ -4,7 +4,7 @@
     <TitleContent>
         <MudText Typo="Typo.h6">
             <MudIcon Icon="@(Price is null ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-            @(Price is null ? "Create Tour Price" : "Edit Tour Price")
+            @(Price is null ? L["Create Tour Price"] : L["Edit Tour Price"])
         </MudText>
         <DialogHelp Guide="tours/tour-prices-and-commission" />
     </TitleContent>
@@ -12,51 +12,51 @@
         <MudForm @ref="_form">
             <MudGrid Spacing="3">
                 <MudItem xs="12" md="6">
-                    <MudSwitch @bind-Value="_model.PublishToWebsite" Color="Color.Primary" Label="Publish to Website?" LabelPlacement="Placement.End" />
+                    <MudSwitch @bind-Value="_model.PublishToWebsite" Color="Color.Primary" Label="@L["Publish to Website?"]" LabelPlacement="Placement.End" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudSwitch @bind-Value="_model.InHouseOnly" Color="Color.Primary" Label="In House Only?" LabelPlacement="Placement.End" />
+                    <MudSwitch @bind-Value="_model.InHouseOnly" Color="Color.Primary" Label="@L["In House Only?"]" LabelPlacement="Placement.End" />
                 </MudItem>
                 <MudItem xs="12" md="12">
-                    <MudNumericField T="decimal" Label="Price" Required="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.AttachMoney"
+                    <MudNumericField T="decimal" Label="@L["Price"]" Required="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.AttachMoney"
                                      @bind-Value="_model.Price" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" HideSpinButtons="true" />
                 </MudItem>
                 <MudItem xs="12" md="12">
-                    <MudTextField Label="Title" @bind-Value="_model.Title" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="eg. Per Person" Required="true" />
+                    <MudTextField Label="@L["Title"]" @bind-Value="_model.Title" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@L["eg. Per Person"]" Required="true" />
                 </MudItem>
                 <MudItem xs="12" md="12">
-                    <MudTextField Label="Description" @bind-Value="_model.Description" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="eg. (3D/2N) or Private Tour" />
+                    <MudTextField Label="@L["Description"]" @bind-Value="_model.Description" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@L["eg. (3D/2N) or Private Tour"]" />
                 </MudItem>
                 <MudItem xs="12">
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Duration: leave blank to use the tour's (it sets when each departure ends).</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Duration: leave blank to use the tour's (it sets when each departure ends)."]</MudText>
                 </MudItem>
                 <MudItem xs="12" md="4">
-                    <MudNumericField T="decimal?" Label="Day Duration" @bind-Value="_model.DayDuration" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                    <MudNumericField T="decimal?" Label="@L["Day Duration"]" @bind-Value="_model.DayDuration" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
                 </MudItem>
                 <MudItem xs="12" md="4">
-                    <MudNumericField T="decimal?" Label="Night Duration" @bind-Value="_model.NightDuration" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                    <MudNumericField T="decimal?" Label="@L["Night Duration"]" @bind-Value="_model.NightDuration" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
                 </MudItem>
                 <MudItem xs="12" md="4">
-                    <MudNumericField T="decimal?" Label="Hour Duration" @bind-Value="_model.HourDuration" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
+                    <MudNumericField T="decimal?" Label="@L["Hour Duration"]" @bind-Value="_model.HourDuration" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
                 </MudItem>
                 <MudItem xs="12" md="12">
-                    <MudNumericField T="decimal?" Label="Commission Amount" @bind-Value="_model.CommissionAmount" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.AttachMoney"
+                    <MudNumericField T="decimal?" Label="@L["Commission Amount"]" @bind-Value="_model.CommissionAmount" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.AttachMoney"
                                      Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons="true" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudNumericField T="int?" Label="Commission Minimum Pax" @bind-Value="_model.CommissionMinimumPax" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                     Min="1" HideSpinButtons="true" HelperText="Leave empty for no minimum" />
+                    <MudNumericField T="int?" Label="@L["Commission Minimum Pax"]" @bind-Value="_model.CommissionMinimumPax" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                     Min="1" HideSpinButtons="true" HelperText="@L["Leave empty for no minimum"]" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudSelect T="CommissionScope?" Label="Minimum Applies To" AnchorOrigin="Origin.BottomLeft" @bind-Value="_model.CommissionScope"
+                    <MudSelect T="CommissionScope?" Label="@L["Minimum Applies To"]" AnchorOrigin="Origin.BottomLeft" @bind-Value="_model.CommissionScope"
                                Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_model.CommissionMinimumPax is null">
-                        <MudSelectItem T="CommissionScope?" Value="CommissionScope.PerDeparture">Per departure</MudSelectItem>
-                        <MudSelectItem T="CommissionScope?" Value="CommissionScope.PerDay">Per day, all departures</MudSelectItem>
+                        <MudSelectItem T="CommissionScope?" Value="CommissionScope.PerDeparture">@L["Per departure"]</MudSelectItem>
+                        <MudSelectItem T="CommissionScope?" Value="CommissionScope.PerDay">@L["Per day, all departures"]</MudSelectItem>
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudSelect Label="Month From" T="string" AnchorOrigin="Origin.BottomLeft" @bind-Value="_model.MonthFrom" Variant="Variant.Outlined" Margin="Margin.Dense"
-                               HelperText="eg. If this price should only show for certain months" Clearable="true">
+                    <MudSelect Label="@L["Month From"]" T="string" AnchorOrigin="Origin.BottomLeft" @bind-Value="_model.MonthFrom" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               HelperText="@L["eg. If this price should only show for certain months"]" Clearable="true">
                         @foreach (var month in Months)
                         {
                             <MudSelectItem T="string" Value="month">@month</MudSelectItem>
@@ -64,7 +64,7 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudSelect Label="Month To" T="string" AnchorOrigin="Origin.BottomLeft" @bind-Value="_model.MonthTo" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                    <MudSelect Label="@L["Month To"]" T="string" AnchorOrigin="Origin.BottomLeft" @bind-Value="_model.MonthTo" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
                         @foreach (var month in Months)
                         {
                             <MudSelectItem T="string" Value="month">@month</MudSelectItem>
@@ -75,8 +75,8 @@
         </MudForm>
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Filled" OnClick="() => Dialog.Cancel()" StartIcon="@Icons.Material.Filled.Cancel">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save" OnClick="SaveAsync">Confirm</MudButton>
+        <MudButton Variant="Variant.Filled" OnClick="() => Dialog.Cancel()" StartIcon="@Icons.Material.Filled.Cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save" OnClick="SaveAsync">@L["Confirm"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -105,7 +105,7 @@
         var problems = new TourPriceInputValidator().Validate(_model);
         if (!problems.IsValid)
         {
-            Snackbar.Add(problems.Errors[0].ErrorMessage, Severity.Warning);
+            Snackbar.Add(L.Message(problems.Errors[0].ErrorMessage), Severity.Warning);
             return;
         }
         Dialog.Close(DialogResult.Ok(_model));

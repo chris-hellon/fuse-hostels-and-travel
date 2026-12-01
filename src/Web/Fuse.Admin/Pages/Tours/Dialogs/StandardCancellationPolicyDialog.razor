@@ -6,10 +6,10 @@
 
 <MudDialog ContentClass="policy-dialog__content">
     <TitleContent>
-        <MudText Typo="Typo.h6">Standard cancellation policy</MudText>
+        <MudText Typo="Typo.h6">@L["Standard cancellation policy"]</MudText>
         <DialogHelp Guide="tours/tour-booking-settings" />
         <MudText Typo="Typo.caption" Class="mud-text-secondary policy-dialog__lead">
-            Tours without a policy of their own use this one. Tours with their own keep theirs, unless you tick them on the right.
+            @L["Tours without a policy of their own use this one. Tours with their own keep theirs, unless you tick them on the right."]
         </MudText>
     </TitleContent>
     <DialogContent>
@@ -25,17 +25,17 @@
                 </div>
                 <aside class="policy-dialog__own">
                     <div class="policy-dialog__own-head">
-                        <MudText Typo="Typo.subtitle2">Tours with their own policy (@_own.Count)</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary">These keep their own. Tick any that should use the standard policy instead.</MudText>
+                        <MudText Typo="Typo.subtitle2">@L.Format("Tours with their own policy ({0})", _own.Count)</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["These keep their own. Tick any that should use the standard policy instead."]</MudText>
                     </div>
                     @if (_own.Count == 0)
                     {
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">Every tour uses the standard policy.</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">@L["Every tour uses the standard policy."]</MudText>
                     }
                     else
                     {
                         <div class="policy-dialog__all">
-                            <MudCheckBox T="bool" Value="AllTicked" ValueChanged="TickAll" Color="Color.Primary" Dense="true" Label="@($"Use the standard policy on all {_own.Count}")" />
+                            <MudCheckBox T="bool" Value="AllTicked" ValueChanged="TickAll" Color="Color.Primary" Dense="true" Label="@L.Format("Use the standard policy on all {0}", _own.Count)" />
                         </div>
                         <div class="policy-dialog__list">
                             @foreach (var tour in _own)
@@ -46,11 +46,11 @@
                                         <span class="policy-dialog__name">@tour.Name</span>
                                         @if (!tour.Published)
                                         {
-                                            <span class="policy-dialog__tag">hidden</span>
+                                            <span class="policy-dialog__tag">@L["hidden"]</span>
                                         }
-                                        <small>@(Differs(tour) ? "Different from the standard" : "The same as the standard")</small>
+                                        <small>@(Differs(tour) ? L["Different from the standard"] : L["The same as the standard"])</small>
                                     </div>
-                                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="() => Toggle(tour.TourId)">@(_viewing == tour.TourId ? "Hide" : "View")</MudButton>
+                                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="() => Toggle(tour.TourId)">@(_viewing == tour.TourId ? L["Hide"] : L["View"])</MudButton>
                                     @if (_viewing == tour.TourId)
                                     {
                                         <div class="policy-dialog__preview">@((MarkupString)PolicyDiff.Highlight(_policy, tour.Policy))</div>
@@ -67,11 +67,11 @@
         @if (_ticked.Count > 0)
         {
             <MudText Typo="Typo.body2" Class="policy-dialog__note">
-                @_ticked.Count tour@(_ticked.Count == 1 ? "" : "s") ticked will switch to the standard policy.
+                @(_ticked.Count == 1 ? L.Format("{0} tour ticked will switch to the standard policy.", _ticked.Count) : L.Format("{0} tours ticked will switch to the standard policy.", _ticked.Count))
             </MudText>
         }
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_loaded || _saving)" OnClick="SaveAsync">Save policy</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!_loaded || _saving)" OnClick="SaveAsync">@L["Save policy"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -123,8 +123,9 @@
         if (_editor is not null)
             await _editor.FlushAsync();
         var switched = _ticked.Count;
-        var message = switched == 0 ? "Standard cancellation policy saved."
-            : $"Standard cancellation policy saved. {switched} tour{(switched == 1 ? " now uses" : "s now use")} it.";
+        var message = switched == 0 ? L["Standard cancellation policy saved."]
+            : switched == 1 ? L.Format("Standard cancellation policy saved. {0} tour now uses it.", switched)
+            : L.Format("Standard cancellation policy saved. {0} tours now use it.", switched);
         if (await Snackbar.TryAsync(async () => await Api.Send(new SaveStandardCancellationPolicy(_policy, [.. _ticked])), message))
             Dialog.Close(DialogResult.Ok(_policy));
         _saving = false;

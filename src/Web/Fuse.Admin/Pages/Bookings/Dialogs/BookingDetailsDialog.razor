@@ -4,19 +4,19 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">Booking @Reference</MudText>
+        <MudText Typo="Typo.h6">@L.Format("Booking {0}", Reference)</MudText>
         <DialogHelp Guide="tour-bookings/change-a-booking" />
     </TitleContent>
     <DialogContent>
         <BookingDetails BookingId="BookingId" Version="_version" CanRefund="_abilities.CanRefund" CanEditTours="_canUpdate" IsAdmin="_abilities.IsAdmin" OnChanged="Changed" />
     </DialogContent>
     <DialogActions>
-        <MudButton StartIcon="@Icons.Material.Filled.OpenInBrowser" OnClick="OpenInTourBookings">Open in Tour Bookings</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.OpenInBrowser" OnClick="OpenInTourBookings">@L["Open in Tour Bookings"]</MudButton>
         @if (_canUpdate)
         {
-            <MudButton StartIcon="@Icons.Material.Filled.Edit" OnClick="EditAsync">Edit Booking</MudButton>
+            <MudButton StartIcon="@Icons.Material.Filled.Edit" OnClick="EditAsync">@L["Edit Booking"]</MudButton>
         }
-        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close(DialogResult.Ok(new Outcome(_changed, false)))">Close</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => Dialog.Close(DialogResult.Ok(new Outcome(_changed, false)))">@L["Close"]</MudButton>
     </DialogActions>
 </MudDialog>
 

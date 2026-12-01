@@ -1,7 +1,7 @@
 @using Fuse.Contracts.Bookings
 @* The additional guests on a tour (legacy GuestListPicker): search or create, then remove as needed. *@
 
-<GuestSearchBox Label="@Label" Disabled="Disabled" OnPick="AddAsync">@Toolbar</GuestSearchBox>
+<GuestSearchBox Label="@(Label ?? L["Search Additional Guest"])" Disabled="Disabled" OnPick="AddAsync">@Toolbar</GuestSearchBox>
 
 @if (GuestIds.Count > 0)
 {
@@ -16,7 +16,7 @@
                 </div>
                 @if (!Disabled)
                 {
-                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Color="Color.Error" aria-label="Remove guest" OnClick="() => RemoveAsync(id)" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Color="Color.Error" aria-label="@L["Remove guest"]" OnClick="() => RemoveAsync(id)" />
                 }
             </div>
         }
@@ -24,7 +24,7 @@
 }
 else
 {
-    <MudText Typo="Typo.caption" Class="mt-2 mud-text-secondary d-block">No additional guests added yet.</MudText>
+    <MudText Typo="Typo.caption" Class="mt-2 mud-text-secondary d-block">@L["No additional guests added yet."]</MudText>
 }
 
 @code {
@@ -35,7 +35,7 @@ else
     /// <summary>The lead guest, who can't also be an additional guest.</summary>
     [Parameter] public string? LeadGuestId { get; set; }
     [Parameter] public bool Disabled { get; set; }
-    [Parameter] public string Label { get; set; } = "Search Additional Guest";
+    [Parameter] public string? Label { get; set; }
     [Parameter] public RenderFragment? Toolbar { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
 
@@ -43,7 +43,7 @@ else
     {
         if (string.Equals(guest.Id, LeadGuestId, StringComparison.OrdinalIgnoreCase))
         {
-            Snackbar.Add($"{guest.Name.Name} is the booking's primary guest, who's already on every tour.", Severity.Info);
+            Snackbar.Add(L.Format("{0} is the booking's primary guest, who's already on every tour.", guest.Name.Name), Severity.Info);
             return;
         }
         if (GuestIds.Contains(guest.Id, StringComparer.OrdinalIgnoreCase))

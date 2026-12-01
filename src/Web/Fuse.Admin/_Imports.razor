@@ -24,9 +24,12 @@
 @using Fuse.Admin.Components.Forms
 @using Fuse.Admin.Components.Layout
 @using Fuse.Admin.Components.Users
+@using Fuse.Admin.Components.Calendar
 
 @* Services almost every screen uses. Components still @inject anything else they need. *@
 @inject IApi Api
 @inject ISnackbar Snackbar
 @inject IDialogService Dialogs
+@* The admin's static text in the person's language: @L["Save tour"] (Text/vi.json; English when there's none). *@
+@inject UiText L
 @using Fuse.Admin.Components.Dialogs

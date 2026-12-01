@@ -2,16 +2,18 @@
 @attribute [RequirePermission(FuseAction.View, FuseResource.Tours)]
 @using Fuse.Contracts.Tours
 
-<AdminPageHeader Title="Tour Categories" Description="Manage Tour Categories." />
+<AdminPageHeader Title="@L["Tour Categories"]" Description="@L["Manage Tour Categories."]" />
 
-<EntityTable @ref="_table" T="TourCategoryItem" Fields="Fields" Load="LoadAsync" EntityNamePlural="Tour Categories" Resource="@FuseResource.Tours" CanDelete="c => c.Tours == 0"
+<EntityTable @ref="_table" T="TourCategoryItem" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Tour Categories"]" Resource="@FuseResource.Tours" CanDelete="c => c.Tours == 0"
              OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync" />
 
 @code {
-    private static readonly IReadOnlyList<EntityField<TourCategoryItem>> Fields =
+    private IReadOnlyList<EntityField<TourCategoryItem>> Fields = [];
+
+    protected override void OnInitialized() => Fields =
     [
-        new(c => c.Name, "Name", nameof(TourCategoryItem.Name)),
-        new(c => c.Tours, "Tours", nameof(TourCategoryItem.Tours)),
+        new(c => c.Name, L["Name"], nameof(TourCategoryItem.Name)),
+        new(c => c.Tours, L["Tours"], nameof(TourCategoryItem.Tours)),
     ];
 
     private EntityTable<TourCategoryItem>? _table;
@@ -32,9 +34,9 @@
 
     private async Task DeleteAsync(TourCategoryItem category)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this category?", $"\"{category.Name}\" will be deleted straight away.", "Delete category", "Keep category"))
+        if (!await Dialogs.ConfirmAsync(L["Delete this category?"], L.Format("\"{0}\" will be deleted straight away.", category.Name), L["Delete category"], L["Keep category"]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteTourCategory(category.Id)), "Category deleted."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteTourCategory(category.Id)), L["Category deleted."]))
             await _table!.ReloadAsync();
     }
 }

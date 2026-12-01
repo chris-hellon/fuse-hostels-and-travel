@@ -10,14 +10,14 @@
 @* Legacy "Today's Manifest": everyone departing today, filterable by tour and departure time, with
    check in / no show / cancel per guest and the manifest export. *@
 
-<AdminPageHeader Title="Today's Manifest" Description="@($"Everyone departing today, {DateTime.Today:dddd d MMMM}.")" />
+<AdminPageHeader Title="@L["Today's Manifest"]" Description="@L.Format("Everyone departing today, {0}.", DateTime.Today.ToString("dddd d MMMM"))" />
 
-<EntityTable @ref="_table" T="ManifestRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="Guests" Resource="@FuseResource.TourBookings"
+<EntityTable @ref="_table" T="ManifestRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Guests"]" Resource="@FuseResource.TourBookings"
              OnExport="ExportAsync" ExpandAdvancedSearch="true">
     <AdvancedSearchContent>
         <TourFilter Tours="_tours" Value="_tourId" ValueChanged="SelectTourAsync" />
-        <MudSelect T="TimeOnly?" Value="_time" ValueChanged="SelectTimeAsync" Label="Filter by Time" Clearable="true" Disabled="@(_tourId is null)"
-                   AnchorOrigin="Origin.BottomLeft" HelperText="@(_tourId is null ? "Choose a tour to filter by its departure times" : null)">
+        <MudSelect T="TimeOnly?" Value="_time" ValueChanged="SelectTimeAsync" Label="@L["Filter by Time"]" Clearable="true" Disabled="@(_tourId is null)"
+                   AnchorOrigin="Origin.BottomLeft" HelperText="@(_tourId is null ? L["Choose a tour to filter by its departure times"] : null)">
             @foreach (var time in _times)
             {
                 <MudSelectItem T="TimeOnly?" Value="time">@time.ToString("HH:mm")</MudSelectItem>
@@ -27,33 +27,33 @@
     <ExtraActions>
         @if (context.Status != BookingState.CheckedIn)
         {
-            <MudMenuItem OnClick="() => SetAsync(context, GuestAttendance.CheckedIn)">Check in</MudMenuItem>
+            <MudMenuItem OnClick="() => SetAsync(context, GuestAttendance.CheckedIn)">@L["Check in"]</MudMenuItem>
         }
         @if (context.Status != BookingState.NoShow)
         {
-            <MudMenuItem OnClick="() => SetAsync(context, GuestAttendance.NoShow)">No show</MudMenuItem>
+            <MudMenuItem OnClick="() => SetAsync(context, GuestAttendance.NoShow)">@L["No show"]</MudMenuItem>
         }
         @if (_canMove && (_isAdmin || !context.IsPaid) && context.Status is not (BookingState.Cancelled or BookingState.Refunded))
         {
-            <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(() => MoveAsync(context), DispatchExceptionAsync)">Move to another date</MudMenuItem>
+            <MudMenuItem OnClick="() => MenuActions.AfterMenuCloses(() => MoveAsync(context), DispatchExceptionAsync)">@L["Move to another date"]</MudMenuItem>
         }
         @if (context.Status != BookingState.Cancelled)
         {
-            <MudMenuItem Class="row-menu__danger" OnClick="() => MenuActions.AfterMenuCloses(() => CancelAsync(context), DispatchExceptionAsync)">Cancel</MudMenuItem>
+            <MudMenuItem Class="row-menu__danger" OnClick="() => MenuActions.AfterMenuCloses(() => CancelAsync(context), DispatchExceptionAsync)">@L["Cancel"]</MudMenuItem>
         }
     </ExtraActions>
 </EntityTable>
 
 @code {
-    private static readonly IReadOnlyList<EntityField<ManifestRow>> Fields =
+    private IReadOnlyList<EntityField<ManifestRow>> Fields => field ??=
     [
-        EntityField<ManifestRow>.Reference(r => r.Reference, nameof(ManifestRow.Reference)),
-        new(r => r.TourName, "Tour", nameof(ManifestRow.TourName)),
-        new(r => r.GuestName, "Guest", nameof(ManifestRow.GuestName), r => @<GuestLink GuestId="@r.GuestId" Name="@r.GuestName" />),
-        new(r => r.StartDate.ToString("HH:mm"), "Start Time", nameof(ManifestRow.StartDate)),
-        new(r => r.EndDate?.ToString("HH:mm"), "End Time", nameof(ManifestRow.EndDate)),
-        new(r => r.Status, "Status", nameof(ManifestRow.Status), r => @<BookingStatus State="r.Status" />),
-        EntityField<ManifestRow>.Bool(r => r.WaiverSigned, "Waiver Signed", nameof(ManifestRow.WaiverSigned)),
+        EntityField<ManifestRow>.Reference(r => r.Reference, nameof(ManifestRow.Reference), title: L["Reference"]),
+        new(r => r.TourName, L["Tour"], nameof(ManifestRow.TourName)),
+        new(r => r.GuestName, L["Guest"], nameof(ManifestRow.GuestName), r => @<GuestLink GuestId="@r.GuestId" Name="@r.GuestName" IsStaff="@r.GuestIsStaff" />),
+        new(r => r.StartDate.ToString("HH:mm"), L["Start Time"], nameof(ManifestRow.StartDate)),
+        new(r => r.EndDate?.ToString("HH:mm"), L["End Time"], nameof(ManifestRow.EndDate)),
+        new(r => r.Status, L["Status"], nameof(ManifestRow.Status), r => @<BookingStatus State="r.Status" />),
+        EntityField<ManifestRow>.Bool(r => r.WaiverSigned, L["Waiver Signed"], nameof(ManifestRow.WaiverSigned)),
     ];
 
     private EntityTable<ManifestRow>? _table;
@@ -115,9 +115,9 @@
     {
         var done = attendance switch
         {
-            GuestAttendance.CheckedIn => $"{row.GuestName} checked in.",
-            GuestAttendance.NoShow => $"{row.GuestName} marked as a no show.",
-            _ => $"{row.GuestName} cancelled.",
+            GuestAttendance.CheckedIn => L.Format("{0} checked in.", row.GuestName),
+            GuestAttendance.NoShow => L.Format("{0} marked as a no show.", row.GuestName),
+            _ => L.Format("{0} cancelled.", row.GuestName),
         };
         if (await Snackbar.TryAsync(async () => await Api.Send(new SetGuestAttendance(row.Reference, row.TourId, row.StartDate, row.TourDateId, row.GuestId, attendance)), done))
             await _table!.ReloadAsync();
@@ -125,8 +125,8 @@
 
     private async Task CancelAsync(ManifestRow row)
     {
-        if (await Dialogs.ConfirmAsync("Cancel this guest?", $"{row.GuestName} will be cancelled on {row.TourName} at {row.StartDate:HH:mm} straight away.",
-                "Cancel guest", "Keep guest", detail: "They leave the manifest. This doesn't refund the booking."))
+        if (await Dialogs.ConfirmAsync(L["Cancel this guest?"], L.Format("{0} will be cancelled on {1} at {2} straight away.", row.GuestName, row.TourName, row.StartDate.ToString("HH:mm")),
+                L["Cancel guest"], L["Keep guest"], detail: L["They leave the manifest. This doesn't refund the booking."]))
             await SetAsync(row, GuestAttendance.Cancelled);
     }
 

@@ -2,18 +2,21 @@
 @attribute [RequirePermission(FuseAction.View, FuseResource.Gallery)]
 @using Fuse.Contracts.Galleries
 
-<AdminPageHeader Title="Galleries" Description="Manage Galleries." />
+<AdminPageHeader Title="@L["Galleries"]" Description="@L["Manage Galleries."]" />
 
-<EntityTable @ref="_table" T="GallerySummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="Galleries" Resource="@FuseResource.Gallery"
+<EntityTable @ref="_table" T="GallerySummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Galleries"]" Resource="@FuseResource.Gallery"
              OnCreate="() => OpenAsync(null)" OnEdit="g => OpenAsync(g.Id)" OnDelete="DeleteAsync" />
 
 @code {
-    private static readonly IReadOnlyList<EntityField<GallerySummary>> Fields =
-    [
-        new(g => g.Title, "Title", nameof(GallerySummary.Title)),
-        new(g => g.Images, "Images", nameof(GallerySummary.Images)),
-        new(g => g.CreatedOn.ToString("d MMM yyyy"), "Created On", nameof(GallerySummary.CreatedOn)),
-    ];
+    private IReadOnlyList<EntityField<GallerySummary>> Fields = [];
+
+    protected override void OnInitialized() =>
+        Fields =
+        [
+            new(g => g.Title, L["Title"], nameof(GallerySummary.Title)),
+            new(g => g.Images, L["Images"], nameof(GallerySummary.Images)),
+            new(g => g.CreatedOn.ToString("d MMM yyyy"), L["Created On"], nameof(GallerySummary.CreatedOn)),
+        ];
 
     private EntityTable<GallerySummary>? _table;
 
@@ -29,10 +32,10 @@
 
     private async Task DeleteAsync(GallerySummary gallery)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this gallery?", $"\"{gallery.Title}\" will be deleted straight away and taken off the website.",
-                "Delete gallery", "Keep gallery"))
+        if (!await Dialogs.ConfirmAsync(L["Delete this gallery?"], L.Format("\"{0}\" will be deleted straight away and taken off the website.", gallery.Title),
+                L["Delete gallery"], L["Keep gallery"]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteGallery(gallery.Id)), "Gallery deleted."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteGallery(gallery.Id)), L["Gallery deleted."]))
             await _table!.ReloadAsync();
     }
 }

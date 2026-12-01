@@ -1,3 +1,4 @@
+using Fuse.Application.Features.Identity;
 using Fuse.Application.Common.Files;
 using Fuse.Application.Common.Time;
 using Fuse.Application.Features.Bookings;
@@ -145,9 +146,11 @@ internal sealed class SearchDeparturesHandler(IAppDbContext db, ITenantContext t
             TourIds = StoredProcedures.GuidList(tours ?? []),
         }, cancellationToken);
 
-        return rows.Select(r => r.ToDeparture()).AsQueryable()
+        var page = rows.Select(r => r.ToDeparture()).AsQueryable()
             .OrderBy(query.OrderBy, r => r.StartDate)
             .ToPage(query);
+        var staff = await UserKinds.StaffAmongAsync(db, page.Items.Select(r => r.GuestId), cancellationToken);
+        return page with { Items = [.. page.Items.Select(r => r with { GuestIsStaff = r.GuestId is { } id && staff.Contains(id) })] };
     }
 }
 
@@ -186,6 +189,7 @@ internal sealed class SearchTodaysBookingsHandler(IAppDbContext db, IBusinessClo
         if (!string.IsNullOrWhiteSpace(query.Keyword))
             bookings = bookings.Where(b => b.Description.Contains(query.Keyword) || (b.GuestName != null && b.GuestName.Contains(query.Keyword)));
 
+        var staff = UserKinds.StaffIds(db);
         return await bookings
             .Select(b => new BookingActivityRow
             {
@@ -194,6 +198,7 @@ internal sealed class SearchTodaysBookingsHandler(IAppDbContext db, IBusinessClo
                 Description = b.Description,
                 GuestId = b.GuestId,
                 GuestName = b.GuestName,
+                GuestIsStaff = b.GuestId != null && staff.Contains(b.GuestId),
                 BookingDate = b.BookingDate,
                 TotalAmount = b.TotalAmount,
                 IsPaid = b.IsPaid,

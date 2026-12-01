@@ -9,14 +9,14 @@
    beside the title; search, hostel and source filters, a Balance due switch, sorting and pages as Tour Bookings, and
    Export (the view as filtered). A guest who's our customer can be booked on tours from their row (New booking). *@
 
-<AdminPageHeader Title="Hostel Bookings" Description="Hostel reservations from Cloudbeds, with each guest's tour bookings.">
+<AdminPageHeader Title="@L["Hostel Bookings"]" Description="@L["Hostel reservations from Cloudbeds, with each guest's tour bookings."]">
     <ViewSwitch TView="HostelBookingsView" Options="ViewOptions" Value="_view" ValueChanged="SwitchAsync" />
 </AdminPageHeader>
 
 @if (_view == HostelBookingsView.All)
 {
     <div class="hostel-bookings__range">
-        <MudDateRangePicker Label="Checking in between" DateRange="_checkIn" DateRangeChanged="SetCheckInAsync" AutoClose="true" PickerVariant="PickerVariant.Inline"
+        <MudDateRangePicker Label="@L["Checking in between"]" DateRange="_checkIn" DateRangeChanged="SetCheckInAsync" AutoClose="true" PickerVariant="PickerVariant.Inline"
                             DateFormat="dd/MM/yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_loading" />
     </div>
 }
@@ -24,24 +24,24 @@
 {
     <div class="hostel-bookings__loading" role="status">
         <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" />
-        <span>Fetching reservations from Cloudbeds…</span>
+        <span>@L["Fetching reservations from Cloudbeds…"]</span>
     </div>
 }
 else if (_hostels is { Unreachable.Count: > 0 } hostels)
 {
     <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
-        Cloudbeds couldn't be reached for @string.Join(", ", hostels.Unreachable) just now, so their reservations are missing. Reload in a couple of minutes.
+        @L.Format("Cloudbeds couldn't be reached for {0} just now, so their reservations are missing. Reload in a couple of minutes.", string.Join(", ", hostels.Unreachable))
     </MudAlert>
 }
-<EntityTable @ref="_table" T="HostelBookingRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="Hostel Bookings" ShowMenu="_ => false"
+<EntityTable @ref="_table" T="HostelBookingRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Hostel Bookings"]" ShowMenu="_ => false"
              Resource="@FuseResource.TourBookings" OnExport="ExportAsync">
     <ToolbarContent>
-        <MudSwitch T="bool" Value="_balanceDue" ValueChanged="SetBalanceDueAsync" Color="Color.Secondary" Label="Balance due" Class="ml-2 d-inline-flex" />
+        <MudSwitch T="bool" Value="_balanceDue" ValueChanged="SetBalanceDueAsync" Color="Color.Secondary" Label="@L["Balance due"]" Class="ml-2 d-inline-flex" />
     </ToolbarContent>
     <AdvancedSearchContent>
         <MudGrid Spacing="3" Class="mt-1">
             <MudItem xs="12" md="6">
-                <MudSelect T="string" Label="Filter by Hostel" Value="_hostel" ValueChanged="SetHostelAsync" Clearable="true" AnchorOrigin="Origin.BottomLeft">
+                <MudSelect T="string" Label="@L["Filter by Hostel"]" Value="_hostel" ValueChanged="SetHostelAsync" Clearable="true" AnchorOrigin="Origin.BottomLeft">
                     @foreach (var hostel in _hostels?.Hostels ?? [])
                     {
                         <MudSelectItem T="string" Value="hostel">@hostel</MudSelectItem>
@@ -49,7 +49,7 @@ else if (_hostels is { Unreachable.Count: > 0 } hostels)
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudSelect T="string" Label="Filter by Source" Value="_source" ValueChanged="SetSourceAsync" Clearable="true" AnchorOrigin="Origin.BottomLeft">
+                <MudSelect T="string" Label="@L["Filter by Source"]" Value="_source" ValueChanged="SetSourceAsync" Clearable="true" AnchorOrigin="Origin.BottomLeft">
                     @foreach (var source in Sources)
                     {
                         <MudSelectItem T="string" Value="source">@source</MudSelectItem>
@@ -75,33 +75,33 @@ else if (_hostels is { Unreachable.Count: > 0 } hostels)
 </EntityTable>
 
 @code {
-    private static readonly IReadOnlyList<ViewSwitch<HostelBookingsView>.Option> ViewOptions =
+    private IReadOnlyList<ViewSwitch<HostelBookingsView>.Option> ViewOptions => field ??=
     [
-        new(HostelBookingsView.InHouse, Icons.Material.Filled.Hotel, "In House"),
-        new(HostelBookingsView.Arriving, Icons.Material.Filled.FlightLand, "Arriving"),
-        new(HostelBookingsView.All, Icons.Material.Filled.DateRange, "By Date"),
+        new(HostelBookingsView.InHouse, Icons.Material.Filled.Hotel, L["In House"]),
+        new(HostelBookingsView.Arriving, Icons.Material.Filled.FlightLand, L["Arriving"]),
+        new(HostelBookingsView.All, Icons.Material.Filled.DateRange, L["By Date"]),
     ];
 
-    private static readonly IReadOnlyList<EntityField<HostelBookingRow>> Fields =
+    private IReadOnlyList<EntityField<HostelBookingRow>> Fields => field ??=
     [
-        new(r => r.ReservationId, "Reservation", nameof(HostelBookingRow.ReservationId)) { Width = "1%" },
-        new(r => r.GuestName, "Guest", nameof(HostelBookingRow.GuestName), r => @<span>
+        new(r => r.ReservationId, L["Reservation"], nameof(HostelBookingRow.ReservationId)) { Width = "1%" },
+        new(r => r.GuestName, L["Guest"], nameof(HostelBookingRow.GuestName), r => @<span>
             @if (r.GuestId is not null)
             {
-                <GuestLink GuestId="@r.GuestId" Name="@r.GuestName" />
+                <GuestLink GuestId="@r.GuestId" Name="@r.GuestName" IsStaff="@r.GuestIsStaff" />
             }
             else
             {
-                <span title="Not imported from Cloudbeds yet">@r.GuestName</span>
+                <span title="@L["Not imported from Cloudbeds yet"]">@r.GuestName</span>
             }
         </span>),
-        new(r => r.Hostel, "Hostel", nameof(HostelBookingRow.Hostel)),
-        new(r => r.CheckIn.ToString("ddd dd/MM"), "Check In", nameof(HostelBookingRow.CheckIn)) { Width = "1%" },
-        new(r => r.CheckOut.ToString("ddd dd/MM"), "Check Out", nameof(HostelBookingRow.CheckOut)) { Width = "1%" },
-        new(r => r.Nights, "Nights", nameof(HostelBookingRow.Nights)) { Width = "1%" },
-        new(r => r.Tours, "Tours", nameof(HostelBookingRow.Tours)) { Width = "1%" },
-        new(r => r.Balance, "Balance", nameof(HostelBookingRow.Balance), r => @<span class="@(r.Balance > 0 ? "booking-details__owed" : null)">@(r.Balance > 0 ? $"$ {r.Balance:N2}" : "-")</span>) { Width = "1%" },
-        new(r => r.Status, "Status", nameof(HostelBookingRow.Status), r => @<span class="@($"status-pill status-pill--{Tone(r.Status)}")">@r.Status</span>) { Width = "1%" },
+        new(r => r.Hostel, L["Hostel"], nameof(HostelBookingRow.Hostel)),
+        new(r => r.CheckIn.ToString("ddd dd/MM"), L["Check In"], nameof(HostelBookingRow.CheckIn)) { Width = "1%" },
+        new(r => r.CheckOut.ToString("ddd dd/MM"), L["Check Out"], nameof(HostelBookingRow.CheckOut)) { Width = "1%" },
+        new(r => r.Nights, L["Nights"], nameof(HostelBookingRow.Nights)) { Width = "1%" },
+        new(r => r.Tours, L["Tours"], nameof(HostelBookingRow.Tours)) { Width = "1%" },
+        new(r => r.Balance, L["Balance"], nameof(HostelBookingRow.Balance), r => @<span class="@(r.Balance > 0 ? "booking-details__owed" : null)">@(r.Balance > 0 ? $"$ {r.Balance:N2}" : "-")</span>) { Width = "1%" },
+        new(r => r.Status, L["Status"], nameof(HostelBookingRow.Status), r => @<span class="@($"status-pill status-pill--{Tone(r.Status)}")">@r.Status</span>) { Width = "1%" },
     ];
 
     private EntityTable<HostelBookingRow>? _table;

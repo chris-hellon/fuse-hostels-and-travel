@@ -1,35 +1,35 @@
 @using Fuse.Contracts.Properties
 
-<StepToolbar Title="Directions" Subtitle="@Summary">
-    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">Add directions</MudButton>
+<StepToolbar Title="@L["Directions"]" Subtitle="@Summary">
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">@L["Add directions"]</MudButton>
 </StepToolbar>
-<SavedWithParentNote Parent="property" />
+<SavedWithParentNote Parent="@L["property"]" />
 
 @if (Draft.Directions.Count == 0)
 {
     <div class="admin-empty">
         <MudIcon Icon="@Icons.Material.Outlined.Directions" Size="Size.Large" Class="mud-text-secondary" />
-        <MudText Typo="Typo.body2">No directions yet. Use <b>Add directions</b>, e.g. "From the airport".</MudText>
+        <MudText Typo="Typo.body2">@L.Rich("No directions yet. Use {0}, e.g. \"From the airport\".", UiText.Bold(L["Add directions"]))</MudText>
     </div>
 }
 else
 {
     <MudTable T="PropertyDirectionEdit" Items="Draft.Directions" Context="direction" Hover="true" Dense="true" Elevation="0" Class="admin-subtable" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
-            <MudTh>Title</MudTh>
+            <MudTh>@L["Title"]</MudTh>
             <MudTh Style="width: 96px"></MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Title">
+            <MudTd DataLabel="@L["Title"]">
                 @direction.Title
                 @if (direction.Id is null)
                 {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">New</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">@L["New"]</MudChip>
                 }
             </MudTd>
             <MudTd Class="admin-row-actions">
-                <MudTooltip Text="Edit"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(direction)" aria-label="Edit" /></MudTooltip>
-                <MudTooltip Text="Delete"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(direction)" aria-label="Delete" /></MudTooltip>
+                <MudTooltip Text="@L["Edit"]"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(direction)" aria-label="@L["Edit"]" /></MudTooltip>
+                <MudTooltip Text="@L["Delete"]"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(direction)" aria-label="@L["Delete"]" /></MudTooltip>
             </MudTd>
         </RowTemplate>
     </MudTable>
@@ -38,7 +38,7 @@ else
 @code {
     [Parameter, EditorRequired] public PropertyDraft Draft { get; set; } = null!;
 
-    private string Summary => Draft.Directions.Count switch { 0 => "Optional", 1 => "1 set of directions", var n => $"{n} sets of directions" };
+    private string Summary => Draft.Directions.Count switch { 0 => L["Optional"], 1 => L["1 set of directions"], var n => L.Format("{0} sets of directions", n) };
 
     private async Task EditAsync(PropertyDirectionEdit? direction)
     {
@@ -56,7 +56,7 @@ else
 
     private async Task DeleteAsync(PropertyDirectionEdit direction)
     {
-        if (await Dialogs.ConfirmAsync("Delete these directions?", $"\"{direction.Title}\" will be removed when you save the property.", "Delete directions", "Keep directions"))
+        if (await Dialogs.ConfirmAsync(L["Delete these directions?"], L.Format("\"{0}\" will be removed when you save the property.", direction.Title), L["Delete directions"], L["Keep directions"]))
             Draft.Directions.Remove(direction);
     }
 }

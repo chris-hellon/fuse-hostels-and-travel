@@ -3,22 +3,22 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6"><MudIcon Icon="@Icons.Material.Outlined.DeleteSweep" Class="mr-3 mb-n1" />Delete date range</MudText>
+        <MudText Typo="Typo.h6"><MudIcon Icon="@Icons.Material.Outlined.DeleteSweep" Class="mr-3 mb-n1" />@L["Delete date range"]</MudText>
         <DialogHelp Guide="tours/tour-dates" />
     </TitleContent>
     <DialogContent>
         <MudStack Spacing="3">
-            <MudDateRangePicker Label="Dates" AutoClose="true" @bind-DateRange="_range" Margin="Margin.Dense" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy"
-                                MinDate="DateTime.Today" PlaceholderStart="First day" PlaceholderEnd="Last day" />
-            <MudSelect T="TimeOnly?" Label="Start time" @bind-Value="_time" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
-                       HelperText="Leave empty for every start time.">
+            <MudDateRangePicker Label="@L["Dates"]" AutoClose="true" @bind-DateRange="_range" Margin="Margin.Dense" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy"
+                                MinDate="DateTime.Today" PlaceholderStart="@L["First day"]" PlaceholderEnd="@L["Last day"]" />
+            <MudSelect T="TimeOnly?" Label="@L["Start time"]" @bind-Value="_time" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
+                       HelperText="@L["Leave empty for every start time."]">
                 @foreach (var time in _times)
                 {
                     <MudSelectItem T="TimeOnly?" Value="time">@time.ToString("HH:mm")</MudSelectItem>
                 }
             </MudSelect>
-            <MudSelect T="DefaultIdType?" Label="Price" @bind-Value="_priceKey" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
-                       HelperText="Leave empty for every price.">
+            <MudSelect T="DefaultIdType?" Label="@L["Price"]" @bind-Value="_priceKey" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
+                       HelperText="@L["Leave empty for every price."]">
                 @foreach (var price in Draft.Prices)
                 {
                     <MudSelectItem T="DefaultIdType?" Value="price.Key">@price.Label</MudSelectItem>
@@ -28,9 +28,9 @@
         </MudStack>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="@(Deletable == 0)" OnClick="Delete">
-            @(Deletable == 0 ? "Delete dates" : $"Delete {Deletable:N0} date{(Deletable == 1 ? "" : "s")}")
+            @(Deletable == 0 ? L["Delete dates"] : Deletable == 1 ? L.Format("Delete {0} date", Deletable.ToString("N0")) : L.Format("Delete {0} dates", Deletable.ToString("N0")))
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -58,14 +58,14 @@
         get
         {
             if (_range?.Start is null || _range.End is null)
-                return "Choose the first and last day to see which dates will be removed.";
+                return L["Choose the first and last day to see which dates will be removed."];
             var matches = Matches;
             if (matches.Count == 0)
-                return "No dates match.";
+                return L["No dates match."];
             var booked = matches.Count(d => d.Booked);
             var removed = matches.Count - booked;
-            return $"{removed:N0} date{(removed == 1 ? "" : "s")} will be removed when you save the tour."
-                   + (booked > 0 ? $" {booked:N0} with bookings will be kept." : "");
+            return (removed == 1 ? L.Format("{0} date will be removed when you save the tour.", removed.ToString("N0")) : L.Format("{0} dates will be removed when you save the tour.", removed.ToString("N0")))
+                   + (booked > 0 ? " " + L.Format("{0} with bookings will be kept.", booked.ToString("N0")) : "");
         }
     }
 
@@ -73,7 +73,7 @@
     {
         var count = Deletable;
         Draft.DeleteDates(Matches);
-        Snackbar.Add($"{count:N0} date{(count == 1 ? "" : "s")} will be removed when you save the tour.", Severity.Info);
+        Snackbar.Add(count == 1 ? L.Format("{0} date will be removed when you save the tour.", count.ToString("N0")) : L.Format("{0} dates will be removed when you save the tour.", count.ToString("N0")), Severity.Info);
         Dialog.Close(DialogResult.Ok(count));
     }
 }

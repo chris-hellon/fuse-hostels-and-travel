@@ -6,25 +6,25 @@
 @* Legacy Tour Bookings: search with Advanced Search filters, a row's details on demand, payments,
    refunds and cancellations from the row's menu. *@
 
-<AdminPageHeader Title="Tour Bookings" Description="Manage Tour Bookings." />
+<AdminPageHeader Title="@L["Tour Bookings"]" Description="@L["Manage Tour Bookings."]" />
 
-<EntityTable @ref="_table" T="BookingRow" Fields="_fields" Load="LoadAsync" InitialSearch="@Reference?.ToString()" EntityNamePlural="Bookings" Resource="@FuseResource.Bookings"
+<EntityTable @ref="_table" T="BookingRow" Fields="_fields" Load="LoadAsync" InitialSearch="@Reference?.ToString()" EntityNamePlural="@L["Bookings"]" Resource="@FuseResource.Bookings"
              OnCreate="CreateAsync" OnEdit="EditAsync" OnExport="ExportAsync" OnDelete="DeleteAsync" CanDelete="CanDelete">
     <AdvancedSearchContent>
         <MudGrid Spacing="3" Class="mt-1">
             <MudItem xs="12" md="6">
-                <MudDateRangePicker Label="Filter by Booking Date Range" DateRange="_booked" DateRangeChanged="SetBookedAsync" Clearable="true"
+                <MudDateRangePicker Label="@L["Filter by Booking Date Range"]" DateRange="_booked" DateRangeChanged="SetBookedAsync" Clearable="true"
                                     AutoClose="true" PickerVariant="PickerVariant.Dialog" DateFormat="dd/MM/yyyy" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudDateRangePicker Label="Filter by Tour Departure Date Range" DateRange="_departs" DateRangeChanged="SetDepartsAsync" Clearable="true"
+                <MudDateRangePicker Label="@L["Filter by Tour Departure Date Range"]" DateRange="_departs" DateRangeChanged="SetDepartsAsync" Clearable="true"
                                     AutoClose="true" PickerVariant="PickerVariant.Dialog" DateFormat="dd/MM/yyyy" />
             </MudItem>
             <MudItem xs="12" md="6">
                 <TourFilter Tours="_tours" Value="_tourId" ValueChanged="SetTourAsync" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudSelect T="string" Value="_source" ValueChanged="SetSourceAsync" Label="Filter by Booking Source" Clearable="true" AnchorOrigin="Origin.BottomLeft">
+                <MudSelect T="string" Value="_source" ValueChanged="SetSourceAsync" Label="@L["Filter by Booking Source"]" Clearable="true" AnchorOrigin="Origin.BottomLeft">
                     @foreach (var source in _sources)
                     {
                         <MudSelectItem T="string" Value="source">@source</MudSelectItem>
@@ -41,24 +41,24 @@
         {
             @if (CanUpdate)
             {
-                <MudMenuItem OnClick="() => AfterMenuCloses(() => AddPaymentAsync(context))">Add Payment</MudMenuItem>
-                <MudMenuItem OnClick="() => AfterMenuCloses(() => ShowPaymentQrAsync(context))">Generate Payment QR</MudMenuItem>
-                <MudMenuItem OnClick="() => AfterMenuCloses(() => SendPaymentEmailAsync(context))">Send Payment Email</MudMenuItem>
+                <MudMenuItem OnClick="() => AfterMenuCloses(() => AddPaymentAsync(context))">@L["Add Payment"]</MudMenuItem>
+                <MudMenuItem OnClick="() => AfterMenuCloses(() => ShowPaymentQrAsync(context))">@L["Generate Payment QR"]</MudMenuItem>
+                <MudMenuItem OnClick="() => AfterMenuCloses(() => SendPaymentEmailAsync(context))">@L["Send Payment Email"]</MudMenuItem>
             }
             @if (_abilities.CanFlagAsPaid)
             {
-                <MudMenuItem OnClick="() => AfterMenuCloses(() => FlagAsPaidAsync(context))">Flag as Paid</MudMenuItem>
+                <MudMenuItem OnClick="() => AfterMenuCloses(() => FlagAsPaidAsync(context))">@L["Flag as Paid"]</MudMenuItem>
             }
         }
         @* Paid, or partly paid (what was paid can be refunded, and it can be cancelled). *@
         @if ((context.IsPaid || Paid(context) > 0) && !context.Cancelled && _abilities.CanRefund)
         {
-            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => RefundAsync(context))">Refund</MudMenuItem>
-            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => CancelAsync(context))">Cancel</MudMenuItem>
+            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => RefundAsync(context))">@L["Refund"]</MudMenuItem>
+            <MudMenuItem Class="row-menu__danger" OnClick="() => AfterMenuCloses(() => CancelAsync(context))">@L["Cancel"]</MudMenuItem>
         }
         else if (context.Restorable && _abilities.CanRefund)
         {
-            <MudMenuItem OnClick="() => AfterMenuCloses(() => UncancelAsync(context))">Un-cancel</MudMenuItem>
+            <MudMenuItem OnClick="() => AfterMenuCloses(() => UncancelAsync(context))">@L["Un-cancel"]</MudMenuItem>
         }
     </ExtraActions>
     <ChildRowContent>
@@ -90,22 +90,22 @@
     {
         _fields =
         [
-            new(b => b.Reference, "Reference", nameof(BookingRow.Reference), b => @<span class="booking-ref">
+            new(b => b.Reference, L["Reference"], nameof(BookingRow.Reference), b => @<span class="booking-ref">
                 @if (b.ContainsPackage)
                 {
-                    <MudTooltip Text="Contains a package"><span class="booking-flag booking-flag--package"><MudIcon Icon="@Icons.Material.Filled.Inventory2" /></span></MudTooltip>
+                    <MudTooltip Text="@L["Contains a package"]"><span class="booking-flag booking-flag--package"><MudIcon Icon="@Icons.Material.Filled.Inventory2" /></span></MudTooltip>
                 }
                 @if (b.HasPackIncentive)
                 {
-                    <MudTooltip Text="Pack incentive booking"><span class="booking-flag booking-flag--pack"><MudIcon Icon="@Icons.Material.Filled.Loyalty" /></span></MudTooltip>
+                    <MudTooltip Text="@L["Pack incentive booking"]"><span class="booking-flag booking-flag--pack"><MudIcon Icon="@Icons.Material.Filled.Loyalty" /></span></MudTooltip>
                 }
                 <span>@b.Reference</span>
             </span>) { Width = "1%" },
-            new(b => b.Description, "Description", nameof(BookingRow.Description)),
-            new(b => b.GuestName, "Guest", nameof(BookingRow.GuestName), b => @<GuestLink GuestId="@b.GuestId" Name="@b.GuestName" />),
-            new(b => b.BookingDate.ToString("dd/MM/yyyy HH:mm"), "Booking Date", nameof(BookingRow.BookingDate)),
-            new(b => $"$ {b.TotalAmount:N2}", "Total Amount", nameof(BookingRow.TotalAmount)),
-            new(b => b.Status, "Status", Template: b => @<BookingStatusText State="b.Status" />),
+            new(b => b.Description, L["Description"], nameof(BookingRow.Description)),
+            new(b => b.GuestName, L["Guest"], nameof(BookingRow.GuestName), b => @<GuestLink GuestId="@b.GuestId" Name="@b.GuestName" IsStaff="@b.GuestIsStaff" />),
+            new(b => b.BookingDate.ToString("dd/MM/yyyy HH:mm"), L["Booking Date"], nameof(BookingRow.BookingDate)),
+            new(b => $"$ {b.TotalAmount:N2}", L["Total Amount"], nameof(BookingRow.TotalAmount)),
+            new(b => b.Status, L["Status"], Template: b => @<BookingStatusText State="b.Status" />),
         ];
 
         var user = (await AuthState).User;
@@ -287,10 +287,10 @@
 
     private async Task DeleteAsync(BookingRow booking)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this booking?", $"Booking {booking.Reference} for {booking.GuestName} will be deleted and its spaces freed.",
-                "Delete booking", "Keep booking"))
+        if (!await Dialogs.ConfirmAsync(L["Delete this booking?"], L.Format("Booking {0} for {1} will be deleted and its spaces freed.", booking.Reference, booking.GuestName),
+                L["Delete booking"], L["Keep booking"]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteBooking(booking.Id)), "Booking deleted."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteBooking(booking.Id)), L["Booking deleted."]))
             await ReloadAsync();
     }
 
@@ -307,8 +307,8 @@
 
     private async Task SendPaymentEmailAsync(BookingRow booking)
     {
-        if (!await Dialogs.ConfirmAsync("Send a payment email?", $"{booking.GuestName} will be emailed a link to pay {booking.Outstanding:$#,##0.00} for booking {booking.Reference}.",
-                "Send email", "Cancel", destructive: false))
+        if (!await Dialogs.ConfirmAsync(L["Send a payment email?"], L.Format("{0} will be emailed a link to pay {1} for booking {2}.", booking.GuestName, booking.Outstanding.ToString("$#,##0.00"), booking.Reference),
+                L["Send email"], L["Cancel"], destructive: false))
             return;
         string? message = null;
         if (await Snackbar.TryAsync(async () => message = await Api.Send(new SendPaymentEmail(booking.Id))))
@@ -317,19 +317,19 @@
 
     private async Task FlagAsPaidAsync(BookingRow booking)
     {
-        if (!await Dialogs.ConfirmAsync("Flag as paid?", $"Booking {booking.Reference} will be marked paid in full without recording a payment.",
-                "Flag as paid", "Cancel"))
+        if (!await Dialogs.ConfirmAsync(L["Flag as paid?"], L.Format("Booking {0} will be marked paid in full without recording a payment.", booking.Reference),
+                L["Flag as paid"], L["Cancel"]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new FlagBookingAsPaid(booking.Id)), "Booking flagged as paid."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new FlagBookingAsPaid(booking.Id)), L["Booking flagged as paid."]))
             await ReloadAsync();
     }
 
     private async Task UncancelAsync(BookingRow booking)
     {
-        if (!await Dialogs.ConfirmAsync("Un-cancel this booking?", $"Booking {booking.Reference} for {booking.GuestName} and the tours cancelled with it will be live again, taking back their spaces.",
-                "Un-cancel booking", "Keep cancelled", destructive: false))
+        if (!await Dialogs.ConfirmAsync(L["Un-cancel this booking?"], L.Format("Booking {0} for {1} and the tours cancelled with it will be live again, taking back their spaces.", booking.Reference, booking.GuestName),
+                L["Un-cancel booking"], L["Keep cancelled"], destructive: false))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new UncancelBooking(booking.Id)), "Booking un-cancelled."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new UncancelBooking(booking.Id)), L["Booking un-cancelled."]))
             await ReloadAsync();
     }
 
@@ -341,7 +341,7 @@
     {
         var dialog = await Dialogs.ShowAsync<RefundDialog>(null, new DialogParameters<RefundDialog>
         {
-            { d => d.Title, cancelling ? "Cancel Booking" : "Refund Booking" },
+            { d => d.Title, cancelling ? L["Cancel Booking"] : L["Refund Booking"] },
             { d => d.Cancelling, cancelling },
             { d => d.MaxAmount, Paid(booking) },
             {

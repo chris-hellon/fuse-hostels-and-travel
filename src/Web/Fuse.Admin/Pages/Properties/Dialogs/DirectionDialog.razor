@@ -6,21 +6,21 @@
     <TitleContent>
         <MudText Typo="Typo.h6">
             <MudIcon Icon="@(Direction is null ? Icons.Material.Filled.Add : Icons.Material.Outlined.Edit)" Class="mr-3 mb-n1" />
-            @(Direction is null ? "Add directions" : "Edit directions")
+            @(Direction is null ? L["Add directions"] : L["Edit directions"])
         </MudText>
         <DialogHelp Guide="hostels/photos-directions-and-seo" />
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form">
-            <MudTextField Label="Title" @bind-Value="_model.Title" Required="true" RequiredError="Title is required" HelperText="e.g. From the airport" Variant="Variant.Outlined" Class="mb-3" />
+            <MudTextField Label="@L["Title"]" @bind-Value="_model.Title" Required="true" RequiredError="@L["Title is required"]" HelperText="@L["e.g. From the airport"]" Variant="Variant.Outlined" Class="mb-3" />
         </MudForm>
         <div class="direction-dialog__editor">
             <RichText @ref="_editor" @bind-Value="_model.Body" Fill="true" />
         </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="DoneAsync">@(Direction is null ? "Add directions" : "Done")</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="DoneAsync">@(Direction is null ? L["Add directions"] : L["Done"])</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -44,12 +44,12 @@
             return;
         if (TakenTitles.Contains(_model.Title.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            Snackbar.Add($"There are already directions called {_model.Title.Trim()}.", Severity.Warning);
+            Snackbar.Add(L.Format("There are already directions called {0}.", _model.Title.Trim()), Severity.Warning);
             return;
         }
         if (!ContentSection.HasVisibleText(_model.Body))
         {
-            Snackbar.Add("Add the directions text.", Severity.Warning);
+            Snackbar.Add(L["Add the directions text."], Severity.Warning);
             return;
         }
         Dialog.Close(DialogResult.Ok(_model with { Title = _model.Title.Trim() }));

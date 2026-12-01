@@ -11,7 +11,16 @@ public static class AuthRoutes
     public const string Register = "api/auth/register";
     public const string SignOut = "api/auth/sign-out";
     public const string Me = "api/auth/me";
+    public const string Language = "api/auth/language";
+    public const string WhatsNewSeen = "api/auth/whats-new-seen";
+    public const string WhatsNewLater = "api/auth/whats-new-later";
 }
+
+/// <summary>The admin language to use from now on: "en" or "vi".</summary>
+public sealed record SetLanguageRequest(string Language);
+
+/// <summary>The What's New release the person has read, so its welcome page doesn't show again.</summary>
+public sealed record SetWhatsNewSeenRequest(string Release);
 
 public sealed record SignInRequest
 {

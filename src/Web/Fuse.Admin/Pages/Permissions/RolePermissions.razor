@@ -1,8 +1,8 @@
 @page "/admin/permissions/{RoleId}"
 @attribute [RequirePermission(FuseAction.View, FuseResource.RoleClaims)]
 
-<AdminPageHeader Title="@($"{_roleName} permissions")" Description="Tick what this role can do.">
-    <MudButton Href="/admin/permissions" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">Back to roles</MudButton>
+<AdminPageHeader Title="@L.Format("{0} permissions", _roleName ?? L["Role"])" Description="@L["Tick what this role can do."]">
+    <MudButton Href="/admin/permissions" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">@L["Back to roles"]</MudButton>
 </AdminPageHeader>
 
 @if (_granted is null)
@@ -13,7 +13,7 @@ else
 {
     <AuthorizeView Context="auth">
         @{ var canEdit = auth.User.HasPermission(FuseAction.Update, FuseResource.RoleClaims); }
-        <MudTextField @bind-Value="_filter" Placeholder="Filter permissions" Adornment="Adornment.End"
+        <MudTextField @bind-Value="_filter" Placeholder="@L["Filter permissions"]" Adornment="Adornment.End"
                       AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Class="mb-4" Style="max-width:320px" />
         <MudGrid Spacing="3">
             @foreach (var group in Groups)
@@ -38,7 +38,7 @@ else
         @if (canEdit)
         {
             <div class="d-flex justify-end mt-4">
-                <MudButton Variant="Variant.Filled" Color="Color.Secondary" Disabled="_saving" OnClick="SaveAsync">Save permissions</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary" Disabled="_saving" OnClick="SaveAsync">@L["Save permissions"]</MudButton>
             </div>
         }
     </AuthorizeView>
@@ -48,7 +48,7 @@ else
     [Parameter] public string RoleId { get; set; } = "";
 
     private HashSet<string>? _granted;
-    private string _roleName = "Role";
+    private string? _roleName;
     private string? _filter;
     private bool _saving;
 
@@ -61,7 +61,7 @@ else
         await Snackbar.TryAsync(async () =>
         {
             var roles = await Api.Send(new ListRoles());
-            _roleName = roles.FirstOrDefault(r => r.Id == RoleId)?.Name ?? "Role";
+            _roleName = roles.FirstOrDefault(r => r.Id == RoleId)?.Name;
             _granted = [.. await Api.Send(new GetRolePermissions(RoleId))];
         });
     }
@@ -87,7 +87,7 @@ else
     private async Task SaveAsync()
     {
         _saving = true;
-        await Snackbar.TryAsync(async () => await Api.Send(new UpdateRolePermissions(RoleId, [.. _granted!])), "Permissions saved.");
+        await Snackbar.TryAsync(async () => await Api.Send(new UpdateRolePermissions(RoleId, [.. _granted!])), L["Permissions saved."]);
         _saving = false;
     }
 }

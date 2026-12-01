@@ -68,7 +68,7 @@
         if (Validator is not null && (ValidationTarget?.Invoke() ?? ValidationModel) is { } target)
         {
             var result = await Validator.ValidateAsync(new ValidationContext<object>(target));
-            var mine = result.Errors.Where(e => Owns(e.PropertyName)).Select(e => e.ErrorMessage).Distinct().ToList();
+            var mine = result.Errors.Where(e => Owns(e.PropertyName)).Select(e => L.Message(e.ErrorMessage)).Distinct().ToList();
             if (mine.Count > 0)
             {
                 Snackbar.Add(string.Join(" ", mine), MudBlazor.Severity.Error);
@@ -87,6 +87,6 @@
     private async Task<IEnumerable<string>> ValidateValueAsync(object model, string propertyName)
     {
         var result = await Validator!.ValidateAsync(ValidationContext<object>.CreateWithOptions(model, o => o.IncludeProperties(propertyName)));
-        return result.Errors.Select(e => e.ErrorMessage);
+        return result.Errors.Select(e => L.Message(e.ErrorMessage));
     }
 }

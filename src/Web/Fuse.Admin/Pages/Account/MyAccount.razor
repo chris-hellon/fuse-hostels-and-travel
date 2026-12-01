@@ -1,10 +1,10 @@
 @page "/admin/account"
 
-<AdminPageHeader Title="Account" Description="Your profile, password and booking QR codes." />
+<AdminPageHeader Title="@L["Account"]" Description="@L["Your profile, password and booking QR codes."]" />
 
 <MudPaper Class="admin-card" Elevation="25">
 <MudTabs Elevation="0" PanelClass="pt-6">
-    <MudTabPanel Text="Profile">
+    <MudTabPanel Text="@L["Profile"]">
         @if (_me is null)
         {
             <MudProgressLinear Indeterminate="true" />
@@ -22,32 +22,32 @@
             </MudForm>
             <div class="admin-card__actions">
                 <MudSpacer />
-                <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="SaveProfileAsync">Save</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="SaveProfileAsync">@L["Save"]</MudButton>
             </div>
         }
     </MudTabPanel>
-    <MudTabPanel Text="Security">
+    <MudTabPanel Text="@L["Security"]">
         <MudForm @ref="_passwordForm">
             <MudGrid Spacing="3">
                 <MudItem xs="12" md="4">
-                    <MudTextField @bind-Value="_current" Label="Current password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" AutoComplete="current-password" />
+                    <MudTextField @bind-Value="_current" Label="@L["Current password"]" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" AutoComplete="current-password" />
                 </MudItem>
                 <MudItem xs="12" sm="6" md="4">
-                    <MudTextField @bind-Value="_new" Label="New password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" AutoComplete="new-password" />
+                    <MudTextField @bind-Value="_new" Label="@L["New password"]" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" AutoComplete="new-password" />
                 </MudItem>
                 <MudItem xs="12" sm="6" md="4">
-                    <MudTextField @bind-Value="_confirm" Label="Confirm new password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" AutoComplete="new-password" />
+                    <MudTextField @bind-Value="_confirm" Label="@L["Confirm new password"]" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" AutoComplete="new-password" />
                 </MudItem>
             </MudGrid>
         </MudForm>
         <div class="admin-card__actions">
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ChangePasswordAsync">Change password</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ChangePasswordAsync">@L["Change password"]</MudButton>
         </div>
     </MudTabPanel>
     @if (!_supplier)
     {
-        <MudTabPanel Text="QR Codes">
+        <MudTabPanel Text="@L["QR Codes"]">
             <StaffQrCodes />
         </MudTabPanel>
     }
@@ -74,7 +74,7 @@
     {
         await _profileForm!.ValidateAsync();
         if (_profileForm.IsValid)
-            await Snackbar.TryAsync(async () => await Api.Send(new UpdateMyProfile(_me!.Profile)), "Profile saved.");
+            await Snackbar.TryAsync(async () => await Api.Send(new UpdateMyProfile(_me!.Profile)), L["Profile saved."]);
     }
 
     private async Task ChangePasswordAsync()
@@ -82,7 +82,7 @@
         await _passwordForm!.ValidateAsync();
         if (!_passwordForm.IsValid)
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new ChangeMyPassword(_current, _new, _confirm)), "Password changed."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new ChangeMyPassword(_current, _new, _confirm)), L["Password changed."]))
             (_current, _new, _confirm) = ("", "", "");
     }
 }

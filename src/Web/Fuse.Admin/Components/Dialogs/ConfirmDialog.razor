@@ -13,7 +13,7 @@
         }
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Text" OnClick="() => Dialog.Cancel()">@CancelText</MudButton>
+        <MudButton Variant="Variant.Text" OnClick="() => Dialog.Cancel()">@(CancelText ?? L["Cancel"])</MudButton>
         <MudButton Variant="Variant.Filled" Color="@(Destructive ? Color.Error : Color.Primary)" OnClick="() => Dialog.Close(DialogResult.Ok(true))">@ConfirmText</MudButton>
     </DialogActions>
 </MudDialog>
@@ -25,6 +25,6 @@
     /// <summary>Optional second line (consequences, e.g. "Its 12 dates go too.").</summary>
     [Parameter] public string? Detail { get; set; }
     [Parameter, EditorRequired] public string ConfirmText { get; set; } = "";
-    [Parameter] public string CancelText { get; set; } = "Cancel";
+    [Parameter] public string? CancelText { get; set; }
     [Parameter] public bool Destructive { get; set; } = true;
 }

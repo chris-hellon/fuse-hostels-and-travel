@@ -7,43 +7,43 @@
 <ModalWizard Help="packages/create-a-pack-incentive" TModel="Model" Model="_model!" Loading="_model is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Pack Incentive" : "Edit Pack Incentive")
+        @(IsCreate ? L["Create Pack Incentive"] : L["Edit Pack Incentive"])
     </TitleContent>
     <ChildContent>
         @if (_model is not null)
         {
-            <WizardStep TModel="Model" Title="Details" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Details.Name", "Details.MinimumProductCount", "Details.CommissionAmount"])">
+            <WizardStep TModel="Model" Title="@L["Details"]" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Details.Name", "Details.MinimumProductCount", "Details.CommissionAmount"])">
                 <MudGrid Spacing="3">
                     <MudItem xs="12" md="6">
-                        <MudTextField Label="Name" @bind-Value="_model.Details.Name" Required="true" RequiredError="Name is required" MaxLength="200"
-                                      HelperText="e.g. Pack 3 — FUSE PACKAGE" Variant="Variant.Outlined" />
+                        <MudTextField Label="@L["Name"]" @bind-Value="_model.Details.Name" Required="true" RequiredError="@L["Name is required"]" MaxLength="200"
+                                      HelperText="@L["e.g. Pack 3 — FUSE PACKAGE"]" Variant="Variant.Outlined" />
                     </MudItem>
                     <MudItem xs="6" md="3">
-                        <MudNumericField T="int" Label="Minimum products" @bind-Value="_model.Details.MinimumProductCount" Min="1" Variant="Variant.Outlined"
-                                         HelperText="Distinct eligible tours a booking needs" />
+                        <MudNumericField T="int" Label="@L["Minimum products"]" @bind-Value="_model.Details.MinimumProductCount" Min="1" Variant="Variant.Outlined"
+                                         HelperText="@L["Distinct eligible tours a booking needs"]" />
                     </MudItem>
                     <MudItem xs="6" md="3">
-                        <MudNumericField T="decimal" Label="Commission (per guest)" @bind-Value="_model.Details.CommissionAmount" Min="0" Format="N2"
+                        <MudNumericField T="decimal" Label="@L["Commission (per guest)"]" @bind-Value="_model.Details.CommissionAmount" Min="0" Format="N2"
                                          Adornment="Adornment.Start" AdornmentText="$" HideSpinButtons="true" Variant="Variant.Outlined" />
                     </MudItem>
                     <MudItem xs="12" md="6">
-                        <MudSwitch T="bool" @bind-Value="_model.Details.IgnoresMinimumPax" Color="Color.Primary" Label="Pay even if tours miss their minimum pax" />
+                        <MudSwitch T="bool" @bind-Value="_model.Details.IgnoresMinimumPax" Color="Color.Primary" Label="@L["Pay even if tours miss their minimum pax"]" />
                     </MudItem>
                     <MudItem xs="12" md="6">
-                        <MudSwitch T="bool" @bind-Value="_model.Details.IsActive" Color="Color.Primary" Label="Active" />
+                        <MudSwitch T="bool" @bind-Value="_model.Details.IsActive" Color="Color.Primary" Label="@L["Active"]" />
                     </MudItem>
                     <MudItem xs="12">
-                        <MudTextField Label="Notes" @bind-Value="_model.Details.Notes" Lines="3" Variant="Variant.Outlined" HelperText="Staff only" />
+                        <MudTextField Label="@L["Notes"]" @bind-Value="_model.Details.Notes" Lines="3" Variant="Variant.Outlined" HelperText="@L["Staff only"]" />
                     </MudItem>
                 </MudGrid>
             </WizardStep>
-            <WizardStep TModel="Model" Title="Tours and prices" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["TourIds", "Tiers"])" OnLeaveAsync="_ => Task.FromResult(Validate())">
-                <StepToolbar Title="Eligible tours" Subtitle="@ToursSummary" Sticky="false">
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddToursAsync">Add tours</MudButton>
+            <WizardStep TModel="Model" Title="@L["Tours and prices"]" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["TourIds", "Tiers"])" OnLeaveAsync="_ => Task.FromResult(Validate())">
+                <StepToolbar Title="@L["Eligible tours"]" Subtitle="@ToursSummary" Sticky="false">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddToursAsync">@L["Add tours"]</MudButton>
                 </StepToolbar>
                 @if (_model.Tours.Count == 0)
                 {
-                    <div class="admin-empty"><MudText Typo="Typo.body2">No eligible tours yet. Use <b>Add tours</b>.</MudText></div>
+                    <div class="admin-empty"><MudText Typo="Typo.body2">@L.Rich("No eligible tours yet. Use {0}.", UiText.Bold(L["Add tours"]))</MudText></div>
                 }
                 else
                 {
@@ -55,13 +55,13 @@
                     </div>
                 }
 
-                <StepToolbar Title="Sale prices" Subtitle="The pack's total price per tier, e.g. Adult and Child" Sticky="false">
+                <StepToolbar Title="@L["Sale prices"]" Subtitle="@L["The pack's total price per tier, e.g. Adult and Child"]" Sticky="false">
                     <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
-                               OnClick="() => _model.Tiers.Add(new TierModel())">Add tier</MudButton>
+                               OnClick="() => _model.Tiers.Add(new TierModel())">@L["Add tier"]</MudButton>
                 </StepToolbar>
                 @if (_model.Tiers.Count == 0)
                 {
-                    <div class="admin-empty"><MudText Typo="Typo.body2">No sale prices yet.</MudText></div>
+                    <div class="admin-empty"><MudText Typo="Typo.body2">@L["No sale prices yet."]</MudText></div>
                 }
                 else
                 {
@@ -69,11 +69,11 @@
                         @foreach (var tier in _model.Tiers)
                         {
                             <div class="tier-row" @key="tier">
-                                <MudTextField T="string" @bind-Value="tier.Title" Label="Tier" Placeholder="e.g. Adult" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                                <MudNumericField T="decimal" @bind-Value="tier.Price" Label="Price" Min="0" Format="N2" Adornment="Adornment.Start" AdornmentText="$"
+                                <MudTextField T="string" @bind-Value="tier.Title" Label="@L["Tier"]" Placeholder="@L["e.g. Adult"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                <MudNumericField T="decimal" @bind-Value="tier.Price" Label="@L["Price"]" Min="0" Format="N2" Adornment="Adornment.Start" AdornmentText="$"
                                                  HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                                <MudTooltip Text="Remove tier">
-                                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => _model.Tiers.Remove(tier)" aria-label="Remove tier" />
+                                <MudTooltip Text="@L["Remove tier"]">
+                                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => _model.Tiers.Remove(tier)" aria-label="@L["Remove tier"]" />
                                 </MudTooltip>
                             </div>
                         }
@@ -98,8 +98,9 @@
     private string _original = "";
     private IReadOnlyList<LookupItem> _tourOptions = [];
 
-    private string ToursSummary => _model!.Tours.Count == 0 ? $"A booking needs {_model.Details.MinimumProductCount} of these to qualify"
-        : $"{_model.Tours.Count} tour{(_model.Tours.Count == 1 ? "" : "s")} · a booking needs {_model.Details.MinimumProductCount} of them to qualify";
+    private string ToursSummary => _model!.Tours.Count == 0 ? L.Format("A booking needs {0} of these to qualify", _model.Details.MinimumProductCount)
+        : _model.Tours.Count == 1 ? L.Format("{0} tour · a booking needs {1} of them to qualify", _model.Tours.Count, _model.Details.MinimumProductCount)
+        : L.Format("{0} tours · a booking needs {1} of them to qualify", _model.Tours.Count, _model.Details.MinimumProductCount);
 
     protected override Task OnInitializedAsync() => Snackbar.TryAsync(async () =>
     {
@@ -122,7 +123,7 @@
     private async Task AddToursAsync()
     {
         var options = _tourOptions.Select(t => new PickOption(Guid.Parse(t.Id), t.Name)).ToList();
-        var chosen = await PickerDialog.ShowAsync(Dialogs, "Add eligible tours", options, [.. _model!.Tours.Select(t => t.Id)], "Search tours", "Add tours");
+        var chosen = await PickerDialog.ShowAsync(Dialogs, L["Add eligible tours"], options, [.. _model!.Tours.Select(t => t.Id)], L["Search tours"], L["Add tours"]);
         _model.Tours.AddRange(options.Where(o => chosen.Contains(o.Id)).Select(o => new TourModel(o.Id, o.Name)));
         _model.Tours.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
     }
@@ -133,12 +134,12 @@
         var needed = _model!.Details.MinimumProductCount;
         if (_model.Tours.Count < needed)
         {
-            Snackbar.Add($"Choose at least {needed} eligible tour{(needed == 1 ? "" : "s")} to match the minimum.", Severity.Warning);
+            Snackbar.Add(needed == 1 ? L.Format("Choose at least {0} eligible tour to match the minimum.", needed) : L.Format("Choose at least {0} eligible tours to match the minimum.", needed), Severity.Warning);
             return false;
         }
         if (_model.Tiers.Any(t => string.IsNullOrWhiteSpace(t.Title)))
         {
-            Snackbar.Add("Each price tier needs a name.", Severity.Warning);
+            Snackbar.Add(L["Each price tier needs a name."], Severity.Warning);
             return false;
         }
         return true;
@@ -147,12 +148,12 @@
     private async Task<bool> SaveAsync(Model model) =>
         await Snackbar.TryAsync(async () => await Api.Send(new SavePackIncentive(IncentiveId, model.Details, [.. model.Tours.Select(t => t.Id)],
                 [.. model.Tiers.Select(t => new PackIncentiveTierEdit { Id = t.Id, Title = t.Title, Price = t.Price })])),
-            IsCreate ? "Pack incentive created." : "Pack incentive saved.");
+            IsCreate ? L["Pack incentive created."] : L["Pack incentive saved."]);
 
     private async Task<bool> CancelAsync() =>
         _model is null || Serialize(_model) == _original
-        || await Dialogs.ConfirmAsync("Discard your changes?", "You've changed this pack incentive but haven't saved it. If you close now, those changes are lost.",
-            "Discard changes", "Keep editing");
+        || await Dialogs.ConfirmAsync(L["Discard your changes?"], L["You've changed this pack incentive but haven't saved it. If you close now, those changes are lost."],
+            L["Discard changes"], L["Keep editing"]);
 
     private static string Serialize(Model model) => JsonSerializer.Serialize(model);
 

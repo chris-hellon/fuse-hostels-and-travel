@@ -1,6 +1,6 @@
 @inject Fuse.UI.HelpRequests HelpRequests
 
 @* The ? in the admin's top bar: opens the help panel (HelpPanel) on the guide for the page you're on. *@
-<MudTooltip Text="Help for this page">
-    <MudIconButton Icon="@Icons.Material.Outlined.HelpOutline" Color="Color.Inherit" aria-label="Help for this page" OnClick="() => HelpRequests.Open()" />
+<MudTooltip Text="@L["Help for this page"]">
+    <MudIconButton Icon="@Icons.Material.Outlined.HelpOutline" Color="Color.Inherit" aria-label="@L["Help for this page"]" OnClick="() => HelpRequests.Open()" />
 </MudTooltip>

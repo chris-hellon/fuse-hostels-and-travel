@@ -22,6 +22,8 @@ public sealed record HostelBookingRow
     public string GuestName { get; init; } = "";
     /// <summary>Our customer; null when the Cloudbeds import hasn't brought them in yet.</summary>
     [NotSortable] public string? GuestId { get; init; }
+    /// <summary>The guest is a staff account: the admin opens their staff profile, not Edit Guest.</summary>
+    [NotSortable] public bool GuestIsStaff { get; init; }
     [NotSortable] public string? GuestEmail { get; init; }
     [NotSortable] public string? GuestPhone { get; init; }
     public DateOnly CheckIn { get; init; }

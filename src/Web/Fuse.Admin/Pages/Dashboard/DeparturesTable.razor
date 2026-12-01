@@ -2,7 +2,7 @@
 @* Everyone departing on a day (legacy Today / Tomorrow departures), with a tour filter and export. *@
 
 @* Export needs the Bookings export permission (the table checks it). *@
-<EntityTable @ref="_table" T="DepartureRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="Guests" Dense="true" Elevation="0"
+<EntityTable @ref="_table" T="DepartureRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Guests"]" Dense="true" Elevation="0"
              Resource="@FuseResource.Bookings" OnExport="ExportAsync">
     <AdvancedSearchContent>
         <TourFilter Tours="Tours" Value="_tourId" ValueChanged="FilterAsync" />
@@ -14,16 +14,16 @@
     [Parameter] public int DaysFromToday { get; set; }
     [Parameter] public IReadOnlyList<LookupItem> Tours { get; set; } = [];
 
-    private static readonly IReadOnlyList<EntityField<DepartureRow>> Fields =
+    private IReadOnlyList<EntityField<DepartureRow>> Fields => field ??=
     [
-        EntityField<DepartureRow>.Reference(r => r.Reference, nameof(DepartureRow.Reference)),
-        new(r => r.TourName, "Tour", nameof(DepartureRow.TourName)),
-        new(r => r.GuestName, "Guest", nameof(DepartureRow.GuestName), r => @<GuestLink GuestId="@r.GuestId" Name="@r.GuestName" />),
-        new(r => r.StartDate.ToString("HH:mm"), "Start Time", nameof(DepartureRow.StartDate)),
-        new(r => r.EndDate.ToString("HH:mm"), "End Time", nameof(DepartureRow.EndDate)),
-        new(r => r.PickupLocation, "Pick Up", nameof(DepartureRow.PickupLocation)),
-        new(r => r.Status, "Status", nameof(DepartureRow.Status), r => @<BookingStatus State="r.Status" />),
-        EntityField<DepartureRow>.Bool(r => r.WaiverSigned, "Waiver Signed", nameof(DepartureRow.WaiverSigned)),
+        EntityField<DepartureRow>.Reference(r => r.Reference, nameof(DepartureRow.Reference), title: L["Reference"]),
+        new(r => r.TourName, L["Tour"], nameof(DepartureRow.TourName)),
+        new(r => r.GuestName, L["Guest"], nameof(DepartureRow.GuestName), r => @<GuestLink GuestId="@r.GuestId" Name="@r.GuestName" IsStaff="@r.GuestIsStaff" />),
+        new(r => r.StartDate.ToString("HH:mm"), L["Start Time"], nameof(DepartureRow.StartDate)),
+        new(r => r.EndDate.ToString("HH:mm"), L["End Time"], nameof(DepartureRow.EndDate)),
+        new(r => r.PickupLocation, L["Pick Up"], nameof(DepartureRow.PickupLocation)),
+        new(r => r.Status, L["Status"], nameof(DepartureRow.Status), r => @<BookingStatus State="r.Status" />),
+        EntityField<DepartureRow>.Bool(r => r.WaiverSigned, L["Waiver Signed"], nameof(DepartureRow.WaiverSigned)),
     ];
 
     private EntityTable<DepartureRow>? _table;

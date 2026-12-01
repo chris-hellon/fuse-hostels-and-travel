@@ -1,7 +1,7 @@
 @page "/admin/management/page-management/global-seo"
 @attribute [RequirePermission(FuseAction.View, FuseResource.Seo)]
 
-<AdminPageHeader Title="Global SEO" Description="Structured data added to every page on the website." />
+<AdminPageHeader Title="@L["Global SEO"]" Description="@L["Structured data added to every page on the website."]" />
 
 @if (_seo is null)
 {
@@ -14,19 +14,19 @@ else
         <MudPaper Class="admin-card" Elevation="25">
             <MudGrid Spacing="3">
                 <MudItem xs="12" md="6">
-                    <MudTextField T="string" Label="Breadcrumbs" @bind-Value="_seo.Breadcrumbs" Lines="14" Variant="Variant.Outlined" ReadOnly="!canEdit"
-                                  Class="code-field" HelperText="Wrap the markup in <script> tags" />
+                    <MudTextField T="string" Label="@L["Breadcrumbs"]" @bind-Value="_seo.Breadcrumbs" Lines="14" Variant="Variant.Outlined" ReadOnly="!canEdit"
+                                  Class="code-field" HelperText="@L["Wrap the markup in <script> tags"]" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudTextField T="string" Label="Search" @bind-Value="_seo.SearchAction" Lines="14" Variant="Variant.Outlined" ReadOnly="!canEdit"
-                                  Class="code-field" HelperText="The site search action. Wrap the markup in <script> tags" />
+                    <MudTextField T="string" Label="@L["Search"]" @bind-Value="_seo.SearchAction" Lines="14" Variant="Variant.Outlined" ReadOnly="!canEdit"
+                                  Class="code-field" HelperText="@L["The site search action. Wrap the markup in <script> tags"]" />
                 </MudItem>
             </MudGrid>
             @if (canEdit)
             {
                 <div class="admin-card__actions">
                     <MudSpacer />
-                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" Disabled="_saving" OnClick="SaveAsync">Save</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" Disabled="_saving" OnClick="SaveAsync">@L["Save"]</MudButton>
                 </div>
             }
         </MudPaper>
@@ -42,7 +42,7 @@ else
     private async Task SaveAsync()
     {
         _saving = true;
-        await Snackbar.TryAsync(async () => await Api.Send(new SaveGlobalSeo(_seo!)), "Global SEO saved.");
+        await Snackbar.TryAsync(async () => await Api.Send(new SaveGlobalSeo(_seo!)), L["Global SEO saved."]);
         _saving = false;
     }
 }

@@ -6,20 +6,20 @@
 <ModalWizard Help="packages/create-a-package" TModel="PackageDraft" Model="_draft!" Loading="_draft is null" OnSave="SaveAsync" OnCancel="CancelAsync">
     <TitleContent>
         <MudIcon Icon="@(IsCreate ? Icons.Material.Filled.Add : Icons.Material.Filled.Update)" Class="mr-3 mb-n1" />
-        @(IsCreate ? "Create Package" : "Edit Package")
+        @(IsCreate ? L["Create Package"] : L["Edit Package"])
     </TitleContent>
     <ChildContent>
         @if (_draft is not null)
         {
-            <WizardStep TModel="PackageDraft" Title="Details" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Changes.Details.Name", "Changes.Details.CommissionAmount"])">
+            <WizardStep TModel="PackageDraft" Title="@L["Details"]" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Changes.Details.Name", "Changes.Details.CommissionAmount"])">
                 <MudGrid Spacing="3">
                     <MudItem xs="12" md="6">
-                        <MudTextField Label="Name" @bind-Value="_draft.Details.Name" Required="true" RequiredError="Name is required" MaxLength="1024"
-                                      HelperText="Enter a package name" Variant="Variant.Outlined" />
+                        <MudTextField Label="@L["Name"]" @bind-Value="_draft.Details.Name" Required="true" RequiredError="@L["Name is required"]" MaxLength="1024"
+                                      HelperText="@L["Enter a package name"]" Variant="Variant.Outlined" />
                     </MudItem>
                     <MudItem xs="12" md="6">
-                        <MudSelect T="DefaultIdType?" Label="Category" @bind-Value="_draft.Details.TourCategoryId" Clearable="true" Variant="Variant.Outlined"
-                                   HelperText="Does this package belong to a category?">
+                        <MudSelect T="DefaultIdType?" Label="@L["Category"]" @bind-Value="_draft.Details.TourCategoryId" Clearable="true" Variant="Variant.Outlined"
+                                   HelperText="@L["Does this package belong to a category?"]">
                             @foreach (var category in _categories)
                             {
                                 <MudSelectItem T="DefaultIdType?" Value="category.Id">@category.Name</MudSelectItem>
@@ -27,31 +27,31 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="12" md="6">
-                        <MudTextField Label="Price label" @bind-Value="_draft.Details.PriceLabel" Variant="Variant.Outlined"
-                                      HelperText="Shown next to the price, e.g. 'from' or 'per person'" />
+                        <MudTextField Label="@L["Price label"]" @bind-Value="_draft.Details.PriceLabel" Variant="Variant.Outlined"
+                                      HelperText="@L["Shown next to the price, e.g. 'from' or 'per person'"]" />
                     </MudItem>
                     <MudItem xs="12" md="6">
-                        <MudNumericField T="decimal?" Label="Package commission (per guest)" @bind-Value="_draft.Details.CommissionAmount" Min="0" Step=".5M"
+                        <MudNumericField T="decimal?" Label="@L["Package commission (per guest)"]" @bind-Value="_draft.Details.CommissionAmount" Min="0" Step=".5M"
                                          Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentText="$" HideSpinButtons="true"
-                                         HelperText="Paid instead of the tours' own commissions. Leave empty to pay each tour's commission under its own rules." />
+                                         HelperText="@L["Paid instead of the tours' own commissions. Leave empty to pay each tour's commission under its own rules."]" />
                     </MudItem>
                     <MudItem xs="12">
                         <MudSwitch T="bool" @bind-Value="_draft.Details.CommissionIgnoresMinimumPax" Color="Color.Primary" Disabled="@(_draft.Details.CommissionAmount is null)"
-                                   Label="Pay the package commission even if tours miss their minimum pax" />
+                                   Label="@L["Pay the package commission even if tours miss their minimum pax"]" />
                     </MudItem>
                     <MudItem xs="12">
-                        <MudTextField Label="Notes" @bind-Value="_draft.Details.Notes" Lines="3" Variant="Variant.Outlined" HelperText="Staff only" />
+                        <MudTextField Label="@L["Notes"]" @bind-Value="_draft.Details.Notes" Lines="3" Variant="Variant.Outlined" HelperText="@L["Staff only"]" />
                     </MudItem>
                 </MudGrid>
             </WizardStep>
-            <WizardStep TModel="PackageDraft" Title="Content">
+            <WizardStep TModel="PackageDraft" Title="@L["Content"]">
                 <ContentSections Sections="_sections" />
             </WizardStep>
-            <WizardStep TModel="PackageDraft" Title="Tours" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Changes.Tiers", "Changes.Items"])" OnLeaveAsync="_ => Task.FromResult(_tours?.Validate() ?? true)">
+            <WizardStep TModel="PackageDraft" Title="@L["Tours"]" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Changes.Tiers", "Changes.Items"])" OnLeaveAsync="_ => Task.FromResult(_tours?.Validate() ?? true)">
                 <PackageToursStep @ref="_tours" Draft="_draft" TourOptions="_tourOptions" />
             </WizardStep>
-            <WizardStep TModel="PackageDraft" Title="Image" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Image"])">
-                <ImagePicker Label="Image" Hint="Optional. Shown for the package on the website." Src="@Preview" Pending="_draft.NewImage is not null"
+            <WizardStep TModel="PackageDraft" Title="@L["Image"]" Validator="Rules" ValidationTarget="Command" ValidationProperties="@(["Image"])">
+                <ImagePicker Label="@L["Image"]" Hint="@L["Optional. Shown for the package on the website."]" Src="@Preview" Pending="_draft.NewImage is not null"
                              OnPick="PickImageAsync" OnRemove="() => _draft.SetImage(null)" />
             </WizardStep>
         }
@@ -91,8 +91,8 @@
         var details = loaded.Details;
         _sections =
         [
-            new("Short description", "A sentence or two about the package", () => details.ShortDescription, v => details.ShortDescription = v),
-            new("Description", "The main text about the package", () => details.Description, v => details.Description = v),
+            new(L["Short description"], L["A sentence or two about the package"], () => details.ShortDescription, v => details.ShortDescription = v),
+            new(L["Description"], L["The main text about the package"], () => details.Description, v => details.Description = v),
         ];
         _draft = loaded;
     });
@@ -104,10 +104,10 @@
 
     private async Task<bool> SaveAsync(PackageDraft draft) =>
         await Snackbar.TryAsync(async () => await Api.Send(new SavePackage(draft.Id, draft.ToChanges(), draft.NewImage, draft.RemoveImage)),
-            IsCreate ? "Package created." : "Package saved.");
+            IsCreate ? L["Package created."] : L["Package saved."]);
 
     private async Task<bool> CancelAsync() =>
         _draft is not { HasChanges: true }
-        || await Dialogs.ConfirmAsync("Discard your changes?", "You've changed this package but haven't saved it. If you close now, those changes are lost.",
-            "Discard changes", "Keep editing");
+        || await Dialogs.ConfirmAsync(L["Discard your changes?"], L["You've changed this package but haven't saved it. If you close now, those changes are lost."],
+            L["Discard changes"], L["Keep editing"]);
 }

@@ -1,8 +1,8 @@
 @page "/admin/staff/{Id}/roles"
 @attribute [RequirePermission(FuseAction.View, FuseResource.UserRoles)]
 
-<AdminPageHeader Title="Staff Roles" Description="@($"Choose which roles {_name ?? "this person"} has.")">
-    <MudButton Href="@($"/admin/staff/{Id}/profile")" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">Back to profile</MudButton>
+<AdminPageHeader Title="@L["Staff Roles"]" Description="@(_name is null ? L["Choose which roles this person has."] : L.Format("Choose which roles {0} has.", _name))">
+    <MudButton Href="@($"/admin/staff/{Id}/profile")" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack">@L["Back to profile"]</MudButton>
 </AdminPageHeader>
 
 <AuthorizeView>

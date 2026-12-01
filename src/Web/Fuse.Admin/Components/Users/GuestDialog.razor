@@ -15,30 +15,30 @@
         else
         {
             <MudTabs Elevation="0" ApplyEffectsToContainer="true" PanelClass="pt-4" @bind-ActivePanelIndex="_tab">
-                <MudTabPanel Text="Details">
+                <MudTabPanel Text="@L["Details"]">
                     @if (string.IsNullOrEmpty(_guest.CloudbedsGuestId))
                     {
-                        <MudAlert Severity="Severity.Normal" Dense="true" Class="mb-4" Icon="@Icons.Material.Filled.CloudOff">This guest isn't linked to Cloudbeds.</MudAlert>
+                        <MudAlert Severity="Severity.Normal" Dense="true" Class="mb-4" Icon="@Icons.Material.Filled.CloudOff">@L["This guest isn't linked to Cloudbeds."]</MudAlert>
                     }
                     else if (_cloudbeds is null)
                     {
                         <MudAlert Severity="Severity.Normal" Dense="true" Class="mb-4" Icon="@Icons.Material.Filled.Cloud">
                             <div class="d-flex align-center gap-2">
                                 <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" />
-                                Fetching the latest Cloudbeds data… (Cloudbeds ID: @_guest.CloudbedsGuestId)
+                                @L.Format("Fetching the latest Cloudbeds data… (Cloudbeds ID: {0})", _guest.CloudbedsGuestId)
                             </div>
                         </MudAlert>
                     }
                     else if (_cloudbeds.Profile is null)
                     {
                         <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4">
-                            This guest is linked to Cloudbeds (ID: @_guest.CloudbedsGuestId), but the data couldn't be fetched right now.
+                            @L.Format("This guest is linked to Cloudbeds (ID: {0}), but the data couldn't be fetched right now.", _guest.CloudbedsGuestId)
                         </MudAlert>
                     }
                     else
                     {
                         <MudAlert Severity="Severity.Normal" Dense="true" Class="mb-4" Icon="@Icons.Material.Filled.Cloud">
-                            Linked to Cloudbeds (ID: <strong>@_guest.CloudbedsGuestId</strong>). Fields that differ show the Cloudbeds value. Click 'Use' to apply it, then Save.
+                            @L.Rich("Linked to Cloudbeds (ID: {0}). Fields that differ show the Cloudbeds value. Click 'Use' to apply it, then Save.", UiText.Tag("strong", _guest.CloudbedsGuestId))
                         </MudAlert>
                     }
                     <MudForm @ref="_form" ReadOnly="!CanEdit" Disabled="_saving">
@@ -46,14 +46,14 @@
                     </MudForm>
                 </MudTabPanel>
                 @* Only asked for (Cloudbeds included) when opened. *@
-                <MudTabPanel Text="Bookings">
+                <MudTabPanel Text="@L["Bookings"]">
                     <GuestBookings GuestId="@GuestId" GuestName="@($"{_guest.Profile.FirstName} {_guest.Profile.LastName}".Trim())" BeforeOpen="() => Dialog.Cancel()" />
                 </MudTabPanel>
             </MudTabs>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Cancel" OnClick="() => Dialog.Cancel()">@(CanEdit && _tab == 0 ? "Cancel" : "Close")</MudButton>
+        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Cancel" OnClick="() => Dialog.Cancel()">@(CanEdit && _tab == 0 ? L["Cancel"] : L["Close"])</MudButton>
         @* Bookings are read-only: Save belongs to Details. *@
         @if (CanEdit && _tab == 0)
         {
@@ -63,7 +63,7 @@
                 {
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
                 }
-                Save
+                @L["Save"]
             </MudButton>
         }
     </DialogActions>
@@ -118,7 +118,7 @@
             return;
 
         _saving = true;
-        var ok = await Snackbar.TryAsync(async () => await Api.Send(new UpdateGuest(GuestId, _guest!.Profile)), "Guest updated.");
+        var ok = await Snackbar.TryAsync(async () => await Api.Send(new UpdateGuest(GuestId, _guest!.Profile)), L["Guest updated."]);
         _saving = false;
         if (ok)
             Dialog.Close(DialogResult.Ok($"{_guest!.Profile.FirstName} {_guest.Profile.LastName}".Trim()));

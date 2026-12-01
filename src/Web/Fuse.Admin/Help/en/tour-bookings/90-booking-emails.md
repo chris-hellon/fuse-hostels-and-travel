@@ -21,7 +21,7 @@ Each supplier with tours on the booking gets an email about their own tours:
 - **Cancelled**: when the booking, or one of their tours on it, is cancelled.
 - **Reinstated**: when a cancelled booking is un-cancelled.
 - Suppliers only hear about cancellations and reinstatements on bookings they were told about (paid ones).
-- Changing a tour's departure, pick up or guests doesn't email the supplier.
+- Changing a tour's date, price, pick up or guests emails its suppliers too: see [Edit a tour on a booking](tour-bookings/edit-a-tour).
 
 > **Tip:** Suppliers need an email address on their account, and an active account, to get these emails.
 > **Warning:** Cancelling or un-cancelling a paid booking emails its suppliers straight away.

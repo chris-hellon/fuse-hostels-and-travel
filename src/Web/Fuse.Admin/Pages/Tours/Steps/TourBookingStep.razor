@@ -23,15 +23,15 @@
     {
         _ownPolicy = Tour.CancellationPolicy;
         _useStandard = !ContentSection.HasVisibleText(Tour.CancellationPolicy);
-        _details = ContentSection.Fields("Details", "Supplier, waiver, QR code and commission", DetailsForm, () => true);
-        _email = new("Booking confirmation email", "Only in the guest's confirmation email, never on the website",
+        _details = ContentSection.Fields(L["Details"], L["Supplier, waiver, QR code and commission"], DetailsForm, () => true);
+        _email = new(L["Booking confirmation email"], L["Only in the guest's confirmation email, never on the website"],
             () => Tour.BookingConfirmationEmailDetails, v => Tour.BookingConfirmationEmailDetails = v)
         {
-            Action = new("Generate from the tour", Icons.Material.Outlined.AutoAwesome, GenerateEmailAsync),
+            Action = new(L["Generate from the tour"], Icons.Material.Outlined.AutoAwesome, GenerateEmailAsync),
         };
-        _policy = ContentSection.Fields("Cancellation policy", "The standard policy, or the tour's own. On the tour page",
+        _policy = ContentSection.Fields(L["Cancellation policy"], L["The standard policy, or the tour's own. On the tour page"],
             PolicyForm, () => _useStandard ? ContentSection.HasVisibleText(Lookups.StandardCancellationPolicy) : ContentSection.HasVisibleText(Tour.CancellationPolicy));
-        _waiver = new("Waiver terms & conditions", "Guests sign these before the tour", () => Tour.TermsAndConditions, v => Tour.TermsAndConditions = v);
+        _waiver = new(L["Waiver terms & conditions"], L["Guests sign these before the tour"], () => Tour.TermsAndConditions, v => Tour.TermsAndConditions = v);
     }
 
     /// <summary>
@@ -43,12 +43,12 @@
         var draft = TourEmailDraft.Compose(Tour, Lookups.Defaults.Pickups, Lookups.StandardCancellationPolicy);
         if (draft.Length == 0)
         {
-            Snackbar.Add("There's nothing to build it from yet: add the meeting point, know before you go or a cancellation policy first.", Severity.Info);
+            Snackbar.Add(L["There's nothing to build it from yet: add the meeting point, know before you go or a cancellation policy first."], Severity.Info);
             return;
         }
         if (ContentSection.HasVisibleText(Tour.BookingConfirmationEmailDetails)
-            && !await Dialogs.ConfirmAsync("Replace the email text?", "The text here is replaced with one made from the tour's fields. You can change it afterwards.",
-                "Replace text", "Keep my text"))
+            && !await Dialogs.ConfirmAsync(L["Replace the email text?"], L["The text here is replaced with one made from the tour's fields. You can change it afterwards."],
+                L["Replace text"], L["Keep my text"]))
             return;
         Tour.BookingConfirmationEmailDetails = draft;
     }
@@ -75,14 +75,14 @@
     }
 
     private RenderFragment PolicyForm => @<div class="tour-policy">
-        <MudSwitch T="bool" Value="_useStandard" ValueChanged="SetUseStandard" Color="Color.Primary" Label="Use the standard cancellation policy" LabelPlacement="Placement.End" Class="ml-n2" />
+        <MudSwitch T="bool" Value="_useStandard" ValueChanged="SetUseStandard" Color="Color.Primary" Label="@L["Use the standard cancellation policy"]" LabelPlacement="Placement.End" Class="ml-n2" />
         @if (_useStandard)
         {
             <MudPaper Outlined="true" Class="pa-3 mt-2 tour-policy__standard">
                 <div class="d-flex align-center mb-2">
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">The standard policy, shared by every tour without its own:</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["The standard policy, shared by every tour without its own:"]</MudText>
                     <MudSpacer />
-                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit" OnClick="EditStandardAsync">Edit standard policy</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit" OnClick="EditStandardAsync">@L["Edit standard policy"]</MudButton>
                 </div>
                 @if (ContentSection.HasVisibleText(Lookups.StandardCancellationPolicy))
                 {
@@ -90,7 +90,7 @@
                 }
                 else
                 {
-                    <MudAlert Severity="Severity.Warning" Dense="true">There's no standard policy yet. Use <b>Edit standard policy</b> to write it.</MudAlert>
+                    <MudAlert Severity="Severity.Warning" Dense="true">@L.Rich("There's no standard policy yet. Use {0} to write it.", UiText.Bold(L["Edit standard policy"]))</MudAlert>
                 }
             </MudPaper>
         }
@@ -104,7 +104,7 @@
 
     private RenderFragment DetailsForm => @<MudGrid Spacing="3">
         <MudItem xs="12">
-            <MudSelect T="string" HelperText="Select a Supplier" Label="Supplier" @bind-Value="Tour.SupplierId" AnchorOrigin="Origin.BottomLeft" Variant="Variant.Outlined" Clearable="true">
+            <MudSelect T="string" HelperText="@L["Select a Supplier"]" Label="@L["Supplier"]" @bind-Value="Tour.SupplierId" AnchorOrigin="Origin.BottomLeft" Variant="Variant.Outlined" Clearable="true">
                 @foreach (var supplier in Lookups.Suppliers)
                 {
                     <MudSelectItem T="string" Value="supplier.Id">@supplier.Name</MudSelectItem>
@@ -113,26 +113,25 @@
         </MudItem>
         <MudItem xs="12" lg="4">
             <MudPaper Outlined="true" Class="pa-3" Style="height: 100%;">
-                <MudSwitch @bind-Value="Tour.WaiverRequired" Color="Color.Primary" Label="Waiver required" LabelPlacement="Placement.End" Class="ml-n2" />
+                <MudSwitch @bind-Value="Tour.WaiverRequired" Color="Color.Primary" Label="@L["Waiver required"]" LabelPlacement="Placement.End" Class="ml-n2" />
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
-                    Guests must sign a waiver before the tour. Its terms are under Waiver terms &amp; conditions.
+                    @L["Guests must sign a waiver before the tour. Its terms are under Waiver terms & conditions."]
                 </MudText>
             </MudPaper>
         </MudItem>
         <MudItem xs="12" lg="4">
             <MudPaper Outlined="true" Class="pa-3" Style="height: 100%;">
-                <MudSwitch @bind-Value="Tour.ShowBookingQRCode" Color="Color.Primary" Label="Show booking QR code" LabelPlacement="Placement.End" Class="ml-n2" />
+                <MudSwitch @bind-Value="Tour.ShowBookingQRCode" Color="Color.Primary" Label="@L["Show booking QR code"]" LabelPlacement="Placement.End" Class="ml-n2" />
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
-                    Staff can generate a booking QR code for this tour, even when it isn't published to the website.
+                    @L["Staff can generate a booking QR code for this tour, even when it isn't published to the website."]
                 </MudText>
             </MudPaper>
         </MudItem>
         <MudItem xs="12" lg="4">
             <MudPaper Outlined="true" Class="pa-3" Style="height: 100%;">
-                <MudSwitch @bind-Value="Tour.ExcludeFromStaffSales" Color="Color.Primary" Label="Exclude from staff sales & commission" LabelPlacement="Placement.End" Class="ml-n2" />
+                <MudSwitch @bind-Value="Tour.ExcludeFromStaffSales" Color="Color.Primary" Label="@L["Exclude from staff sales & commission"]" LabelPlacement="Placement.End" Class="ml-n2" />
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
-                    For shared products like Bar Hop: never counted in staff sales or commission, however it's booked.
-                    Commission amounts are set per price on the Pricing step.
+                    @L["For shared products like Bar Hop: never counted in staff sales or commission, however it's booked. Commission amounts are set per price on the Pricing step."]
                 </MudText>
             </MudPaper>
         </MudItem>

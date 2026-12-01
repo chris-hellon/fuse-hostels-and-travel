@@ -7,7 +7,7 @@
 @* Help: a card per admin area the person's role can open (grouped as the menu is), search across the guides, and What's
    New: each release's changes, linking to their guides. *@
 
-<PageTitle>Help</PageTitle>
+<PageTitle>@L["Help"]</PageTitle>
 
 @if (_user is { } user)
 {
@@ -15,13 +15,13 @@
 
     @if (!string.IsNullOrWhiteSpace(Q))
     {
-        var found = HelpLibrary.Search(user, Q);
-        <p class="help-count">@(found.Count == 0 ? "No guides match" : $"{found.Count} guide{(found.Count == 1 ? "" : "s")} for") “@Q”</p>
+        var found = HelpLibrary.Search(user, Q, L.Language);
+        <p class="help-count">@(found.Count == 0 ? L.Format("No guides match “{0}”", Q) : found.Count == 1 ? L.Format("{0} guide for “{1}”", found.Count, Q) : L.Format("{0} guides for “{1}”", found.Count, Q))</p>
         <div class="help-results">
             @foreach (var guide in found)
             {
                 <a class="help-result" href="@guide.Url">
-                    <span class="help-result__area">@HelpLibrary.Area(guide.Area)?.Title</span>
+                    <span class="help-result__area">@(HelpLibrary.Area(guide.Area) is { } resultArea ? L[resultArea.Title] : null)</span>
                     <b>@guide.Title</b>
                     <span>@guide.Summary</span>
                 </a>
@@ -30,7 +30,7 @@
     }
     else if (WhatsNew)
     {
-        @foreach (var release in HelpLibrary.Releases)
+        @foreach (var release in HelpLibrary.ReleasesIn(L.Language))
         {
             var changes = release.Changes.Where(c => HelpLibrary.CanSee(user, c)).ToList();
             if (changes.Count == 0)
@@ -41,18 +41,18 @@
                     @foreach (var change in changes)
                     {
                         <div class="help-change">
-                            <span class="@($"help-tag help-tag--{change.Kind.ToLowerInvariant()}")">@change.Kind</span>
+                            <span class="@($"help-tag help-tag--{change.Kind.ToLowerInvariant()}")">@L[change.Kind]</span>
                             <div>
                                 <h5>@change.Title</h5>
                                 <p>@change.Text</p>
                                 @if (GuideOf(change) is { } guide)
                                 {
-                                    <div class="help-change__area">@HelpLibrary.Area(guide.Area)?.Title</div>
+                                    <div class="help-change__area">@(HelpLibrary.Area(guide.Area) is { } changeArea ? L[changeArea.Title] : null)</div>
                                 }
                             </div>
                             @if (GuideOf(change) is { } link)
                             {
-                                <a class="help-change__go" href="@link.Url">Read the guide →</a>
+                                <a class="help-change__go" href="@link.Url">@L["Read the guide →"]</a>
                             }
                         </div>
                     }
@@ -62,25 +62,25 @@
     }
     else
     {
-        @foreach (var group in HelpLibrary.Areas.Where(a => HelpLibrary.CanSee(user, a) && HelpLibrary.InArea(user, a.Key).Count > 0).GroupBy(a => a.Group))
+        @foreach (var group in HelpLibrary.Areas.Where(a => HelpLibrary.CanSee(user, a) && HelpLibrary.InArea(user, a.Key, L.Language).Count > 0).GroupBy(a => a.Group))
         {
-            <div class="help-group">@group.Key</div>
+            <div class="help-group">@L[group.Key]</div>
             <div class="help-grid">
                 @foreach (var area in group)
                 {
-                    var guides = HelpLibrary.InArea(user, area.Key);
+                    var guides = HelpLibrary.InArea(user, area.Key, L.Language);
                     <a class="help-card" href="@guides[0].Url">
                         <span class="help-card__icon"><MudIcon Icon="@area.Icon" Size="Size.Small" /></span>
                         <span>
                             <h3>
-                                @area.Title
+                                @L[area.Title]
                                 @if (guides.Any(g => g.Release is not null && g.Release == HelpLibrary.CurrentRelease))
                                 {
-                                    <span class="help-new">NEW</span>
+                                    <span class="help-new">@L["NEW"]</span>
                                 }
                             </h3>
-                            <p>@area.Summary</p>
-                            <span class="help-card__count">@guides.Count guide@(guides.Count == 1 ? "" : "s")</span>
+                            <p>@L[area.Summary]</p>
+                            <span class="help-card__count">@(guides.Count == 1 ? L.Format("{0} guide", guides.Count) : L.Format("{0} guides", guides.Count))</span>
                         </span>
                     </a>
                 }
@@ -110,9 +110,9 @@
 
     public void Dispose() => Navigation.LocationChanged -= Redraw;
 
-    private static int NewCount(System.Security.Claims.ClaimsPrincipal user) =>
-        HelpLibrary.Releases.FirstOrDefault()?.Changes.Count(c => HelpLibrary.CanSee(user, c)) ?? 0;
+    private int NewCount(System.Security.Claims.ClaimsPrincipal user) =>
+        HelpLibrary.ReleasesIn(L.Language).FirstOrDefault()?.Changes.Count(c => HelpLibrary.CanSee(user, c)) ?? 0;
 
-    private static HelpGuide? GuideOf(HelpChange change) =>
-        change.Guide?.Split('/', 2) is [var area, var slug] ? HelpLibrary.Guide(area, slug) : null;
+    private HelpGuide? GuideOf(HelpChange change) =>
+        change.Guide?.Split('/', 2) is [var area, var slug] ? HelpLibrary.Guide(area, slug, L.Language) : null;
 }

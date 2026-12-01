@@ -19,6 +19,7 @@ Every person who uses the admin needs their own staff account. Don't share accou
 ## What happens next
 - They sign in to the admin with their email address and the password you set. Their email address is also their username.
 - New staff start with the **Basic** role only.
+- The first time they sign in, they see what's new in the admin. The **Read What's New** column shows when they've read it.
 - No email is sent to them. Tell them their password yourself, or send them a reset link so they choose their own: see [Reset a staff password](staff/reset-a-staff-password).
 
 > **Tip:** Suppliers who sign in to see their own tours are added under **Management › Tours › Suppliers**, not here.

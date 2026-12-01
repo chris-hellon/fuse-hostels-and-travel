@@ -1,6 +1,6 @@
 @* The event's image (legacy's Image step): picked here, uploaded with the event on Save. *@
 
-<ImagePicker Label="Image" Hint="Optional. Shown on event cards and the event page." Src="@Preview" Pending="Draft.NewImage is not null"
+<ImagePicker Label="@L["Image"]" Hint="@L["Optional. Shown on event cards and the event page."]" Src="@Preview" Pending="Draft.NewImage is not null"
              OnPick="PickImageAsync" OnRemove="RemoveImage" />
 
 @code {

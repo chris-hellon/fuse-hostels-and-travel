@@ -1,11 +1,26 @@
 @* A guest's name. Staff who can see guests click it to open Edit Guest (legacy GuestNameLink); the new
    name shows straight away after a save. *@
 
-@if (!string.IsNullOrEmpty(GuestId) && _canView)
+@if (IsStaff)
 {
-    <MudTooltip Text="@(_canEdit ? "View / edit guest" : "View guest")">
+    @* Staff can be booked as guests, but Edit Guest refuses staff accounts: their staff profile instead. *@
+    @if (!string.IsNullOrEmpty(GuestId) && _canViewStaff)
+    {
+        <MudTooltip Text="@L["View staff profile"]">
+            <a class="guest-name-link" href="@($"/admin/staff/{Uri.EscapeDataString(GuestId)}/profile")" @onclick:stopPropagation="true">@(_name ?? L["Staff"])</a>
+        </MudTooltip>
+    }
+    else
+    {
+        <span>@_name</span>
+    }
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ml-1 my-0">@L["Staff"]</MudChip>
+}
+else if (!string.IsNullOrEmpty(GuestId) && _canView)
+{
+    <MudTooltip Text="@(_canEdit ? L["View / edit guest"] : L["View guest"])">
         <span class="guest-name-link" role="button" tabindex="0" @onclick="OpenAsync" @onclick:stopPropagation="true"
-              @onkeydown="OnKeyDownAsync">@(_name ?? "Guest")</span>
+              @onkeydown="OnKeyDownAsync">@(_name ?? L["Guest"])</span>
     </MudTooltip>
 }
 else
@@ -17,12 +32,14 @@ else
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [Parameter] public string? GuestId { get; set; }
     [Parameter] public string? Name { get; set; }
+    /// <summary>The guest is a staff account (the row's GuestIsStaff): links to their staff profile instead.</summary>
+    [Parameter] public bool IsStaff { get; set; }
     /// <summary>After a save, with the guest's new name.</summary>
     [Parameter] public EventCallback<string> OnSaved { get; set; }
 
     private string? _name;
     private string? _shownFor;
-    private bool _canView, _canEdit;
+    private bool _canView, _canEdit, _canViewStaff;
 
     protected override async Task OnInitializedAsync()
     {
@@ -31,6 +48,7 @@ else
         var user = (await AuthState).User;
         _canView = user.HasPermission(FuseAction.View, FuseResource.Guests);
         _canEdit = user.HasPermission(FuseAction.Update, FuseResource.Guests);
+        _canViewStaff = user.HasPermission(FuseAction.View, FuseResource.Users);
     }
 
     protected override void OnParametersSet()
@@ -44,7 +62,7 @@ else
     private async Task OpenAsync()
     {
         // Titled with just who it is: "Jamie Rowe".
-        var who = string.IsNullOrWhiteSpace(_name) ? "Guest" : _name.Trim();
+        var who = string.IsNullOrWhiteSpace(_name) ? L["Guest"] : _name.Trim();
         var dialog = await Dialogs.ShowAsync<GuestDialog>(who,
             new DialogParameters<GuestDialog> { { d => d.GuestId, GuestId! }, { d => d.CanEdit, _canEdit } }, GuestDialog.Options);
         if (await dialog.Result is { Canceled: false, Data: string name })

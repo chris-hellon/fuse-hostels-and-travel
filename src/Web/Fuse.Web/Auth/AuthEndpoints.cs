@@ -23,6 +23,9 @@ public static class AuthEndpoints
         app.MapPost(AuthRoutes.SignIn, SignIn).RequireRateLimiting(RateLimitPolicy).AddEndpointFilter<RequireApiMarker>();
         app.MapPost(AuthRoutes.Register, Register).RequireRateLimiting(RateLimitPolicy).AddEndpointFilter<RequireApiMarker>();
         app.MapPost(AuthRoutes.SignOut, SignOut).AddEndpointFilter<RequireApiMarker>();
+        app.MapPost(AuthRoutes.Language, SetLanguage).RequireAuthorization().AddEndpointFilter<RequireApiMarker>();
+        app.MapPost(AuthRoutes.WhatsNewSeen, SetWhatsNewSeen).RequireAuthorization().AddEndpointFilter<RequireApiMarker>();
+        app.MapPost(AuthRoutes.WhatsNewLater, PutOffWhatsNew).RequireAuthorization().AddEndpointFilter<RequireApiMarker>();
         app.MapGet(AuthRoutes.Me, (ClaimsPrincipal user) => Describe(user));
         return app;
     }
@@ -106,6 +109,63 @@ public static class AuthEndpoints
             [new Claim(FuseClaims.Tenant, MultitenancyConstants.Fuse.Identifier)]);
         logger.LogInformation("Guest {UserId} registered", user.Id);
 
+        return Describe(await principals.CreateAsync(user));
+    }
+
+    /// <summary>
+    /// The admin language, kept as the person's <see cref="FuseClaims.Language"/> claim (none: English), so it follows
+    /// them to other devices; their cookie is re-issued so it carries the new one straight away.
+    /// </summary>
+    private static Task<IResult> SetLanguage(
+        SetLanguageRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> users,
+        SignInManager<ApplicationUser> signIn, IUserClaimsPrincipalFactory<ApplicationUser> principals) =>
+        SetClaimsAsync([(FuseClaims.Language, request.Language == "vi" ? "vi" : null)], principal, users, signIn, principals);
+
+    /// <summary>The What's New release the person has read (<see cref="FuseClaims.WhatsNewSeen"/>), so its welcome page stops showing.</summary>
+    private static Task<IResult> SetWhatsNewSeen(
+        SetWhatsNewSeenRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> users,
+        SignInManager<ApplicationUser> signIn, IUserClaimsPrincipalFactory<ApplicationUser> principals) =>
+        SetClaimsAsync([(FuseClaims.WhatsNewSeen, Release(request)), (FuseClaims.WhatsNewSeenOn, DateTime.UtcNow.ToString("O"))],
+            principal, users, signIn, principals);
+
+    /// <summary>
+    /// Remind me later on the newest release: counted on their account ("{release}:{count}"), as it only works three
+    /// times; the welcome page reads the count back from their claims.
+    /// </summary>
+    private static async Task<IResult> PutOffWhatsNew(
+        SetWhatsNewSeenRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> users,
+        SignInManager<ApplicationUser> signIn, IUserClaimsPrincipalFactory<ApplicationUser> principals)
+    {
+        var release = Release(request);
+        var times = FuseClaims.WhatsNewLaterCount(principal.FindFirstValue(FuseClaims.WhatsNewLater), release);
+        return await SetClaimsAsync([(FuseClaims.WhatsNewLater, $"{release}:{times + 1}")], principal, users, signIn, principals);
+    }
+
+    private static string Release(SetWhatsNewSeenRequest request) =>
+        string.IsNullOrWhiteSpace(request.Release) || request.Release.Length > 32 || request.Release.Contains(':')
+            ? throw new RequestValidationException(nameof(SetWhatsNewSeenRequest.Release), "Choose a release.")
+            : request.Release.Trim();
+
+    /// <summary>
+    /// One of the person's own settings, kept as a user claim (none: removed), so it follows them to other devices; their
+    /// cookie is re-issued so it carries the new value straight away.
+    /// </summary>
+    private static async Task<IResult> SetClaimsAsync((string Type, string? Value)[] settings, ClaimsPrincipal principal,
+        UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn, IUserClaimsPrincipalFactory<ApplicationUser> principals)
+    {
+        var user = await users.GetUserAsync(principal) ?? throw new ForbiddenException("Please sign in again.");
+        var claims = await users.GetClaimsAsync(user);
+        foreach (var (type, value) in settings)
+        {
+            var existing = claims.Where(c => c.Type == type).ToList();
+            if (existing.Count > 0)
+                await users.RemoveClaimsAsync(user, existing);
+            if (value is not null)
+                await users.AddClaimAsync(user, new Claim(type, value));
+        }
+
+        await signIn.SignInWithClaimsAsync(user, isPersistent: false,
+            [new Claim(FuseClaims.Tenant, principal.FindFirstValue(FuseClaims.Tenant) ?? MultitenancyConstants.Fuse.Identifier)]);
         return Describe(await principals.CreateAsync(user));
     }
 

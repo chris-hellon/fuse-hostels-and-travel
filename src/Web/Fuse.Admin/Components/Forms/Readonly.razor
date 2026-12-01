@@ -2,7 +2,7 @@
 
 <div class="readonly-value">
     <span class="readonly-value__label">@Label</span>
-    <span class="readonly-value__text">@(string.IsNullOrEmpty(Value) ? "Not set" : Value)</span>
+    <span class="readonly-value__text">@(string.IsNullOrEmpty(Value) ? L["Not set"] : Value)</span>
 </div>
 
 @code {

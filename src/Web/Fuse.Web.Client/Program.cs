@@ -15,8 +15,10 @@ builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.H
 builder.Services.AddScoped<IApi, HttpApi>();
 builder.Services.AddScoped<Fuse.UI.FileSaver>();
 builder.Services.AddScoped<Fuse.UI.HelpRequests>();
+builder.Services.AddScoped<Fuse.UI.UiText>();
 builder.Services.AddScoped<LazyAssemblyLoader>();
 builder.Services.AddMudServices();
+builder.Services.AddTransient<MudBlazor.MudLocalizer, Fuse.UI.UiMudLocalizer>();
 
 builder.Services.AddAuthorizationCore();
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, PermissionPolicyProvider>();

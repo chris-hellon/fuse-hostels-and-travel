@@ -4,15 +4,15 @@
    TourItineraryDialog. Saved with the tour. *@
 
 <StepToolbar Subtitle="@Summary">
-    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">Add itinerary</MudButton>
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)">@L["Add itinerary"]</MudButton>
 </StepToolbar>
-<SavedWithParentNote Parent="tour" />
+<SavedWithParentNote Parent="@L["tour"]" />
 
 @if (Draft.Itineraries.Count == 0)
 {
     <div class="admin-empty">
         <MudIcon Icon="@Icons.Material.Outlined.Map" Size="Size.Large" Class="mud-text-secondary" />
-        <MudText Typo="Typo.body2">No itineraries yet. Use <b>Add itinerary</b> for a day-by-day plan of the tour.</MudText>
+        <MudText Typo="Typo.body2">@L.Rich("No itineraries yet. Use {0} for a day-by-day plan of the tour.", UiText.Bold(L["Add itinerary"]))</MudText>
     </div>
 }
 else
@@ -20,35 +20,35 @@ else
     <MudTable T="TourItineraryEdit" Items="Draft.Itineraries" Context="itinerary" Hover="true" Dense="true" Elevation="0" Class="admin-subtable" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
             <MudTh Style="width: 1%"></MudTh>
-            <MudTh Style="width: 1%; white-space: nowrap">Header</MudTh>
-            <MudTh>Title</MudTh>
-            <MudTh>Sections</MudTh>
+            <MudTh Style="width: 1%; white-space: nowrap">@L["Header"]</MudTh>
+            <MudTh>@L["Title"]</MudTh>
+            <MudTh>@L["Sections"]</MudTh>
             <MudTh Style="width: 96px"></MudTh>
         </HeaderContent>
         <RowTemplate>
             @{ var index = Draft.Itineraries.IndexOf(itinerary); }
             <MudTd Class="itinerary-order">
-                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small" Disabled="index == 0" aria-label="Move up" OnClick="() => Draft.MoveItinerary(index, -1)" />
-                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" Disabled="index == Draft.Itineraries.Count - 1" aria-label="Move down" OnClick="() => Draft.MoveItinerary(index, 1)" />
+                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small" Disabled="index == 0" aria-label="@L["Move up"]" OnClick="() => Draft.MoveItinerary(index, -1)" />
+                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" Disabled="index == Draft.Itineraries.Count - 1" aria-label="@L["Move down"]" OnClick="() => Draft.MoveItinerary(index, 1)" />
             </MudTd>
-            <MudTd DataLabel="Header" Style="white-space: nowrap">
+            <MudTd DataLabel="@L["Header"]" Style="white-space: nowrap">
                 <b>@itinerary.Header</b>
                 @if (itinerary.Id is null)
                 {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">New</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">@L["New"]</MudChip>
                 }
             </MudTd>
-            <MudTd DataLabel="Title">@(string.IsNullOrWhiteSpace(itinerary.Title) ? "—" : itinerary.Title)</MudTd>
-            <MudTd DataLabel="Sections">
-                <div>@Count(itinerary.Sections.Count, "section")</div>
+            <MudTd DataLabel="@L["Title"]">@(string.IsNullOrWhiteSpace(itinerary.Title) ? "—" : itinerary.Title)</MudTd>
+            <MudTd DataLabel="@L["Sections"]">
+                <div>@Sections(itinerary.Sections.Count)</div>
                 @if (itinerary.Sections.Count > 0)
                 {
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@string.Join(" · ", itinerary.Sections.Select(s => s.Title))</MudText>
                 }
             </MudTd>
             <MudTd Class="admin-row-actions">
-                <MudTooltip Text="Edit"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(itinerary)" aria-label="Edit" /></MudTooltip>
-                <MudTooltip Text="Delete"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(itinerary)" aria-label="Delete" /></MudTooltip>
+                <MudTooltip Text="@L["Edit"]"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(itinerary)" aria-label="@L["Edit"]" /></MudTooltip>
+                <MudTooltip Text="@L["Delete"]"><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(itinerary)" aria-label="@L["Delete"]" /></MudTooltip>
             </MudTd>
         </RowTemplate>
     </MudTable>
@@ -57,10 +57,14 @@ else
 @code {
     [Parameter, EditorRequired] public TourDraft Draft { get; set; } = null!;
 
-    private string Summary => Draft.Itineraries.Count == 0 ? "No itineraries yet"
-        : $"{Count(Draft.Itineraries.Count, "itinerary", "itineraries")} · shown on the tour page in this order";
+    private string Summary => Draft.Itineraries.Count switch
+    {
+        0 => L["No itineraries yet"],
+        1 => L.Format("{0} itinerary · shown on the tour page in this order", 1),
+        var n => L.Format("{0} itineraries · shown on the tour page in this order", n),
+    };
 
-    private static string Count(int n, string one, string? many = null) => $"{n} {(n == 1 ? one : many ?? one + "s")}";
+    private string Sections(int n) => n == 1 ? L.Format("{0} section", n) : L.Format("{0} sections", n);
 
     private async Task EditAsync(TourItineraryEdit? itinerary)
     {
@@ -73,8 +77,8 @@ else
 
     private async Task DeleteAsync(TourItineraryEdit itinerary)
     {
-        if (await Dialogs.ConfirmAsync("Delete this itinerary?", $"{itinerary.Header} and its {Count(itinerary.Sections.Count, "section")} will be removed when you save the tour.",
-                "Delete itinerary", "Keep itinerary"))
+        if (await Dialogs.ConfirmAsync(L["Delete this itinerary?"], L.Format("{0} and its {1} will be removed when you save the tour.", itinerary.Header, Sections(itinerary.Sections.Count)),
+                L["Delete itinerary"], L["Keep itinerary"]))
             Draft.RemoveItinerary(itinerary);
     }
 }

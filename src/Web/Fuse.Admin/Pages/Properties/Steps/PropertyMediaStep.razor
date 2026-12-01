@@ -4,19 +4,19 @@
 
 <MudGrid Spacing="4">
     <MudItem xs="12" md="6">
-        <ImagePicker Label="Banner image *" Hint="Shown at the top of the property page. Required." Src="@Draft.Banner" Busy="_bannerBusy"
+        <ImagePicker Label="@L["Banner image *"]" Hint="@L["Shown at the top of the property page. Required."]" Src="@Draft.Banner" Busy="_bannerBusy"
                      Pending="@(Draft.Banner is not null && Draft.Banner != _originalBanner)" OnPick="PickBannerAsync" OnRemove="() => Draft.Banner = null" />
     </MudItem>
     <MudItem xs="12" md="6">
-        <ImagePicker Label="Video" Hint="Optional. Plays on the property page." Src="@Draft.Video" Video="true" Busy="_videoBusy"
+        <ImagePicker Label="@L["Video"]" Hint="@L["Optional. Plays on the property page."]" Src="@Draft.Video" Video="true" Busy="_videoBusy"
                      Pending="@(Draft.Video is not null && Draft.Video != _originalVideo)" OnPick="PickVideoAsync" OnRemove="() => Draft.Video = null" />
     </MudItem>
     <MudItem xs="12">
         <div class="image-picker__label">
-            <MudText Typo="Typo.subtitle2">Slideshow</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">Shown in this order on the property page. Use the arrows to reorder.</MudText>
+            <MudText Typo="Typo.subtitle2">@L["Slideshow"]</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Shown in this order on the property page. Use the arrows to reorder."]</MudText>
         </div>
-        <ImageGallery TItem="PropertySlide" Items="Draft.Gallery" Url="s => s.DisplayUrl" Badge="@(s => s.NewUrl is null ? null : "Unsaved")" Busy="_galleryBusy"
+        <ImageGallery TItem="PropertySlide" Items="Draft.Gallery" Url="s => s.DisplayUrl" Badge="@(s => s.NewUrl is null ? null : L["Unsaved"])" Busy="_galleryBusy"
                       OnAdd="AddSlidesAsync" OnRemove="s => Draft.Gallery.Remove(s)" OnMove="Move" />
     </MudItem>
 </MudGrid>
@@ -68,7 +68,7 @@
     {
         if (Draft.Banner is not null)
             return true;
-        Snackbar.Add("Choose a banner image.", Severity.Warning);
+        Snackbar.Add(L["Choose a banner image."], Severity.Warning);
         return false;
     }
 }

@@ -5,7 +5,7 @@
 
 <MudDialog Class="tour-edit">
     <TitleContent>
-        <MudText Typo="Typo.h6"><MudIcon Icon="@Icons.Material.Filled.PersonPinCircle" Class="mr-3 mb-n1" />Move @GuestName</MudText>
+        <MudText Typo="Typo.h6"><MudIcon Icon="@Icons.Material.Filled.PersonPinCircle" Class="mr-3 mb-n1" />@L.Format("Move {0}", GuestName)</MudText>
         <DialogHelp Guide="tour-bookings/move-a-guest" />
     </TitleContent>
     <DialogContent>
@@ -16,13 +16,12 @@
         else
         {
             <div class="tour-edit__box">
-                <b>@GuestName</b> leaves @line.TourName on @line.StartDate.ToString("ddd d MMM, HH:mm") and gets a booking of their own on the date you choose, as its lead guest.
-                @(editor.GuestName ?? "The lead guest") and everyone else stay on this booking.
+                @L.Rich("{0} leaves {1} on {2} and gets a booking of their own on the date you choose, as its lead guest.", UiText.Bold(GuestName), line.TourName, line.StartDate.ToString("ddd d MMM, HH:mm"))
+                @L.Format("{0} and everyone else stay on this booking.", editor.GuestName ?? L["The lead guest"])
                 @if (PackageName is { } package)
                 {
                     <div class="mt-2">
-                        This tour is part of the package <b>@package</b>. Only this tour moves: their booking has it at its package price of
-                        <b>@line.Amount.ToString("$#,##0.00")</b>, without the package, and they stay on this booking's other tours.
+                        @L.Rich("This tour is part of the package {0}. Only this tour moves: their booking has it at its package price of {1}, without the package, and they stay on this booking's other tours.", UiText.Bold(package), UiText.Bold(line.Amount.ToString("$#,##0.00")))
                     </div>
                 }
             </div>
@@ -35,27 +34,27 @@
             @if (_chosen is { } chosen)
             {
                 <div class="tour-edit__box">
-                    <div class="tour-edit__line"><span>Their booking: @chosen.StartDate.ToString("ddd d MMM · HH:mm") · @chosen.PriceTitle</span><b>@PriceOf(chosen).ToString("$#,##0.00")</b></div>
-                    <div class="tour-edit__line tour-edit__line--muted"><span>This booking: @(line.GuestCount - 1) on @line.TourName instead of @line.GuestCount</span><span>− @line.Amount.ToString("$#,##0.00")</span></div>
+                    <div class="tour-edit__line"><span>@L.Format("Their booking: {0} · {1}", chosen.StartDate.ToString("ddd d MMM · HH:mm"), chosen.PriceTitle)</span><b>@PriceOf(chosen).ToString("$#,##0.00")</b></div>
+                    <div class="tour-edit__line tour-edit__line--muted"><span>@L.Format("This booking: {0} on {1} instead of {2}", line.GuestCount - 1, line.TourName, line.GuestCount)</span><span>− @line.Amount.ToString("$#,##0.00")</span></div>
                     @if (editor.IsPaid)
                     {
                         <MudRadioGroup T="GuestMoveMoney" @bind-Value="_money" Class="tour-edit__choice">
                             <MudRadio T="GuestMoveMoney" Value="GuestMoveMoney.MovePayment" Color="Color.Secondary" Dense="true">
-                                Move their @line.Amount.ToString("$#,##0.00") payment to it@(PriceOf(chosen) > line.Amount ? $" (they'll owe {PriceOf(chosen) - line.Amount:$#,##0.00})" : " (paid)")
+                                @(PriceOf(chosen) > line.Amount ? L.Format("Move their {0} payment to it (they'll owe {1})", line.Amount.ToString("$#,##0.00"), (PriceOf(chosen) - line.Amount).ToString("$#,##0.00")) : L.Format("Move their {0} payment to it (paid)", line.Amount.ToString("$#,##0.00")))
                             </MudRadio>
                             <MudRadio T="GuestMoveMoney" Value="GuestMoveMoney.Refund" Color="Color.Secondary" Dense="true">
-                                Refund their @line.Amount.ToString("$#,##0.00") (their booking is unpaid)
+                                @L.Format("Refund their {0} (their booking is unpaid)", line.Amount.ToString("$#,##0.00"))
                             </MudRadio>
                         </MudRadioGroup>
                     }
                     else
                     {
-                        <div class="tour-edit__line tour-edit__line--muted"><span>Their booking is unpaid: they pay @PriceOf(chosen).ToString("$#,##0.00") for it.</span></div>
+                        <div class="tour-edit__line tour-edit__line--muted"><span>@L.Format("Their booking is unpaid: they pay {0} for it.", PriceOf(chosen).ToString("$#,##0.00"))</span></div>
                     }
                 </div>
                 <div class="tour-edit__emails">
-                    <MudCheckBox T="bool" @bind-Value="_emailGuest" Color="Color.Secondary" Dense="true" Label="@($"Email {GuestName} about their new date")" />
-                    <MudCheckBox T="bool" @bind-Value="_emailSuppliers" Color="Color.Secondary" Dense="true" Label="Email the tour's suppliers about the change" />
+                    <MudCheckBox T="bool" @bind-Value="_emailGuest" Color="Color.Secondary" Dense="true" Label="@L.Format("Email {0} about their new date", GuestName)" />
+                    <MudCheckBox T="bool" @bind-Value="_emailSuppliers" Color="Color.Secondary" Dense="true" Label="@L["Email the tour's suppliers about the change"]" />
                 </div>
             }
             @if (_error is not null)
@@ -65,14 +64,14 @@
         }
     </DialogContent>
     <DialogActions>
-        <MudButton EndIcon="@Icons.Material.Filled.Cancel" Disabled="_saving" OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton EndIcon="@Icons.Material.Filled.Cancel" Disabled="_saving" OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
         <MudSpacer />
         <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="@(_saving || _chosen is null)" OnClick="SaveAsync">
             @if (_saving)
             {
                 <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
             }
-            Move guest
+            @L["Move guest"]
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -138,10 +137,10 @@
     {
         if (_chosen is not { } chosen || _editor is not { } editor || _line is not { } line)
             return;
-        if (PackageName is { } package && !await Dialogs.ConfirmAsync($"Move {GuestName} out of the package?",
-                $"{GuestName} gets a booking of their own for {line.TourName} on {chosen.StartDate:ddd d MMM, HH:mm}, at its package price of {line.Amount:$#,##0.00} (without the package). "
-                + $"This booking keeps the package \"{package}\" and {GuestName} stays on its other tours. Both bookings' notes say what happened.",
-                "Move guest", "Go back", destructive: false))
+        if (PackageName is { } package && !await Dialogs.ConfirmAsync(L.Format("Move {0} out of the package?", GuestName),
+                L.Format("{0} gets a booking of their own for {1} on {2}, at its package price of {3} (without the package). This booking keeps the package \"{4}\" and {0} stays on its other tours. Both bookings' notes say what happened.",
+                    GuestName, line.TourName, chosen.StartDate.ToString("ddd d MMM, HH:mm"), line.Amount.ToString("$#,##0.00"), package),
+                L["Move guest"], L["Go back"], destructive: false))
             return;
         _saving = true;
         _error = null;
@@ -149,7 +148,7 @@
         {
             var reference = await Api.Send(new MoveGuestToNewBooking(ItemId, GuestId, chosen.Id, editor.ConcurrencyVersion, _money, _emailGuest, _emailSuppliers,
                 IsAdmin && chosen.AvailableSpaces < 1));
-            Snackbar.Add($"{GuestName} moved to booking {reference} ({chosen.StartDate:ddd d MMM, HH:mm}).", Severity.Success);
+            Snackbar.Add(L.Format("{0} moved to booking {1} ({2}).", GuestName, reference, chosen.StartDate.ToString("ddd d MMM, HH:mm")), Severity.Success);
             Dialog.Close(DialogResult.Ok(reference));
         }
         catch (AppException failure)

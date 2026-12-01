@@ -13,7 +13,7 @@
             var isDone = !isActive && i <= Math.Max(Reached, ActiveIndex - 1);
             var canJump = isDone && Select.HasDelegate;
             <li class="@($"travaloud-wizard__step {(isActive ? "is-active" : isDone ? "is-done" : null)}{(canJump ? " is-link" : null)}")" aria-current="@(isActive ? "step" : null)"
-                role="@(canJump ? "button" : null)" tabindex="@(canJump ? "0" : null)" title="@(canJump ? $"Go to {Titles[i]}" : null)"
+                role="@(canJump ? "button" : null)" tabindex="@(canJump ? "0" : null)" title="@(canJump ? L.Format("Go to {0}", Titles[i]) : null)"
                 @onclick="() => JumpAsync(canJump, index)" @onkeydown="e => KeyAsync(e, canJump, index)">
                 <span class="travaloud-wizard__index">@(i + 1)</span>
                 <span class="travaloud-wizard__title">@Titles[i]</span>
@@ -27,7 +27,7 @@
     @if (Titles.Count > 0)
     {
         <div class="wizard-steps__summary">
-            <span class="wizard-steps__count">Step @(ActiveIndex + 1) of @Titles.Count</span>
+            <span class="wizard-steps__count">@L.Format("Step {0} of {1}", ActiveIndex + 1, Titles.Count)</span>
             <span class="wizard-steps__current">@Titles[Math.Clamp(ActiveIndex, 0, Titles.Count - 1)]</span>
             <span class="wizard-steps__bar"><span style="width: @((ActiveIndex + 1) * 100 / Titles.Count)%"></span></span>
         </div>

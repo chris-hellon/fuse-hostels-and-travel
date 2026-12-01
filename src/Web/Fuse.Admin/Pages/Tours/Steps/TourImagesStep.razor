@@ -4,15 +4,15 @@
 
 <MudGrid Spacing="4">
     <MudItem xs="12" md="5">
-    <ImagePicker Label="Banner image" Hint="Shown at the top of the tour page." Src="@Draft.Banner" Pending="@(Draft.BannerChanged && Draft.Banner is not null)"
+    <ImagePicker Label="@L["Banner image"]" Hint="@L["Shown at the top of the tour page."]" Src="@Draft.Banner" Pending="@(Draft.BannerChanged && Draft.Banner is not null)"
                  Busy="_bannerBusy" OnPick="PickBannerAsync" OnRemove="() => Draft.SetBanner(null)" />
     </MudItem>
     <MudItem xs="12" md="7">
         <div class="image-picker__label">
-            <MudText Typo="Typo.subtitle2">Slideshow</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">Shown in this order on the tour page. Use the arrows to reorder.</MudText>
+            <MudText Typo="Typo.subtitle2">@L["Slideshow"]</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Shown in this order on the tour page. Use the arrows to reorder."]</MudText>
         </div>
-        <ImageGallery TItem="GalleryDraft" Items="Draft.Gallery" Url="g => g.DisplayUrl" Badge="@(g => g.NewUrl is null ? null : "Unsaved")" Busy="_galleryBusy"
+        <ImageGallery TItem="GalleryDraft" Items="Draft.Gallery" Url="g => g.DisplayUrl" Badge="@(g => g.NewUrl is null ? null : L["Unsaved"])" Busy="_galleryBusy"
                       OnAdd="AddSlideshowAsync" OnRemove="Draft.RemoveGalleryImage" OnMove="m => Draft.MoveGalleryImage(m.Index, m.By)" />
     </MudItem>
 </MudGrid>

@@ -11,10 +11,10 @@
             <ProfileForm Profile="_profile" EmailRequired="true" Compact="true" />
             <MudGrid Spacing="3" Class="mt-1">
                 <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="_password" Label="Password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="_password" Label="@L["Password"]" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="_confirm" Label="Confirm password" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="_confirm" Label="@L["Confirm password"]" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" />
                 </MudItem>
             </MudGrid>
             @if (Note is not null)
@@ -24,8 +24,8 @@
         </MudForm>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync">Create</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="_saving" OnClick="SaveAsync">@L["Create"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -33,7 +33,7 @@
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
     /// <summary>Creates the account from the profile, password and confirmation; returns its id.</summary>
     [Parameter, EditorRequired] public Func<UserProfile, string, string, Task<string>> Create { get; set; } = null!;
-    [Parameter] public string SuccessText { get; set; } = "Account created.";
+    [Parameter] public string? SuccessText { get; set; }
     [Parameter] public string? Note { get; set; }
 
     private MudForm? _form;
@@ -50,7 +50,7 @@
 
         _saving = true;
         string? id = null;
-        var ok = await Snackbar.TryAsync(async () => id = await Create(_profile, _password, _confirm), SuccessText);
+        var ok = await Snackbar.TryAsync(async () => id = await Create(_profile, _password, _confirm), SuccessText ?? L["Account created."]);
         _saving = false;
         if (ok)
             Dialog.Close(DialogResult.Ok(id));

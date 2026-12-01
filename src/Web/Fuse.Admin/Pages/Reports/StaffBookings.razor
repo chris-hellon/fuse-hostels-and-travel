@@ -8,19 +8,19 @@
    Show Details lists what they sold, tour by tour (or package / pack). Filter by location to split regions with
    their own commission rules. *@
 
-<AdminPageHeader Title="Staff Bookings Report" Description="@($"{_range.Start:dd/MM/yyyy} - {_range.End:dd/MM/yyyy}")" />
+<AdminPageHeader Title="@L["Staff Bookings Report"]" Description="@($"{_range.Start:dd/MM/yyyy} - {_range.End:dd/MM/yyyy}")" />
 
-<EntityTable @ref="_table" T="StaffBookingRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="Staff Bookings" Resource="@FuseResource.Reports"
+<EntityTable @ref="_table" T="StaffBookingRow" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Staff Bookings"]" Resource="@FuseResource.Reports"
              OnExport="ExportAsync" ExpandAdvancedSearch="true" ShowMenu="_ => false">
     <AdvancedSearchContent>
         <MudGrid Spacing="3" Class="mt-1">
             <MudItem xs="12" md="6">
-                <MudDateRangePicker Label="Booking Date Range" DateRange="_range" DateRangeChanged="SetRangeAsync" Clearable="false"
+                <MudDateRangePicker Label="@L["Booking Date Range"]" DateRange="_range" DateRangeChanged="SetRangeAsync" Clearable="false"
                                     AutoClose="true" PickerVariant="PickerVariant.Dialog" DateFormat="dd/MM/yyyy" MaxDate="DateTime.Today.AddYears(1)" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudSelect T="DefaultIdType?" Value="_locationId" ValueChanged="SetLocationAsync" Label="Location" Clearable="true"
-                           HelperText="Only include tours that visit this location" AnchorOrigin="Origin.BottomLeft">
+                <MudSelect T="DefaultIdType?" Value="_locationId" ValueChanged="SetLocationAsync" Label="@L["Location"]" Clearable="true"
+                           HelperText="@L["Only include tours that visit this location"]" AnchorOrigin="Origin.BottomLeft">
                     @foreach (var location in _locations)
                     {
                         <MudSelectItem T="DefaultIdType?" Value="location.Id">@location.Name</MudSelectItem>
@@ -39,10 +39,10 @@
                 <td colspan="@_table!.ColumnCount" class="booking-details">
                     @* Straight under the row like a booking's details: a heading over the table, no card around them. *@
                     <div class="booking-details__body">
-                        <MudText Typo="Typo.body1" Class="booking-details__heading">Bookings by @context.FullName</MudText>
+                        <MudText Typo="Typo.body1" Class="booking-details__heading">@L.Format("Bookings by {0}", context.FullName)</MudText>
                         <MudSimpleTable Dense="true" Hover="true" Elevation="0" Class="booking-details__table">
                             <thead>
-                                <tr><th>Tour / Package</th><th>Guests Booked</th><th>Guests Earning Commission</th><th>Total Bookings Revenue</th><th>Total Commission Amount</th></tr>
+                                <tr><th>@L["Tour / Package"]</th><th>@L["Guests Booked"]</th><th>@L["Guests Earning Commission"]</th><th>@L["Total Bookings Revenue"]</th><th>@L["Total Commission Amount"]</th></tr>
                             </thead>
                             <tbody>
                                 @foreach (var line in context.Lines)
@@ -65,13 +65,13 @@
 </EntityTable>
 
 @code {
-    private static readonly IReadOnlyList<EntityField<StaffBookingRow>> Fields =
+    private IReadOnlyList<EntityField<StaffBookingRow>> Fields => field ??=
     [
-        new(s => s.FullName, "Staff Name", nameof(StaffBookingRow.FullName)),
-        new(s => s.BookingsMade, "Total Bookings Made", nameof(StaffBookingRow.BookingsMade)),
-        new(s => s.ItemsCount, "Total Guests Booked", nameof(StaffBookingRow.ItemsCount)),
-        new(s => Money(s.TotalBookingsAmount), "Total Bookings Revenue", nameof(StaffBookingRow.TotalBookingsAmount)),
-        new(s => Money(s.TotalCommission), "Total Commission Amount", nameof(StaffBookingRow.TotalCommission)),
+        new(s => s.FullName, L["Staff Name"], nameof(StaffBookingRow.FullName)),
+        new(s => s.BookingsMade, L["Total Bookings Made"], nameof(StaffBookingRow.BookingsMade)),
+        new(s => s.ItemsCount, L["Total Guests Booked"], nameof(StaffBookingRow.ItemsCount)),
+        new(s => Money(s.TotalBookingsAmount), L["Total Bookings Revenue"], nameof(StaffBookingRow.TotalBookingsAmount)),
+        new(s => Money(s.TotalCommission), L["Total Commission Amount"], nameof(StaffBookingRow.TotalCommission)),
     ];
 
     private EntityTable<StaffBookingRow>? _table;

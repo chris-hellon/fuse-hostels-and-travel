@@ -9,13 +9,13 @@
 {
     <div class="@($"stay-pin {(Strip ? "stay-pin--wide " : "")}stay-pin--loading {Class}".TrimEnd())" role="status">
         <div class="stay-pin__top"><MudProgressCircular Size="Size.Small" Indeterminate="true" Style="width: 12px; height: 12px; color: inherit" /> Cloudbeds</div>
-        <div class="stay-pin__main">@(Strip ? "Fetching their stay…" : "Checking their stay…")</div>
+        <div class="stay-pin__main">@(Strip ? L["Fetching their stay…"] : L["Checking their stay…"])</div>
     </div>
 }
 else if (Shown is { } line)
 {
     <a class="@($"stay-pin {(Strip ? "stay-pin--wide " : "")}stay-pin--{Kind} {Class}".TrimEnd())" href="@line.Url" target="_blank" rel="noopener"
-       title="@(Strip ? "Open in Cloudbeds" : $"{line.Rooms}{(line.Rooms is null ? "" : " · ")}Open in Cloudbeds")">
+       title="@(Strip ? L["Open in Cloudbeds"] : $"{line.Rooms}{(line.Rooms is null ? "" : " · ")}{L["Open in Cloudbeds"]}")">
         <div class="stay-pin__top">
             <MudIcon Icon="@Icons.Material.Filled.Hotel" Style="font-size: 14px" />
             <span>@Heading · @line.Hostel</span>
@@ -45,7 +45,7 @@ else if (Shown is { } line)
     private string Kind => _stay?.Stay is null ? "past" : _stay.InHouse ? "in-house" : "upcoming";
 
     /// <summary>"In house", "Staying", or for a past reservation its status ("Checked out", "Cancelled", ...).</summary>
-    private string Heading => _stay?.Stay is null ? Shown?.Status ?? "" : _stay.InHouse ? "In house" : "Staying";
+    private string Heading => _stay?.Stay is null ? Shown?.Status ?? "" : _stay.InHouse ? L["In house"] : L["Staying"];
 
     private string Dates(GuestHostelStay stay)
     {
@@ -54,7 +54,7 @@ else if (Shown is { } line)
                 ? $"{stay.CheckIn:ddd d MMM} → {stay.CheckOut:ddd d MMM}"
                 : $"{stay.CheckIn:d MMM yyyy} → {stay.CheckOut:d MMM yyyy}";
         var left = Math.Max(0, stay.CheckOut.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber);
-        return $"Out {stay.CheckOut:ddd d MMM} · {(left == 0 ? "today" : left == 1 ? "1 night" : $"{left} nights")}";
+        return L.Format("Out {0} · {1}", stay.CheckOut.ToString("ddd d MMM"), left == 0 ? L["today"] : left == 1 ? L["1 night"] : L.Format("{0} nights", left));
     }
     private string? _loadedFor;
     private bool _loading;

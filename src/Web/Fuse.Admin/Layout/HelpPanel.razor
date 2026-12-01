@@ -10,33 +10,33 @@
 @if (_open && _user is { } user)
 {
     <div class="help-panel__backdrop" @onclick="Close"></div>
-    <aside class="help-panel" role="dialog" aria-label="Help" @ref="_panel">
+    <aside class="help-panel" role="dialog" aria-label="@L["Help"]" @ref="_panel">
         <header class="help-panel__head">
-            <span class="help-panel__title">Help</span>
-            <a class="help-panel__full" href="@(_guide?.Url ?? "/admin/help")" @onclick="Close">Open in Help</a>
-            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="Close help" OnClick="Close" />
+            <span class="help-panel__title">@L["Help"]</span>
+            <a class="help-panel__full" href="@(_guide?.Url ?? "/admin/help")" @onclick="Close">@L["Open in Help"]</a>
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" aria-label="@L["Close help"]" OnClick="Close" />
         </header>
         <div class="help-panel__body">
             @if (_guide is { } guide && HelpLibrary.Area(guide.Area) is { } area)
             {
-                <div class="help-crumb">@area.Title</div>
+                <div class="help-crumb">@L[area.Title]</div>
                 <h2 class="help-panel__guide">@guide.Title</h2>
                 <div class="help-chips">
                     @if (guide.Minutes is { } minutes)
                     {
-                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Outlined.Timer" Size="Size.Small" />@minutes minute@(minutes == 1 ? "" : "s")</span>
+                        <span class="help-chip"><MudIcon Icon="@Icons.Material.Outlined.Timer" Size="Size.Small" />@(minutes == 1 ? L.Format("{0} minute", minutes) : L.Format("{0} minutes", minutes))</span>
                     }
                     @if (guide.Release is not null && guide.Release == HelpLibrary.CurrentRelease)
                     {
-                        <span class="help-chip help-chip--new">New in this release</span>
+                        <span class="help-chip help-chip--new">@L["New in this release"]</span>
                     }
                 </div>
                 <div class="help-body">@((MarkupString)guide.Html)</div>
-                var others = HelpLibrary.InArea(user, area.Key).Where(g => g.Slug != guide.Slug).ToList();
+                var others = HelpLibrary.InArea(user, area.Key, L.Language).Where(g => g.Slug != guide.Slug).ToList();
                 @if (others.Count > 0)
                 {
                     <div class="help-panel__more">
-                        <b>More in @area.Title</b>
+                        <b>@L.Format("More in {0}", L[area.Title])</b>
                         @foreach (var other in others)
                         {
                             <a href="@other.Url">@other.Title</a>
@@ -46,13 +46,13 @@
             }
             else
             {
-                <p>There's no guide for this page yet. Pick an area:</p>
+                <p>@L["There's no guide for this page yet. Pick an area:"]</p>
                 <div class="help-panel__more">
                     @foreach (var each in HelpLibrary.Areas.Where(a => HelpLibrary.CanSee(user, a)))
                     {
-                        if (HelpLibrary.InArea(user, each.Key).FirstOrDefault() is { } first)
+                        if (HelpLibrary.InArea(user, each.Key, L.Language).FirstOrDefault() is { } first)
                         {
-                            <a href="@first.Url">@each.Title</a>
+                            <a href="@first.Url">@L[each.Title]</a>
                         }
                     }
                 </div>
@@ -82,11 +82,11 @@
     private async Task OpenAsync(string? guide)
     {
         _user = AuthState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthState).User;
-        _guide = guide?.Split('/') is [var area, var slug] && HelpLibrary.Guide(area, slug) is { } asked && HelpLibrary.CanSee(_user, asked) ? asked : null;
+        _guide = guide?.Split('/') is [var area, var slug] && HelpLibrary.Guide(area, slug, L.Language) is { } asked && HelpLibrary.CanSee(_user, asked) ? asked : null;
         if (_guide is null)
         {
             var url = HelpLibrary.For(_user, "/" + Navigation.ToBaseRelativePath(Navigation.Uri));
-            _guide = url.Split('/', StringSplitOptions.RemoveEmptyEntries) is ["admin", "help", var pageArea, var pageSlug] ? HelpLibrary.Guide(pageArea, pageSlug) : null;
+            _guide = url.Split('/', StringSplitOptions.RemoveEmptyEntries) is ["admin", "help", var pageArea, var pageSlug] ? HelpLibrary.Guide(pageArea, pageSlug, L.Language) : null;
         }
         _open = true;
     }
@@ -102,7 +102,7 @@
     [JSInvokable]
     public void Show(string area, string slug)
     {
-        if (HelpLibrary.Guide(area, slug) is { } guide && _user is { } user && HelpLibrary.CanSee(user, guide))
+        if (HelpLibrary.Guide(area, slug, L.Language) is { } guide && _user is { } user && HelpLibrary.CanSee(user, guide))
         {
             _guide = guide;
             StateHasChanged();

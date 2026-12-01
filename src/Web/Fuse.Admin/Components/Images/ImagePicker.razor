@@ -17,8 +17,8 @@
         <div class="image-picker__empty">
             <InputFile class="image-picker__input" accept="@AcceptFor" OnChange="OnPick" disabled="@Busy" title="" />
             <MudIcon Icon="@(Video ? Icons.Material.Outlined.VideoCall : Icons.Material.Outlined.AddPhotoAlternate)" Size="Size.Large" Class="mud-text-secondary" />
-            <MudText Typo="Typo.body2"><b>Click to choose @(Video ? "a video" : "an image")</b> or drag one here</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">@(Video ? "MP4, MOV, AVI, WMV or WebM, up to 10 MB" : "JPG, PNG, WebP or AVIF, up to 2 MB")</MudText>
+            <MudText Typo="Typo.body2">@L.Rich("{0} or drag one here", UiText.Bold(Video ? L["Click to choose a video"] : L["Click to choose an image"]))</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@(Video ? L["MP4, MOV, AVI, WMV or WebM, up to 10 MB"] : L["JPG, PNG, WebP or AVIF, up to 2 MB"])</MudText>
             @if (Busy)
             {
                 <MudProgressLinear Indeterminate="true" Color="Color.Secondary" Class="image-picker__progress" />
@@ -32,8 +32,8 @@
             {
                 <div class="image-picker__broken">
                     <MudIcon Icon="@Icons.Material.Outlined.BrokenImage" Size="Size.Large" Class="mud-text-secondary" />
-                    <MudText Typo="Typo.body2">This @(Video ? "video" : "image") couldn't be loaded.</MudText>
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Replace it, or remove it.</MudText>
+                    <MudText Typo="Typo.body2">@(Video ? L["This video couldn't be loaded."] : L["This image couldn't be loaded."])</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Replace it, or remove it."]</MudText>
                 </div>
             }
             else if (Video)
@@ -42,30 +42,30 @@
             }
             else
             {
-                <img src="@Src" alt="@(Label ?? "Image")" @onerror="() => _broken = true" />
+                <img src="@Src" alt="@(Label ?? L["Image"])" @onerror="() => _broken = true" />
             }
 
             @if (Pending)
             {
-                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="image-picker__badge">Unsaved</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="image-picker__badge">@L["Unsaved"]</MudChip>
             }
 
             <div class="image-picker__actions">
                 @if (!_broken && !Pending)
                 {
-                    <MudTooltip Text="Open full size">
-                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" Href="@Src" Target="_blank" aria-label="Open full size" />
+                    <MudTooltip Text="@L["Open full size"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" Href="@Src" Target="_blank" aria-label="@L["Open full size"]" />
                     </MudTooltip>
                 }
-                <MudTooltip Text="Replace">
+                <MudTooltip Text="@L["Replace"]">
                     @* Same component as its neighbours (so it lines up), rendered as a label for the hidden input. *@
-                    <MudIconButton HtmlTag="label" for="@_inputId" Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Small" Disabled="Busy" aria-label="Replace" />
+                    <MudIconButton HtmlTag="label" for="@_inputId" Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Small" Disabled="Busy" aria-label="@L["Replace"]" />
                 </MudTooltip>
                 <InputFile id="@_inputId" hidden accept="@AcceptFor" OnChange="OnPick" disabled="@Busy" />
                 @if (OnRemove.HasDelegate)
                 {
-                    <MudTooltip Text="@(Pending ? "Discard" : "Remove")">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="OnRemove" Disabled="Busy" aria-label="Remove" />
+                    <MudTooltip Text="@(Pending ? L["Discard"] : L["Remove"])">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="OnRemove" Disabled="Busy" aria-label="@L["Remove"]" />
                     </MudTooltip>
                 }
             </div>

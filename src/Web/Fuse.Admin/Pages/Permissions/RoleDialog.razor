@@ -5,13 +5,13 @@
         <DialogHelp Guide="staff/roles-and-permissions" />
     </TitleContent>
     <DialogContent>
-        <MudTextField @bind-Value="_name" Label="Name" Required="true" Disabled="Role?.IsDefault == true"
-                      HelperText="@(Role?.IsDefault == true ? "Built-in roles can't be renamed." : null)" />
-        <MudTextField @bind-Value="_description" Label="Description" Lines="2" />
+        <MudTextField @bind-Value="_name" Label="@L["Name"]" Required="true" Disabled="Role?.IsDefault == true"
+                      HelperText="@(Role?.IsDefault == true ? L["Built-in roles can't be renamed."] : null)" />
+        <MudTextField @bind-Value="_description" Label="@L["Description"]" Lines="2" />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Secondary" Variant="Variant.Filled" OnClick="SaveAsync">Save</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" OnClick="SaveAsync">@L["Save"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -27,8 +27,8 @@
     private async Task SaveAsync()
     {
         var ok = Role is null
-            ? await Snackbar.TryAsync(async () => await Api.Send(new CreateRole(_name, _description)), "Role created.")
-            : await Snackbar.TryAsync(async () => await Api.Send(new UpdateRole(Role.Id, _name, _description)), "Role saved.");
+            ? await Snackbar.TryAsync(async () => await Api.Send(new CreateRole(_name, _description)), L["Role created."])
+            : await Snackbar.TryAsync(async () => await Api.Send(new UpdateRole(Role.Id, _name, _description)), L["Role saved."]);
         if (ok)
             Dialog.Close(DialogResult.Ok(true));
     }

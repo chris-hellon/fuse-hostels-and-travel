@@ -1,4 +1,3 @@
-@using Heron.MudCalendar
 
 <StepToolbar Subtitle="@Summary">
     <Views>
@@ -6,114 +5,122 @@
     </Views>
     <SecondaryActions>
         <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.DeleteSweep"
-                   Disabled="@(Draft.Dates.Count == 0)" OnClick="DeleteRangeAsync">Delete date range</MudButton>
+                   Disabled="@(Draft.Dates.Count == 0)" OnClick="DeleteRangeAsync">@L["Delete date range"]</MudButton>
     </SecondaryActions>
     <ChildContent>
-        <MudTooltip Text="@(HasPrices ? "" : "Add a price first")">
+        <MudTooltip Text="@(HasPrices ? "" : L["Add a price first"])">
             <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OverrideStyles="false">
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.DateRange"
-                           Disabled="!HasPrices" OnClick="AddRangeAsync">Add date range</MudButton>
+                           Disabled="!HasPrices" OnClick="AddRangeAsync">@L["Add date range"]</MudButton>
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Event"
-                           Disabled="!HasPrices" OnClick="() => EditAsync(null)">Add date</MudButton>
+                           Disabled="!HasPrices" OnClick="() => EditAsync(null)">@L["Add date"]</MudButton>
             </MudButtonGroup>
         </MudTooltip>
     </ChildContent>
 </StepToolbar>
-<SavedWithParentNote Parent="tour" />
+<SavedWithParentNote Parent="@L["tour"]" />
 
 @if (_calendar)
 {
     @* All dates are in memory, so the calendar only filters; it never reloads (no render loop). *@
-    <MudCalendar T="CalendarItem" Items="_calendarItems" MonthCellMinHeight="60" Color="Color.Dark" Class="mt-3">
-        <CellTemplate>
-            <MudTooltip Inline="false" RootStyle="width:100%; height:100%;">
-                <ChildContent>
-                    <MudChip T="string" Color="Color.Dark" Label="true" Class="mud-cal-cell-template-chip" Style="margin-bottom:1px;">@context.Start.ToString("HH:mm")</MudChip>
-                </ChildContent>
-                <TooltipContent>
-                    <MudText Typo="Typo.body2">@context.Start.ToString("ddd d MMM HH:mm") – @context.End?.ToString("HH:mm")</MudText>
-                    <MudText Typo="Typo.caption">@context.Text</MudText>
-                </TooltipContent>
-            </MudTooltip>
-        </CellTemplate>
-    </MudCalendar>
+    <div class="mt-3">
+        <FuseCalendar TItem="DateDraft" Items="Draft.Dates" StartOf="d => d.StartDate" CellHeight="60" EmptyText="@L["No dates"]">
+            <ItemContent>
+                <MudTooltip Inline="false" RootStyle="width:100%;">
+                    <ChildContent>
+                        <div class="event-chip"><span class="event-chip__time">@context.StartDate.ToString("HH:mm")</span></div>
+                    </ChildContent>
+                    <TooltipContent>
+                        <MudText Typo="Typo.body2">@context.StartDate.ToString("ddd d MMM HH:mm") – @Draft.EndFor(context).ToString("HH:mm")</MudText>
+                        <MudText Typo="Typo.caption">@PriceText(context)</MudText>
+                    </TooltipContent>
+                </MudTooltip>
+            </ItemContent>
+            <ItemCard>
+                <div class="fuse-cal__card">
+                    <span class="fuse-cal__card-time">@context.StartDate.ToString("HH:mm")<small>– @Draft.EndFor(context).ToString("HH:mm")</small></span>
+                    <span class="fuse-cal__card-name">@PriceText(context)</span>
+                </div>
+            </ItemCard>
+        </FuseCalendar>
+    </div>
 }
 else
 {
     @if (_selected.Count > 0)
     {
         <div class="selection-bar">
-            <MudText Typo="Typo.body2"><b>@_selected.Count</b> selected</MudText>
-            <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Delete" OnClick="DeleteSelectedAsync">Delete selected</MudButton>
-            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => _selected.Clear()">Clear selection</MudButton>
+            <MudText Typo="Typo.body2">@L.Rich("{0} selected", UiText.Bold(_selected.Count))</MudText>
+            <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Delete" OnClick="DeleteSelectedAsync">@L["Delete selected"]</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => _selected.Clear()">@L["Clear selection"]</MudButton>
         </div>
     }
     <MudTable T="DateDraft" Items="Draft.Dates" @bind-SelectedItems="_selected" MultiSelection="true" SelectOnRowClick="false" Context="date"
               Hover="true" Dense="true" Elevation="0" Class="admin-subtable" Breakpoint="Breakpoint.Sm" RowsPerPage="10" RowClassFunc="RowClass">
         <HeaderContent>
-            <MudTh>Date</MudTh>
-            <MudTh>Time</MudTh>
-            <MudTh>Price</MudTh>
-            <MudTh>Spaces</MudTh>
+            <MudTh>@L["Date"]</MudTh>
+            <MudTh>@L["Time"]</MudTh>
+            <MudTh>@L["Price"]</MudTh>
+            <MudTh>@L["Spaces"]</MudTh>
             <MudTh></MudTh>
             <MudTh Style="width: 96px"></MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Date">@date.StartDate.ToString("ddd d MMM yyyy")</MudTd>
-            <MudTd DataLabel="Time">
+            <MudTd DataLabel="@L["Date"]">@date.StartDate.ToString("ddd d MMM yyyy")</MudTd>
+            <MudTd DataLabel="@L["Time"]">
                 @date.StartDate.ToString("HH:mm") – @Draft.EndFor(date).ToString("HH:mm")
                 @if (Draft.EndFor(date).Date != date.StartDate.Date)
                 {
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">ends @Draft.EndFor(date).ToString("ddd d MMM")</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@L.Format("ends {0}", Draft.EndFor(date).ToString("ddd d MMM"))</MudText>
                 }
             </MudTd>
-            <MudTd DataLabel="Price">
+            <MudTd DataLabel="@L["Price"]">
                 @if (Draft.FindPrice(date.PriceKey) is { } price)
                 {
                     <span class="admin-amount">$@((date.PriceOverride ?? price.Details.Price).ToString("N2"))</span>
                     @if (date.PriceOverride.HasValue)
                     {
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">Override</MudChip>
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">@L["Override"]</MudChip>
                     }
                     <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@price.Details.Title</MudText>
                 }
                 else
                 {
-                    <span class="mud-text-secondary">No price</span>
+                    <span class="mud-text-secondary">@L["No price"]</span>
                 }
             </MudTd>
-            <MudTd DataLabel="Spaces">@(date.AvailableSpaces >= UnlimitedSpaces ? "Unlimited" : date.AvailableSpaces.ToString())</MudTd>
-            <MudTd DataLabel="Status">
+            <MudTd DataLabel="@L["Spaces"]">@(date.AvailableSpaces >= UnlimitedSpaces ? L["Unlimited"] : date.AvailableSpaces.ToString())</MudTd>
+            <MudTd DataLabel="@L["Status"]">
                 @if (date.IsNew)
                 {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">New</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">@L["New"]</MudChip>
                 }
                 else if (date.IsChanged)
                 {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">Edited</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">@L["Edited"]</MudChip>
                 }
                 @if (date.Booked)
                 {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Info">Booked</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Info">@L["Booked"]</MudChip>
                 }
             </MudTd>
             <MudTd Class="admin-row-actions">
-                <MudTooltip Text="Edit"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(date)" aria-label="Edit" /></MudTooltip>
-                <MudTooltip Text="@(date.Booked ? "Has bookings, can't be deleted" : "Delete")">
-                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" Disabled="date.Booked" OnClick="() => DeleteAsync(date)" aria-label="Delete" />
+                <MudTooltip Text="@L["Edit"]"><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditAsync(date)" aria-label="@L["Edit"]" /></MudTooltip>
+                <MudTooltip Text="@(date.Booked ? L["Has bookings, can't be deleted"] : L["Delete"])">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" Disabled="date.Booked" OnClick="() => DeleteAsync(date)" aria-label="@L["Delete"]" />
                 </MudTooltip>
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
             <div class="admin-empty">
                 <MudIcon Icon="@Icons.Material.Outlined.EventBusy" Size="Size.Large" Class="mud-text-secondary" />
-                <MudText Typo="Typo.body2">@(HasPrices ? "No upcoming dates. Use Add date range or Add date." : "Add a price on the Pricing step, then add dates here.")</MudText>
+                <MudText Typo="Typo.body2">@(HasPrices ? L["No upcoming dates. Use Add date range or Add date."] : L["Add a price on the Pricing step, then add dates here."])</MudText>
             </div>
         </NoRecordsContent>
         <PagerContent>
             @if (Draft.Dates.Count > 10)
             {
-                <MudTablePager RowsPerPageString="Rows per page" />
+                <MudTablePager RowsPerPageString="@L["Rows per page"]" />
             }
         </PagerContent>
     </MudTable>
@@ -123,17 +130,18 @@ else
     /// <summary>Tours without a max capacity store this many spaces per departure.</summary>
     private const int UnlimitedSpaces = 99999;
 
-    private static readonly IReadOnlyList<ViewSwitch<bool>.Option> ViewOptions =
+    private IReadOnlyList<ViewSwitch<bool>.Option> ViewOptions = [];
+
+    protected override void OnInitialized() => ViewOptions =
     [
-        new(false, Icons.Material.Outlined.TableRows, "List"),
-        new(true, Icons.Material.Outlined.CalendarMonth, "Calendar"),
+        new(false, Icons.Material.Outlined.TableRows, L["List"]),
+        new(true, Icons.Material.Outlined.CalendarMonth, L["Calendar"]),
     ];
 
     [Parameter, EditorRequired] public TourDraft Draft { get; set; } = null!;
 
     private bool _calendar;
     private HashSet<DateDraft> _selected = [];
-    private List<CalendarItem> _calendarItems = [];
 
     private bool HasPrices => Draft.Prices.Count > 0;
 
@@ -141,24 +149,20 @@ else
     {
         get
         {
-            var parts = new List<string> { $"{Draft.Dates.Count:N0} upcoming" };
+            var parts = new List<string> { L.Format("{0} upcoming", Draft.Dates.Count.ToString("N0")) };
             if (Draft.Dates.Count(d => d.IsNew) is var added and > 0)
-                parts.Add($"{added:N0} new");
+                parts.Add(L.Format("{0} new", added.ToString("N0")));
             if (Draft.PendingDeletes > 0)
-                parts.Add($"{Draft.PendingDeletes:N0} to delete");
+                parts.Add(L.Format("{0} to delete", Draft.PendingDeletes.ToString("N0")));
             return string.Join(" · ", parts);
         }
     }
 
-    protected override void OnParametersSet() => RefreshCalendar();
+    // The calendar reads Draft.Dates as it is; after a change, just draw again.
+    private void RefreshCalendar() => StateHasChanged();
 
-    private void RefreshCalendar() =>
-        _calendarItems = [.. Draft.Dates.Select(d => new CalendarItem
-        {
-            Start = d.StartDate,
-            End = Draft.EndFor(d),
-            Text = Draft.FindPrice(d.PriceKey) is { } p ? $"{p.Details.Title} ${(d.PriceOverride ?? p.Details.Price):N2}" : "No price",
-        })];
+    private string PriceText(DateDraft d) =>
+        Draft.FindPrice(d.PriceKey) is { } p ? $"{p.Details.Title} ${(d.PriceOverride ?? p.Details.Price):N2}" : L["No price"];
 
     private string RowClass(DateDraft date, int _) => date.IsNew || date.IsChanged ? "is-pending" : "";
 
@@ -190,9 +194,9 @@ else
 
     private async Task DeleteAsync(DateDraft date)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this date?",
-                $"{date.StartDate:dddd d MMMM yyyy} at {date.StartDate:HH:mm} will be removed when you save the tour.",
-                "Delete date", "Keep date"))
+        if (!await Dialogs.ConfirmAsync(L["Delete this date?"],
+                L.Format("{0} at {1} will be removed when you save the tour.", date.StartDate.ToString("dddd d MMMM yyyy"), date.StartDate.ToString("HH:mm")),
+                L["Delete date"], L["Keep date"]))
             return;
         Draft.DeleteDates([date]);
         _selected.Remove(date);
@@ -202,14 +206,15 @@ else
     private async Task DeleteSelectedAsync()
     {
         var count = _selected.Count;
-        if (!await Dialogs.ConfirmAsync($"Delete {count:N0} date{(count == 1 ? "" : "s")}?",
-                $"The {count:N0} selected date{(count == 1 ? "" : "s")} will be removed when you save the tour.",
-                $"Delete date{(count == 1 ? "" : "s")}", $"Keep date{(count == 1 ? "" : "s")}",
-                detail: "Dates with bookings are kept."))
+        var one = count == 1;
+        if (!await Dialogs.ConfirmAsync(one ? L.Format("Delete {0} date?", count.ToString("N0")) : L.Format("Delete {0} dates?", count.ToString("N0")),
+                one ? L.Format("The {0} selected date will be removed when you save the tour.", count.ToString("N0")) : L.Format("The {0} selected dates will be removed when you save the tour.", count.ToString("N0")),
+                one ? L["Delete date"] : L["Delete dates"], one ? L["Keep date"] : L["Keep dates"],
+                detail: L["Dates with bookings are kept."]))
             return;
         var kept = Draft.DeleteDates(_selected);
         if (kept > 0)
-            Snackbar.Add($"{kept} date{(kept == 1 ? " has" : "s have")} bookings and {(kept == 1 ? "was" : "were")} kept.", Severity.Warning);
+            Snackbar.Add(kept == 1 ? L.Format("{0} date has bookings and was kept.", kept) : L.Format("{0} dates have bookings and were kept.", kept), Severity.Warning);
         _selected = [];
         RefreshCalendar();
     }

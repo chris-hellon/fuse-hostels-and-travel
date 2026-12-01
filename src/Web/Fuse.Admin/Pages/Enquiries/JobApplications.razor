@@ -6,30 +6,33 @@
 @* Legacy Job Vacancy Enquiries: applications from Join Our Crew, newest first (they stay if the vacancy is deleted).
    View one to read and reply. *@
 
-<AdminPageHeader Title="Job Applications" Description="Applications sent from the website's Join Our Crew page." />
+<AdminPageHeader Title="@L["Job Applications"]" Description="@L["Applications sent from the website's Join Our Crew page."]" />
 
-<EntityTable @ref="_table" T="JobApplicationSummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="Job Applications" Resource="@FuseResource.Enquiries"
+<EntityTable @ref="_table" T="JobApplicationSummary" Fields="Fields" Load="LoadAsync" EntityNamePlural="@L["Job Applications"]" Resource="@FuseResource.Enquiries"
              OnExport="ExportAsync" OnDelete="DeleteAsync">
     <AdvancedSearchContent>
         <EnquiryStatusFilter Value="_status" ValueChanged="FilterAsync" />
     </AdvancedSearchContent>
     <RowButtons>
-        <RowIconButton Icon="@Icons.Material.Outlined.Visibility" Label="View" OnClick="() => ViewAsync(context)" />
+        <RowIconButton Icon="@Icons.Material.Outlined.Visibility" Label="@L["View"]" OnClick="() => ViewAsync(context)" />
     </RowButtons>
 </EntityTable>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    private static readonly IReadOnlyList<EntityField<JobApplicationSummary>> Fields =
-    [
-        new(e => e.Submitted.ToString("dd/MM/yyyy HH:mm"), "Sent", nameof(JobApplicationSummary.Submitted)) { Width = "1%" },
-        new(e => e.JobTitle, "Position", nameof(JobApplicationSummary.JobTitle)),
-        new(e => e.Location, "Location", nameof(JobApplicationSummary.Location)),
-        new(e => e.Name, "Name", nameof(JobApplicationSummary.Name)),
-        new(e => e.Email, "Email", nameof(JobApplicationSummary.Email)),
-        new(e => EnquiryPages.Label(e.Status), "Status", Template: e => @<EnquiryStatusChip Status="e.Status" />) { Width = "1%" },
-    ];
+    private IReadOnlyList<EntityField<JobApplicationSummary>> Fields = [];
+
+    protected override void OnInitialized() =>
+        Fields =
+        [
+            new(e => e.Submitted.ToString("dd/MM/yyyy HH:mm"), L["Sent"], nameof(JobApplicationSummary.Submitted)) { Width = "1%" },
+            new(e => e.JobTitle, L["Position"], nameof(JobApplicationSummary.JobTitle)),
+            new(e => e.Location, L["Location"], nameof(JobApplicationSummary.Location)),
+            new(e => e.Name, L["Name"], nameof(JobApplicationSummary.Name)),
+            new(e => e.Email, L["Email"], nameof(JobApplicationSummary.Email)),
+            new(e => EnquiryPages.Label(e.Status), L["Status"], Template: e => @<EnquiryStatusChip Status="e.Status" />) { Width = "1%" },
+        ];
 
     private EntityTable<JobApplicationSummary>? _table;
     private string? _keyword;
@@ -55,11 +58,11 @@
         var e = a!.Summary;
         var dialog = await Dialogs.ShowAsync<EnquiryDialog>(null, new DialogParameters<EnquiryDialog>
         {
-            { d => d.Title, $"{e.Name} for {e.JobTitle}" }, { d => d.Submitted, e.Submitted }, { d => d.Email, e.Email },
+            { d => d.Title, L.Format("{0} for {1}", e.Name, e.JobTitle) }, { d => d.Submitted, e.Submitted }, { d => d.Email, e.Email },
             { d => d.Fields,
-                [("Position", $"{e.JobTitle} ({e.Location})"), ("Name", e.Name), ("Email", e.Email), ("How can we collaborate?", a.HowCanWeCollaborate),
-                 ("Estimated dates", a.EstimatedDates), ("Destinations visited", a.DestinationsVisited), ("Instagram", a.Instagram), ("TikTok", a.TikTok),
-                 ("YouTube", a.YouTube), ("Portfolio", a.Portfolio), ("Equipment", a.Equipment)] },
+                [(L["Position"], $"{e.JobTitle} ({e.Location})"), (L["Name"], e.Name), (L["Email"], e.Email), (L["How can we collaborate?"], a.HowCanWeCollaborate),
+                 (L["Estimated dates"], a.EstimatedDates), (L["Destinations visited"], a.DestinationsVisited), ("Instagram", a.Instagram), ("TikTok", a.TikTok),
+                 ("YouTube", a.YouTube), (L["Portfolio"], a.Portfolio), (L["Equipment"], a.Equipment)] },
             { d => d.Kind, EnquiryKind.JobApplication }, { d => d.Id, e.Id }, { d => d.Status, e.Status },
             { d => d.CanUpdate, EnquiryPages.CanUpdate(AuthState is null ? null : (await AuthState).User) },
         }, EnquiryPages.ConversationOptions);
@@ -73,9 +76,9 @@
 
     private async Task DeleteAsync(JobApplicationSummary e)
     {
-        if (!await Dialogs.ConfirmAsync("Delete this application?", $"{e.Name}'s application for {e.JobTitle} will be deleted.", "Delete application", "Keep application"))
+        if (!await Dialogs.ConfirmAsync(L["Delete this application?"], L.Format("{0}'s application for {1} will be deleted.", e.Name, e.JobTitle), L["Delete application"], L["Keep application"]))
             return;
-        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteEnquiry(EnquiryKind.JobApplication, e.Id)), "Application deleted."))
+        if (await Snackbar.TryAsync(async () => await Api.Send(new DeleteEnquiry(EnquiryKind.JobApplication, e.Id)), L["Application deleted."]))
             await _table!.ReloadAsync();
     }
 }

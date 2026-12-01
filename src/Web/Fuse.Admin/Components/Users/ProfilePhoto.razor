@@ -3,17 +3,17 @@
 
 @if (!ReadOnly)
 {
-    <ImagePicker Label="Profile photo" Hint="@Hint" Src="@(string.IsNullOrEmpty(Url) ? null : Url)" Busy="_busy" OnPick="PickAsync" OnRemove="RemoveAsync" />
+    <ImagePicker Label="@L["Profile photo"]" Hint="@(Hint ?? L["Optional. Shown next to the name in the menu (from the next sign-in)."])" Src="@(string.IsNullOrEmpty(Url) ? null : Url)" Busy="_busy" OnPick="PickAsync" OnRemove="RemoveAsync" />
 }
 else if (!string.IsNullOrEmpty(Url))
 {
     <div class="image-picker">
-        <div class="image-picker__label"><MudText Typo="Typo.subtitle2">Profile photo</MudText></div>
+        <div class="image-picker__label"><MudText Typo="Typo.subtitle2">@L["Profile photo"]</MudText></div>
         <div class="image-picker__preview">
-            <img src="@Url" alt="Profile photo" />
+            <img src="@Url" alt="@L["Profile photo"]" />
             <div class="image-picker__actions">
-                <MudTooltip Text="Open full size">
-                    <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" Href="@Url" Target="_blank" aria-label="Open full size" />
+                <MudTooltip Text="@L["Open full size"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" Href="@Url" Target="_blank" aria-label="@L["Open full size"]" />
                 </MudTooltip>
             </div>
         </div>
@@ -26,23 +26,23 @@ else if (!string.IsNullOrEmpty(Url))
     /// <summary>Saves the photo, or removes it when given null; returns the new URL (empty once removed).</summary>
     [Parameter, EditorRequired] public Func<FileUpload?, Task<string>> Save { get; set; } = null!;
     [Parameter] public bool ReadOnly { get; set; }
-    [Parameter] public string? Hint { get; set; } = "Optional. Shown next to the name in the menu (from the next sign-in).";
+    [Parameter] public string? Hint { get; set; }
 
     private bool _busy;
 
     private async Task PickAsync(InputFileChangeEventArgs e)
     {
         _busy = true;
-        await Snackbar.TryAsync(async () => await SetAsync(await Save(await e.File.ToUploadAsync())), "Profile photo saved.");
+        await Snackbar.TryAsync(async () => await SetAsync(await Save(await e.File.ToUploadAsync())), L["Profile photo saved."]);
         _busy = false;
     }
 
     private async Task RemoveAsync()
     {
-        if (!await Dialogs.ConfirmAsync("Remove the profile photo?", "The photo is removed from this profile straight away.", "Remove"))
+        if (!await Dialogs.ConfirmAsync(L["Remove the profile photo?"], L["The photo is removed from this profile straight away."], L["Remove"]))
             return;
         _busy = true;
-        await Snackbar.TryAsync(async () => await SetAsync(await Save(null)), "Profile photo removed.");
+        await Snackbar.TryAsync(async () => await SetAsync(await Save(null)), L["Profile photo removed."]);
         _busy = false;
     }
 

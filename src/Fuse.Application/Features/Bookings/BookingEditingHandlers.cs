@@ -197,6 +197,7 @@ internal sealed class GetBookingEditorHandler(IAppDbContext db, SupplierScope sc
             Description = booking.Description,
             GuestId = booking.GuestId,
             GuestName = booking.GuestId is { } g && names.TryGetValue(g, out var guestName) ? guestName : booking.GuestName,
+            GuestIsStaff = booking.GuestId is { } lead && await UserKinds.StaffIds(db).AnyAsync(id => id == lead, cancellationToken),
             BookingSource = booking.BookingSource,
             AdditionalNotes = booking.AdditionalNotes,
             PaymentMethod = booking.Payments.OrderByDescending(p => p.CreatedOn).FirstOrDefault()?.PaymentMethod ?? BookingPaymentMethod.Stripe,

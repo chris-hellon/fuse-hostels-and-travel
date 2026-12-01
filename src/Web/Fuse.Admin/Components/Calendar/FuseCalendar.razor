@@ -1,0 +1,258 @@
+@typeparam TItem
+@inject IJSRuntime Js
+
+@* The admin's calendar (Calendar, Events, a tour's Dates step), in place of a library: a month grid or a week of columns
+   on a computer, and on a phone a strip of the week above a list of the days that have something on. Pages give it
+   their items and how to draw them (a compact chip for the month, a fuller card for the week and the phone list), and
+   hear when an item, a day or "+N more" is clicked and when the dates on show change. *@
+
+<div class="fuse-cal">
+    <div class="fuse-cal__bar">
+        <button type="button" class="fuse-cal__btn" aria-label="@(View == CalendarMode.Week ? L["Previous week"] : L["Previous month"])" @onclick="() => MoveAsync(-1)">
+            <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" />
+        </button>
+        <button type="button" class="fuse-cal__btn" aria-label="@(View == CalendarMode.Week ? L["Next week"] : L["Next month"])" @onclick="() => MoveAsync(1)">
+            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" />
+        </button>
+        <button type="button" class="fuse-cal__btn" @onclick="TodayAsync">@L["Today"]</button>
+        <span class="fuse-cal__title">@Title</span>
+        @if (ShowViews)
+        {
+            <span class="fuse-cal__views" role="group" aria-label="@L["View"]">
+                <button type="button" class="@ViewClass(CalendarMode.Month)" @onclick="() => SetViewAsync(CalendarMode.Month)">@L["Month"]</button>
+                <button type="button" class="@ViewClass(CalendarMode.Week)" @onclick="() => SetViewAsync(CalendarMode.Week)">@L["Week"]</button>
+                @MoreViews
+            </span>
+        }
+    </div>
+
+    @* Computer: the month grid, or the week's columns. *@
+    @if (View == CalendarMode.Month)
+    {
+        <div class="fuse-cal__month">
+            @foreach (var name in WeekdayNames)
+            {
+                <div class="fuse-cal__dow">@name</div>
+            }
+            @foreach (var day in Days)
+            {
+                var items = On(day);
+                var shown = MonthLimit is { } limit && DayClicked.HasDelegate && items.Count > limit + 1 ? items.Take(limit).ToList() : items;
+                <div class="@($"fuse-cal__cell{(day.Month != Day.Month ? " is-out" : "")}{(day == Today ? " is-today" : "")}")" style="@($"min-height:{CellHeight}px")">
+                    @if (DayClicked.HasDelegate)
+                    {
+                        <button type="button" class="fuse-cal__num" title="@L["Open this day"]" @onclick="() => DayClicked.InvokeAsync(day)">@day.Day</button>
+                    }
+                    else
+                    {
+                        <span class="fuse-cal__num">@day.Day</span>
+                    }
+                    @foreach (var item in shown)
+                    {
+                        @Clickable(item, ItemContent(item))
+                    }
+                    @if (shown.Count < items.Count)
+                    {
+                        <button type="button" class="event-chip event-chip--more" @onclick="() => DayClicked.InvokeAsync(day)">@L.Format("+{0} more", items.Count - shown.Count)</button>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="fuse-cal__week">
+            @foreach (var day in Days)
+            {
+                var items = On(day);
+                <div class="@($"fuse-cal__col{(day == Today ? " is-today" : "")}")">
+                    <div class="fuse-cal__col-head">
+                        <small>@WeekdayNames[(int)DayIndex(day)]</small>
+                        @if (DayClicked.HasDelegate)
+                        {
+                            <button type="button" class="fuse-cal__col-num" title="@L["Open this day"]" @onclick="() => DayClicked.InvokeAsync(day)">@day.Day</button>
+                        }
+                        else
+                        {
+                            <b class="fuse-cal__col-num">@day.Day</b>
+                        }
+                    </div>
+                    <div class="fuse-cal__col-body">
+                        @foreach (var item in items)
+                        {
+                            @Clickable(item, (ItemCard ?? ItemContent)(item))
+                        }
+                        @if (items.Count == 0)
+                        {
+                            <div class="fuse-cal__none">@EmptyText</div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @* Phone: the month as a small grid of days, or the week as a strip (a dot where something's on; a tap jumps to the
+       day), above a list of the days on show that have something, and today. *@
+    <div class="fuse-cal__phone">
+        @if (View == CalendarMode.Month)
+        {
+            <div class="fuse-cal__mini">
+                @foreach (var name in WeekdayNames)
+                {
+                    <small class="fuse-cal__mini-dow">@name</small>
+                }
+                @foreach (var day in Days)
+                {
+                    <button type="button" class="@($"fuse-cal__strip-day{(day == Today ? " is-today" : "")}{(day.Month != Day.Month ? " is-out" : "")}")"
+                            disabled="@(day.Month != Day.Month)" @onclick="() => ScrollToAsync(day)">
+                        <b>@day.Day</b><span class="@(day.Month == Day.Month && On(day).Count > 0 ? "fuse-cal__dot" : "fuse-cal__dot is-none")"></span>
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="fuse-cal__strip">
+                @foreach (var day in Days)
+                {
+                    <button type="button" class="@($"fuse-cal__strip-day{(day == Today ? " is-today" : "")}")" @onclick="() => ScrollToAsync(day)">
+                        <small>@WeekdayNames[(int)DayIndex(day)]</small><b>@day.Day</b><span class="@(On(day).Count > 0 ? "fuse-cal__dot" : "fuse-cal__dot is-none")"></span>
+                    </button>
+                }
+            </div>
+        }
+        @foreach (var day in Days.Where(d => (View == CalendarMode.Week || d.Month == Day.Month) && (On(d).Count > 0 || d == Today)))
+        {
+            var items = On(day);
+            <div class="@($"fuse-cal__day-head{(day == Today ? " is-today" : "")}")" id="@($"{_id}-{day:yyyyMMdd}")">
+                <span>@(day == Today ? L.Format("Today · {0}", day.ToString("ddd d MMM")) : day.ToString("dddd d MMM"))</span>
+                @if (DayClicked.HasDelegate && items.Count > 0)
+                {
+                    <button type="button" class="fuse-cal__day-open" @onclick="() => DayClicked.InvokeAsync(day)">@L["Open this day"]</button>
+                }
+            </div>
+            @foreach (var item in items)
+            {
+                @Clickable(item, (ItemCard ?? ItemContent)(item))
+            }
+            @if (items.Count == 0)
+            {
+                <div class="fuse-cal__none fuse-cal__none--card">@EmptyText</div>
+            }
+        }
+        @if (!Days.Any(d => (View == CalendarMode.Week || d.Month == Day.Month) && On(d).Count > 0))
+        {
+            <div class="fuse-cal__none fuse-cal__none--card">@L["Nothing on in these dates."]</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TItem, DateTime> StartOf { get; set; } = null!;
+    /// <summary>A compact chip, for the month.</summary>
+    [Parameter, EditorRequired] public RenderFragment<TItem> ItemContent { get; set; } = null!;
+    /// <summary>A fuller card, for the week and the phone list (the chip when there's none).</summary>
+    [Parameter] public RenderFragment<TItem>? ItemCard { get; set; }
+    [Parameter] public EventCallback<TItem> ItemClicked { get; set; }
+    /// <summary>A day's number (and "+N more") is a link to that day when the page listens.</summary>
+    [Parameter] public EventCallback<DateTime> DayClicked { get; set; }
+    /// <summary>The month shows this many per day, then "+N more" (needs <see cref="DayClicked"/>); none: all of them.</summary>
+    [Parameter] public int? MonthLimit { get; set; }
+    [Parameter] public int CellHeight { get; set; } = 120;
+
+    [Parameter] public CalendarMode View { get; set; } = CalendarMode.Month;
+    [Parameter] public EventCallback<CalendarMode> ViewChanged { get; set; }
+    /// <summary>The day the calendar is on: its month or week is shown.</summary>
+    [Parameter] public DateTime Day { get; set; } = DateTime.Today;
+    [Parameter] public EventCallback<DateTime> DayChanged { get; set; }
+    /// <summary>The dates on show (first and last day) changed: load what's on them.</summary>
+    [Parameter] public EventCallback<(DateTime From, DateTime To)> RangeChanged { get; set; }
+
+    [Parameter] public bool ShowViews { get; set; } = true;
+    /// <summary>More view buttons after Month and Week (the booking calendar's Day).</summary>
+    [Parameter] public RenderFragment? MoreViews { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+
+    private readonly string _id = $"fuse-cal-{Guid.NewGuid():N}"[..20];
+    private (DateTime From, DateTime To)? _range;
+    private Dictionary<DateTime, List<TItem>> _byDay = [];
+
+    private static DateTime Today => DateTime.Today;
+
+    private string[] WeekdayNames => [L["Mon"], L["Tue"], L["Wed"], L["Thu"], L["Fri"], L["Sat"], L["Sun"]];
+
+    private static readonly string[] MonthNames =
+        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    // "December 2026" ("{0} {1}": the month's name and the year; Vietnamese puts "năm" between them).
+    private string Title => View == CalendarMode.Week
+        ? $"{Days[0]:d MMM} – {Days[^1]:d MMM yyyy}"
+        : L.Format("{0} {1}", L[MonthNames[Day.Month - 1]], Day.Year);
+
+    private static DayOfWeek DayIndex(DateTime day) => (DayOfWeek)(((int)day.DayOfWeek + 6) % 7);
+
+    private static DateTime Monday(DateTime day) => day.Date.AddDays(-(int)DayIndex(day));
+
+    /// <summary>The days on show: the month's weeks (Monday to Sunday), or the week.</summary>
+    private List<DateTime> Days
+    {
+        get
+        {
+            if (View == CalendarMode.Week)
+                return [.. Enumerable.Range(0, 7).Select(i => Monday(Day).AddDays(i))];
+            var first = new DateTime(Day.Year, Day.Month, 1);
+            var start = Monday(first);
+            var end = Monday(first.AddMonths(1).AddDays(-1)).AddDays(6);
+            return [.. Enumerable.Range(0, (end - start).Days + 1).Select(i => start.AddDays(i))];
+        }
+    }
+
+    private List<TItem> On(DateTime day) => _byDay.TryGetValue(day, out var items) ? items : [];
+
+    private string ViewClass(CalendarMode mode) => mode == View ? "fuse-cal__btn is-on" : "fuse-cal__btn";
+
+    private RenderFragment Clickable(TItem item, RenderFragment content) => ItemClicked.HasDelegate
+        ? @<button type="button" class="fuse-cal__item" @onclick="() => ItemClicked.InvokeAsync(item)">@content</button>
+        : @<div class="fuse-cal__item">@content</div>;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _byDay = Items.GroupBy(i => StartOf(i).Date).ToDictionary(g => g.Key, g => g.OrderBy(StartOf).ToList());
+        var days = Days;
+        var range = (days[0], days[^1]);
+        if (_range != range)
+        {
+            _range = range;
+            await RangeChanged.InvokeAsync(range);
+        }
+    }
+
+    private async Task MoveAsync(int step) =>
+        await SetDayAsync(View == CalendarMode.Week ? Day.AddDays(7 * step) : new DateTime(Day.Year, Day.Month, 1).AddMonths(step));
+
+    private Task TodayAsync() => SetDayAsync(Today);
+
+    private async Task SetDayAsync(DateTime day)
+    {
+        Day = day.Date;
+        await DayChanged.InvokeAsync(Day);
+        await OnParametersSetAsync();
+    }
+
+    private async Task SetViewAsync(CalendarMode mode)
+    {
+        View = mode;
+        await ViewChanged.InvokeAsync(mode);
+        await OnParametersSetAsync();
+    }
+
+    private async Task ScrollToAsync(DateTime day)
+    {
+        if (View == CalendarMode.Month && day.Month != Day.Month)
+            await SetDayAsync(day);
+        try { await Js.InvokeVoidAsync("eval", $"document.getElementById('{_id}-{day:yyyyMMdd}')?.scrollIntoView({{behavior:'smooth',block:'start'}})"); }
+        catch (JSException) { }
+    }
+}

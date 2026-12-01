@@ -15,7 +15,7 @@
                         <div class="booking-details__guest-name">
                             @if (Row.GuestId is not null)
                             {
-                                <GuestLink GuestId="@Row.GuestId" Name="@Row.GuestName" />
+                                <GuestLink GuestId="@Row.GuestId" Name="@Row.GuestName" IsStaff="@Row.GuestIsStaff" />
                             }
                             else
                             {
@@ -23,7 +23,7 @@
                             }
                         </div>
                         <div class="booking-details__guest-detail">
-                            @(Row.GuestId is null ? "Not a customer here yet: the Cloudbeds guest import brings them in." : Contact)
+                            @(Row.GuestId is null ? L["Not a customer here yet: the Cloudbeds guest import brings them in."] : Contact)
                         </div>
                     </div>
                     <div class="d-flex align-center gap-2">
@@ -42,33 +42,33 @@
                 </div>
                 <div class="hostel-details__fields">
                     <div>
-                        <div class="booking-details__label">Stay</div>
+                        <div class="booking-details__label">@L["Stay"]</div>
                         <div>@Row.CheckIn.ToString("ddd dd/MM/yyyy") → @Row.CheckOut.ToString("ddd dd/MM/yyyy")</div>
                     </div>
                     <div>
-                        <div class="booking-details__label">Nights</div>
+                        <div class="booking-details__label">@L["Nights"]</div>
                         <div>@Row.Nights</div>
                     </div>
                     <div class="hostel-details__wide">
-                        <div class="booking-details__label">Room</div>
+                        <div class="booking-details__label">@L["Room"]</div>
                         <div>@(Row.Rooms ?? "-")</div>
                     </div>
                     <div>
-                        <div class="booking-details__label">Source</div>
+                        <div class="booking-details__label">@L["Source"]</div>
                         <div>@(Row.Source ?? "-")</div>
                     </div>
                     <div>
-                        <div class="booking-details__label">Balance</div>
-                        <div class="@(Row.Balance > 0 ? "booking-details__owed" : null)">@(Row.Balance > 0 ? $"$ {Row.Balance:N2} due" : "Nothing due")</div>
+                        <div class="booking-details__label">@L["Balance"]</div>
+                        <div class="@(Row.Balance > 0 ? "booking-details__owed" : null)">@(Row.Balance > 0 ? L.Format("{0} due", $"$ {Row.Balance:N2}") : L["Nothing due"])</div>
                     </div>
                 </div>
             </MudPaper>
 
             <MudPaper Outlined="true" Square="true" Class="booking-details__section">
-                <MudText Typo="Typo.body1" Class="booking-details__heading">Tour Bookings During This Stay</MudText>
+                <MudText Typo="Typo.body1" Class="booking-details__heading">@L["Tour Bookings During This Stay"]</MudText>
                 @if (Row.GuestId is null)
                 {
-                    <MudText Typo="Typo.body2" Class="mud-text-secondary">None: the guest isn't a customer here yet.</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["None: the guest isn't a customer here yet."]</MudText>
                 }
                 else if (_tours is null)
                 {
@@ -76,36 +76,36 @@
                 }
                 else if (_tours.Count == 0)
                 {
-                    <MudText Typo="Typo.body2" Class="mud-text-secondary">No tours booked during this stay. Their other bookings are on their profile.</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["No tours booked during this stay. Their other bookings are on their profile."]</MudText>
                 }
                 else
                 {
                     <MudSimpleTable Elevation="0" Class="booking-details__table">
                         <thead>
                             <tr>
-                                <th>Booking</th>
-                                <th>Tour</th>
-                                <th>Start Date</th>
-                                <th>Booked</th>
-                                <th>Total Price</th>
-                                <th>Status</th>
+                                <th>@L["Booking"]</th>
+                                <th>@L["Tour"]</th>
+                                <th>@L["Start Date"]</th>
+                                <th>@L["Booked"]</th>
+                                <th>@L["Total Price"]</th>
+                                <th>@L["Status"]</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var booking in _tours)
                             {
-                                var tours = booking.Tours.Count > 0 ? booking.Tours : [new GuestTourBookingItem("Tour", booking.BookingDate, false)];
+                                var tours = booking.Tours.Count > 0 ? booking.Tours : [new GuestTourBookingItem(L["Tour"], booking.BookingDate, false)];
                                 <tr>
                                     <td>@booking.Reference</td>
                                     <td>
                                         @foreach (var tour in tours)
                                         {
-                                            <div class="@(tour.Cancelled ? "mud-text-secondary" : null)">@Name(tour.TourName)@(tour.Cancelled ? " (cancelled)" : "")</div>
+                                            <div class="@(tour.Cancelled ? "mud-text-secondary" : null)">@Name(tour.TourName)@(tour.Cancelled ? " " + L["(cancelled)"] : "")</div>
                                         }
                                         @if (!booking.LeadBooker)
                                         {
-                                            <div class="booking-details__guest-detail">A guest on someone else's booking</div>
+                                            <div class="booking-details__guest-detail">@L["A guest on someone else's booking"]</div>
                                         }
                                     </td>
                                     <td>
@@ -118,7 +118,7 @@
                                     <td class="booking-details__money">$ @booking.TotalAmount.ToString("N2")</td>
                                     <td><BookingStatus State="booking.Status" /></td>
                                     <td class="booking-details__actions">
-                                        <RowIconButton Icon="@Icons.Material.Outlined.Visibility" Label="View booking" OnClick="() => ViewAsync(booking)" />
+                                        <RowIconButton Icon="@Icons.Material.Outlined.Visibility" Label="@L["View booking"]" OnClick="() => ViewAsync(booking)" />
                                     </td>
                                 </tr>
                             }

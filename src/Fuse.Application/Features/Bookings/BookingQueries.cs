@@ -20,6 +20,7 @@ internal sealed class SearchBookingsHandler(IAppDbContext db, SupplierScope scop
         if (tours is { Count: 0 })
             return PagedResult<BookingRow>.Empty(query.PageSize);
 
+        var staff = UserKinds.StaffIds(db);
         return await BookingFilters.Apply(db.Bookings.AsNoTracking(), db.Users, query, tours)
             .Select(b => new BookingRow
             {
@@ -28,6 +29,7 @@ internal sealed class SearchBookingsHandler(IAppDbContext db, SupplierScope scop
                 Description = b.Description,
                 GuestId = b.GuestId,
                 GuestName = b.GuestName,
+                GuestIsStaff = b.GuestId != null && staff.Contains(b.GuestId),
                 GuestHasEmail = b.GuestEmail != null && b.GuestEmail != "" && !b.GuestEmail.EndsWith(PlaceholderEmails.Suffix),
                 BookingDate = b.BookingDate,
                 TotalAmount = b.TotalAmount,
@@ -209,6 +211,7 @@ internal sealed class GetBookingOverviewHandler(IAppDbContext db, SupplierScope 
         var users = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
             .Select(u => new { u.Id, u.FirstName, u.LastName, u.FullName, u.DateOfBirth, u.Nationality, u.Gender, u.Email })
             .ToDictionaryAsync(u => u.Id, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var staffGuests = await UserKinds.StaffAmongAsync(db, userIds, cancellationToken);
 
         BookingGuestView Guest(string id, bool? cancelled, bool? noShow, bool? checkedIn, BookingItem item, string? fallbackName)
         {
@@ -216,6 +219,7 @@ internal sealed class GetBookingOverviewHandler(IAppDbContext db, SupplierScope 
             return new BookingGuestView
             {
                 GuestId = id,
+                GuestIsStaff = staffGuests.Contains(id),
                 Name = u is null ? fallbackName : PersonNames.Display(u.FirstName, u.LastName, u.FullName),
                 DateOfBirth = u?.DateOfBirth,
                 Nationality = u?.Nationality,
@@ -237,6 +241,7 @@ internal sealed class GetBookingOverviewHandler(IAppDbContext db, SupplierScope 
             BookedBy = direct || staff is null ? null : PersonNames.Display(staff.FirstName, staff.LastName, staff.FullName),
             BookingSource = booking.BookingSource,
             GuestId = booking.GuestId,
+            GuestIsStaff = booking.GuestId is { } staffId && staffGuests.Contains(staffId),
             GuestName = booking.GuestId is { } guestId && users.TryGetValue(guestId, out var lead)
                 ? PersonNames.Display(lead.FirstName, lead.LastName, lead.FullName)
                 : booking.GuestName,
